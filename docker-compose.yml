@@ -25,6 +25,8 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:-}
       # Minutes between checks of the followed YouTube channels (0 = off).
       VIDEO_POLL_MINUTES: ${VIDEO_POLL_MINUTES:-30}
+      # The Discord webhook each uploaded result is posted to (empty = off).
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
     ports:
       - "${APP_PORT:-8004}:8004"
     volumes:

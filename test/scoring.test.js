@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { computePoints } from '../src/lib/server/scoring/calculator.js';
 import { FORMATS, validatePointsConfig } from '../src/lib/server/scoring/formats.js';
-import { buildSubsessionDocument } from '../src/lib/server/import/build-document.js';
+import { buildSubsessionDocument, gridInverted } from '../src/lib/server/import/build-document.js';
 import { sessionKind, unwrapEnvelope } from '../src/lib/server/import/mappers.js';
 
 const cfg = FORMATS['fast-four'].pointsConfig;
@@ -184,4 +184,62 @@ test('validatePointsConfig keeps a field scale and rejects an unknown one', () =
   assert.deepEqual(ok.feature, { scale: 'field', lapLedBonus: 1 });
   assert.deepEqual(ok.sprint, { base: { 1: 3 } });
   assert.throws(() => validatePointsConfig({ feature: { scale: 'grid' } }), /scale/);
+});
+
+// ---- Qualifying points are invert compensation ----
+test('qualifying pays nothing when the next race grids in qualifying order', () => {
+  // Same qualifying as `event`, but the heat starts 1-2-3 as qualified.
+  const ev = {
+    ...event, subsession_id: 45,
+    session_results: [
+      event.session_results[0],
+      { simsession_number: -3, simsession_type: 6, simsession_name: 'HEAT 1', results: [row(1, 0, 0), row(2, 1, 1), row(3, 2, 2)] },
+      event.session_results[2],
+    ],
+  };
+  const doc = buildSubsessionDocument(ev, { seriesSlug: 'fall', round: 3, eventType: 'league-fast-four', pointsConfig: cfg });
+  const qual = doc.simsessions.find((s) => s.kind === 'qualifying');
+  assert.equal(qual.inverted, false);
+  assert.deepEqual(qual.results.map((r) => [r.custId, r.finish, r.points.total]), [[1, 1, 0], [2, 2, 0], [3, 3, 0]]);
+  // Race points are untouched.
+  assert.deepEqual(doc.simsessions.find((s) => s.kind === 'feature').results.map((r) => r.points.total), [20, 18, 0]);
+});
+
+test('an inverted heat pays qualifying, and is flagged', () => {
+  const doc = buildSubsessionDocument(event, { seriesSlug: 'fall', round: 2, eventType: 'league-fast-four', pointsConfig: cfg });
+  const qual = doc.simsessions.find((s) => s.kind === 'qualifying');
+  assert.equal(qual.inverted, true);
+  assert.deepEqual(qual.results.map((r) => r.points.total), [7, 5, 3]);
+});
+
+test('a pole-sitter who skips the heat does not make a straight grid look inverted', () => {
+  // Cust 1 qualifies on pole and sits out; the rest start where they qualified.
+  const ev = {
+    ...event, subsession_id: 46,
+    session_results: [
+      { simsession_number: -4, simsession_type: 5, simsession_name: 'QUALIFY', results: [row(1, 0, 0), row(2, 1, 1), row(3, 2, 2), row(4, 3, 3)] },
+      { simsession_number: -3, simsession_type: 6, simsession_name: 'HEAT 1', results: [row(2, 0, 0), row(3, 1, 1), row(4, 2, 2), row(1, 3, 3, { laps_complete: 0 })] },
+    ],
+  };
+  const doc = buildSubsessionDocument(ev, { pointsConfig: cfg });
+  assert.equal(doc.simsessions.find((s) => s.kind === 'qualifying').inverted, false);
+  // And an invert among the drivers who did run still counts as one.
+  ev.session_results[1].results = [row(4, 0, 0), row(3, 1, 1), row(2, 2, 2), row(1, 3, 3, { laps_complete: 0 })];
+  assert.equal(buildSubsessionDocument(ev, { pointsConfig: cfg }).simsessions.find((s) => s.kind === 'qualifying').inverted, true);
+});
+
+test('qualifying with no race after it is not inverted and pays nothing', () => {
+  const ev = { ...event, subsession_id: 47, session_results: [event.session_results[0]] };
+  const qual = buildSubsessionDocument(ev, { pointsConfig: cfg }).simsessions[0];
+  assert.equal(qual.inverted, false);
+  assert.ok(qual.results.every((r) => r.points.total === 0));
+});
+
+test('gridInverted reads the grid against qualifying order', () => {
+  const q = [{ custId: 1, finish: 1 }, { custId: 2, finish: 2 }, { custId: 3, finish: 3 }];
+  assert.equal(gridInverted(q, [{ custId: 3, start: 1 }, { custId: 2, start: 2 }, { custId: 1, start: 3 }]), true, 'full invert');
+  assert.equal(gridInverted(q, [{ custId: 2, start: 1 }, { custId: 1, start: 2 }, { custId: 3, start: 3 }]), true, 'top-two invert');
+  assert.equal(gridInverted(q, [{ custId: 1, start: 1 }, { custId: 2, start: 2 }, { custId: 3, start: 3 }]), false, 'straight grid');
+  assert.equal(gridInverted(q, [{ custId: 1, start: 1 }, { custId: 9, start: 2 }, { custId: 3, start: 3 }]), false, 'a non-qualifier slotted in is not an invert');
+  assert.equal(gridInverted(q, []), false, 'no race');
 });

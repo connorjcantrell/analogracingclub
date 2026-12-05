@@ -7,6 +7,6 @@ import { publicSeries } from '$lib/server/views.js';
 export async function load({ locals, url }) {
   const pick = await pickSeries(locals.db, url);
   if (!pick.slug) return { pick, standings: null };
-  const s = await getSeries(locals.db, pick.slug);
-  return { pick, standings: { series: publicSeries(s), ...(await computeStandings(locals.db, { seriesSlug: pick.slug })) } };
+  const [s, standings] = await Promise.all([getSeries(locals.db, pick.slug), computeStandings(locals.db, { seriesSlug: pick.slug })]);
+  return { pick, standings: { series: publicSeries(s), ...standings } };
 }

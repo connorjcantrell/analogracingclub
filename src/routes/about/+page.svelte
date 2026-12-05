@@ -10,6 +10,13 @@
     ['stake', 'Stake'],
     ['format', 'Format', FORMAT_SECTIONS],
     ['apply', 'How to Apply'],
+    ['logos', 'Logos'],
+  ];
+  // The club's marks, each a PNG on a transparent ground.
+  const LOGOS = [
+    { file: 'analog_sq.png', name: 'Stacked mark', note: 'Amber · 450 × 450' },
+    { file: 'logo.png', name: 'Wordmark', note: 'Amber · 788 × 246' },
+    { file: 'logo_cream.png', name: 'Wordmark, cream', note: 'For dark grounds · 788 × 246' },
   ];
   // The driving rules. The lead-in is the short sentence shown in bold.
   const RULES = [
@@ -26,7 +33,7 @@
 
 <h2>About</h2>
 
-<!-- The page is the club’s reference, in five sections; this jumps to each. -->
+<!-- The page is the club’s reference, in six sections; this jumps to each. -->
 <nav class="toc" aria-label="On this page">
   <ol>
     {#each SECTIONS as [id, label, subs] (id)}
@@ -65,9 +72,12 @@
 
 <section class="about-block" id="apply">
   <h3>How to Apply</h3>
-  <p>Analog Racing Club is referral only. A current member can vouch for you, and that is the usual way in.</p>
-  <p>If you don’t know a member, you can still apply if you hold an iRacing A class license with a safety rating of 4.5 or higher.</p>
-  <p>To apply, <a class="link" href={DISCORD_URL} target="_blank" rel="noopener">join the Discord</a> and tell us who referred you or share your iRacing profile.</p>
+  <p>There are two ways in. Either one is enough.</p>
+  <ul class="rules">
+    <li><strong>An iRacing Class A road license</strong> with a safety rating of 4.5 or higher.</li>
+    <li><strong>A referral from an existing member</strong> who can vouch for you.</li>
+  </ul>
+  <p>To apply, <a class="link" href={DISCORD_URL} target="_blank" rel="noopener">join the Discord</a> and either share your iRacing profile or tell us who referred you.</p>
   <div class="join-grid">
     <dl class="join-id">
       <div><dt>League name</dt><dd>Analog Racing Club</dd></div>
@@ -80,3 +90,38 @@
     </ol>
   </div>
 </section>
+
+<section class="about-block" id="logos">
+  <h3>Logos</h3>
+  <p>The club’s marks, for stream overlays, liveries and the like. Each is a PNG with a transparent background.</p>
+  <ul class="logo-grid">
+    {#each LOGOS as l (l.file)}
+      <li class="logo-card">
+        <div class="logo-tile"><img src="/assets/{l.file}" alt="Analog Racing Club {l.name.toLowerCase()}"></div>
+        <div class="logo-meta">
+          <span class="logo-name">{l.name}</span>
+          <span class="logo-note">{l.note}</span>
+          <a class="link logo-dl" href="/assets/{l.file}" download>Download PNG ↓</a>
+        </div>
+      </li>
+    {/each}
+  </ul>
+</section>
+
+<style>
+  .logo-grid { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+  .logo-card { display: grid; gap: 0.7rem; }
+  /* An open tile: just a rounded rule around the mark, no fill. */
+  .logo-tile {
+    display: flex; align-items: center; justify-content: center; min-width: 0;
+    aspect-ratio: 4 / 3; padding: 1.5rem; border: var(--rule); border-radius: 12px;
+  }
+  .logo-tile img { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; }
+  .logo-meta { display: grid; gap: 0.15rem; }
+  .logo-name { font-family: var(--display); font-weight: 500; letter-spacing: 0.02em; font-size: 1.05rem; }
+  .logo-note { color: var(--muted); font-size: 0.86rem; }
+  .logo-dl { margin-top: 0.35rem; font-size: 0.95rem; }
+  @media (max-width: 640px) {
+    .logo-grid { grid-template-columns: 1fr; }
+  }
+</style>

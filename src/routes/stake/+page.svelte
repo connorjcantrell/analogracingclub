@@ -2,6 +2,7 @@
   import { goto } from '$app/navigation';
   import PageTitle from '$lib/PageTitle.svelte';
   import InfoTip from '$lib/InfoTip.svelte';
+  import ClubRateChart from '$lib/ClubRateChart.svelte';
   import { MIN_RACES, WINDOW_RACES, cleanLevel } from '$lib/stake-rules.js';
   import { driverName, fmtDate, realConfig, resultsLink } from '$lib/format.js';
 
@@ -28,14 +29,15 @@
   // 0.01, so two would read as zero). The multiplier itself is never shown;
   // the green rows are its only trace.
   const ipcText = (x) => (x.ipc == null ? '–' : x.ipc.toFixed(3));
-  // A driver under MIN_RACES races on record holds no stake yet: in place of
-  // a figure their row wears a Provisional chip, whose panel says how many
-  // more races they need and what they would hold today.
+  // A driver under MIN_RACES of the club's last WINDOW_RACES races holds
+  // their stake provisionally: their row shows it in the muted ink, and its
+  // panel says how many more races they need to keep it when the season ends.
   const racesText = (n) => `${n} ${n === 1 ? 'race' : 'races'}`;
-  const moreText = (x) => `${racesText(MIN_RACES - x.entered)} more to be eligible for Stake`;
+  const moreText = (x) => `${MIN_RACES - x.entered} more ${MIN_RACES - x.entered === 1 ? 'race' : 'races'} of the club’s last ${WINDOW_RACES} to keep their Stake`;
+  const PROV_NOTE = 'A provisional Stake counts for now; a driver still provisional when the season ends is removed from the share.';
   // A green row explains itself on hover: where the driver ranks for clean
-  // driving among those whose rate counts (ties share a rank), over however
-  // many of their races the window holds.
+  // driving among those whose rate counts (ties share a rank), over the
+  // season's races so far.
   const cleanRank = $derived.by(() => {
     const rated = drivers.filter((x) => !x.fixed && x.ipc != null).sort((a, b) => a.ipc - b.ipc);
     const rank = new Map();
@@ -43,12 +45,20 @@
     return rank;
   });
   const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
-  const cleanText = (x) => `${ordinal(cleanRank.get(x.custId))} cleanest driver in the club over their last ${racesText(Math.min(x.history, WINDOW_RACES))}. Their points count for more.`;
+  const cleanText = (x) => `${ordinal(cleanRank.get(x.custId))} cleanest driver in the club this season. Their points count for more.`;
 
   // ---- Driver modal: every session, their finish and what it paid ----
   let openDriver = $state(null);
   const modal = $derived(openDriver == null ? null : drivers.find((x) => x.custId === openDriver) ?? null);
   const closeModal = () => (openDriver = null);
+  // The driver's rate after each session of the season since their debut, in
+  // the home page's chart; every kind of session counts, round, single or
+  // special. The readout names the session and their rate in it alone.
+  const ratePoints = $derived(!modal ? [] : modal.path.map((p) => {
+    const st = stepOf.get(p.id);
+    return { id: p.id, title: st ? stepTitle(st) : p.id, date: st?.date ?? null, round: st?.round ?? null, tick: st ? tick(st) : '', value: p.ipc, own: p.raceIpc };
+  }));
+  const rated = $derived(ratePoints.some((p) => p.value != null));
   // The page behind the modal must not scroll while it is up.
   $effect(() => {
     if (!modal) return;
@@ -59,13 +69,12 @@
   const finishText = (p) => (p.finish == null ? (p.earned ? '–' : 'Did not race') : `P${p.finish}`);
   const earnedText = (p) => (p.earned ? `+${p.earned}` : '0');
   const pctText = (v) => (v == null ? '–' : `${v.toFixed(1)}%`);
-  const moveText = (v) => (v == null || v === 0 ? '' : `${v > 0 ? '▲' : '▼'}${Math.abs(v).toFixed(1)}`);
   // Places gained or lost since the session before; nothing on a debut or a hold.
   const posMoveText = (v) => (v == null || v === 0 ? '' : `${v > 0 ? '▲' : '▼'}${Math.abs(v)}`);
 
-  // Wide screens show every column. A phone shows position, driver and
-  // stake; tapping a row floats the driver's races, points and incidents
-  // per corner beneath it for a moment, then the card fades on its own.
+  // Wide screens show every column. A phone shows position, driver,
+  // incidents per corner and stake; tapping a row floats the driver's races
+  // and points beneath it for a moment, then the card fades on its own.
   // Tapping the row again (or scrolling) dismisses it sooner, and tapping
   // another row moves it there.
   const PHONE = '(max-width: 640px)';
@@ -121,8 +130,8 @@
             <th class="drv">Driver</th>
             <th class="num wide">Races</th>
             <th class="num wide">Points</th>
-            <th class="num wide" title="Incidents per corner over the last {WINDOW_RACES} races">Incidents/corner</th>
-            <th class="num">Stake</th>
+            <th class="num ipc"><InfoTip label="What IPC means">{#snippet button()}<span class="abbr">IPC</span>{/snippet}<p>Incidents per corner over this season’s races. Lower is cleaner; a driver cleaner than the club median earns a bonus on their points.</p></InfoTip></th>
+            <th class="stake-head">Stake</th>
           </tr>
         </thead>
         <tbody>
@@ -134,8 +143,8 @@
               <td class="drv"><button type="button" class="drv-btn" title="Every session: finish and points" aria-haspopup="dialog" onclick={(e) => { e.stopPropagation(); openDriver = x.custId; }}>{driverName(x.displayName)}</button></td>
               <td class="num wide">{x.races}</td>
               <td class="num wide">{x.points}</td>
-              <td class="num wide ipc">{ipcText(x)}</td>
-              <td class="num total">{#if x.eligible}<span class="fig">{pctText(x.stake)}</span><span class={['chg', { 'chg-up': x.change > 0, 'chg-down': x.change < 0 }]}>{moveText(x.change)}</span>{:else}<span class="prov-slot"><InfoTip label="Provisional: {moreText(x)}">{#snippet button()}<span class="tv-chip">Provisional</span>{/snippet}<p>{moreText(x)}.</p><p>Projected Stake: <strong>{pctText(x.wouldBe)}</strong></p></InfoTip></span>{/if}</td>
+              <td class="num ipc">{ipcText(x)}</td>
+              <td class="num total">{#if x.eligible}{pctText(x.stake)}{:else}<InfoTip label="Provisional: {moreText(x)}">{#snippet button()}<span class="prov">{pctText(x.stake)}</span>{/snippet}<p>Provisional: {moreText(x)}.</p><p>{PROV_NOTE}</p></InfoTip>{/if}</td>
             </tr>
           {/each}
         </tbody>
@@ -148,19 +157,19 @@
         <dl>
           <div><dt>Races</dt><dd>{peeked.races}</dd></div>
           <div><dt>Points</dt><dd>{peeked.points}</dd></div>
-          <div><dt>Inc/corner</dt><dd title="Over the last {WINDOW_RACES} races">{ipcText(peeked)}</dd></div>
         </dl>
         {#if peeked.multiplier > 1}<p class="peek-note">{cleanText(peeked)}</p>{/if}
-        {#if !peeked.eligible}<p class="peek-note">Provisional: {moreText(peeked)}. Projected Stake: {pctText(peeked.wouldBe)}</p>{/if}
+        {#if !peeked.eligible}<p class="peek-note">Provisional: {moreText(peeked)}.</p>{/if}
       </div>
     {/if}
   {:else}
     <p class="empty">{EMPTY}</p>
   {/if}
 
-  <!-- A driver's record: every session since their debut, where they finished
-       its race, what it paid, and their stake after it. Each row links to the
-       event's results. Click the backdrop or press Escape to dismiss. -->
+  <!-- A driver's record: their stake now, how their incidents per corner have
+       moved over the season, and every session since their debut, where they
+       finished its race and what it paid. Each row links to the event's
+       results. Click the backdrop or press Escape to dismiss. -->
   {#if modal}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="modal-back" onclick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
@@ -168,14 +177,20 @@
         <div class="modal-head">
           <div>
             <h3 id="modal-title" class="modal-name">{driverName(modal.displayName)}</h3>
-            <p class="modal-sub">{#if modal.eligible}{pctText(modal.stake)} stake{:else}Provisional: {moreText(modal)}{/if}{#if modal.ipc != null}{' · '}{ipcText(modal)} incidents per corner{/if}{' · '}{racesText(modal.races)}{#if d?.season}{' · '}{d.season.name}{/if}</p>
+            <p class="modal-sub">{pctText(modal.stake)} stake{#if !modal.eligible}{' · '}Provisional: {moreText(modal)}{/if}{#if modal.ipc != null}{' · '}{ipcText(modal)} incidents per corner{/if}{' · '}{racesText(modal.races)}{#if d?.season}{' · '}{d.season.name}{/if}</p>
           </div>
           <button class="modal-close" type="button" aria-label="Close" onclick={closeModal}>×</button>
         </div>
         <div class="modal-body">
+          {#if rated}
+            <div class="modal-chart">
+              <p class="chart-label">Incidents per corner<InfoTip label="How the driver's rate is worked out"><p>Incidents per corner over the season’s races so far, after each session. Every session counts: championship rounds, single sessions and special events. Lower is cleaner; a driver cleaner than the club median earns a bonus on their points.</p></InfoTip></p>
+              <ClubRateChart points={ratePoints} initial={WINDOW_RACES} allLabel="Season" label="{driverName(modal.displayName)}’s incidents per corner" ownLabel="This session" />
+            </div>
+          {/if}
           <table class="tower record">
             <thead>
-              <tr><th>Event</th><th class="num">Finish</th><th class="num">Points</th><th class="num">Stake</th><th></th></tr>
+              <tr><th>Event</th><th class="num">Finish</th><th class="num">Points</th><th></th></tr>
             </thead>
             <tbody>
               {#each [...modal.path].reverse() as p (p.id)}
@@ -188,7 +203,6 @@
                   </td>
                   <td class="num">{finishText(p)}</td>
                   <td class="num">{earnedText(p)}</td>
-                  <td class="num total">{pctText(p.stake)}</td>
                   <td class="num">{#if st}<a class="link" href={resultsLink(st.id)}>Results →</a>{/if}</td>
                 </tr>
               {/each}
@@ -213,28 +227,35 @@
   .tv-board { overflow-x: auto; border-top: 1px solid var(--accent); }
   table.tower { width: 100%; border-collapse: collapse; }
   table.tower th.num, table.tower td.num { text-align: right; }
+  /* Even gutters: every figure column hugs its content (a zero width with
+     nowrap content is "as narrow as the content allows") and the driver's
+     name takes all the slack, so the space between any two figure columns
+     is the same: the gutter either side. Without this the browser would
+     share the slack out by content width, and the gaps would wander. */
+  table.tower { --gutter: 1.25rem; }
+  table.tower th.num, table.tower td.num, table.tower th.stake-head, table.tower td.total { width: 0; padding-left: var(--gutter); padding-right: var(--gutter); }
+  table.tower th.drv, table.tower td.drv { width: 100%; }
   table.tower tbody tr:last-child td { border-bottom: 0; }
   table.tower td.drv { font-family: var(--display); font-weight: 500; letter-spacing: 0.02em; font-size: 1.1rem; }
   table.tower th, table.tower td { white-space: nowrap; }
-  /* The stake figure in plain text colour, not the amber the site gives other
-     totals. The figures share a box wide enough for 100.0%, so they all start
-     at one left edge, and the Provisional chip starts at that same edge. */
-  table.tower td.total { --fig: 3.7rem; font-family: var(--display); font-weight: 600; font-size: 1.1rem; font-variant-numeric: tabular-nums; color: var(--text); }
-  table.tower td.total .fig { display: inline-block; min-width: var(--fig); text-align: right; }
-  table.tower td.total .prov-slot { display: inline-block; min-width: calc(var(--fig) + 2.9rem); text-align: left; }
+  /* The stake figure in Analog amber, as the site gives other totals.
+     Right-aligned like every other figure, in tabular numerals so the
+     decimals line up. A provisional driver's figure sits in the same place
+     in the muted ink, italic, dotted beneath as the thing to tap for why. The
+     move since the last session shows only by the position. */
+  table.tower td.total { font-family: var(--display); font-weight: 600; font-size: 1.1rem; font-variant-numeric: tabular-nums; color: var(--accent-ink); }
+  /* The stake header, set left, starts where the widest figure does while
+     the figures keep their right edge. */
+  table.tower th.stake-head { text-align: left; }
+  table.tower td.total .prov { color: var(--muted); font-weight: 500; font-style: italic; border-bottom: 1px dotted var(--muted); }
   .drv-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-bottom: 1px solid transparent; }
   .drv-btn:hover { border-bottom-color: var(--accent); }
   table.tower td.ipc { font-family: var(--display); font-weight: 500; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
   .peek-note { margin: 0.6rem 0 0; padding-top: 0.5rem; border-top: 1px dashed var(--border); color: var(--muted); font-size: 0.8rem; line-height: 1.4; white-space: normal; }
-  /* The moves sit beside their figures, in a fixed slot so the figures line up. */
-  table.tower .chg { display: inline-block; width: 2.6rem; text-align: left; margin-left: 0.3rem; }
+  /* The position move sits beside its figure, in a fixed slot so the figures line up. */
   table.tower td.pos { width: auto; }
-  table.tower .pos-chg { width: 1.8rem; margin-left: 0.15rem; }
-  /* A driver cleaner than the median: the palette's green over the row, from
-     nothing at 1.0x to the cap at the top multiplier. The cap keeps the
-     text readable on either ground, and the hover lift layers on top. */
-  tr.clean td { --clean-max: 28%; background: color-mix(in srgb, var(--green) calc(var(--clean) * var(--clean-max)), transparent); }
-  tr.clean:hover td { background-image: linear-gradient(var(--hover), var(--hover)); }
+  table.tower .pos-chg { display: inline-block; width: 1.8rem; text-align: left; margin-left: 0.15rem; }
+  /* A driver cleaner than the median sits on green: the site-wide tr.clean rule (app.css). */
 
   /* ---- The peek: the phone's card of hidden columns, beneath the tapped row ----
      Above the sticky header, below the driver modal. It fades in, holds
@@ -245,35 +266,28 @@
     animation: peek-in 0.15s ease-out;
   }
   @keyframes peek-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-  .peek dl { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem 0.8rem; }
+  .peek dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 0.8rem; }
   .peek dl div { display: grid; gap: 0.15rem; }
   .peek dt { font-family: var(--display); color: var(--muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; white-space: nowrap; }
   .peek dd { margin: 0; font-family: var(--display); font-weight: 500; font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-  /* ---- Phone: three columns, the move under the stake, the rest in the peek ---- */
+  /* ---- Phone: four columns, the move beside the position as on a wide
+     screen, the rest in the peek ---- */
+  /* The incidents header reads IPC, dotted beneath; hovering or tapping it
+     says what that means. */
+  .abbr { border-bottom: 1px dotted var(--muted); }
   @media (max-width: 640px) {
-    /* The site's phone rule makes tables scrollable blocks; three narrow
+    /* The site's phone rule makes tables scrollable blocks; four narrow
        columns fit, so this one stays a real table at full width. */
-    table.tower { display: table; width: 100%; }
+    table.tower { display: table; width: 100%; --gutter: 0.55rem; }
     table.tower .wide { display: none; }
     tr.sheet-row { cursor: pointer; }
-    /* Beside its figure there is no room for a name, so the move sits under the stake. */
-    table.tower td.total .chg { display: block; width: auto; margin: 0; text-align: right; line-height: 1; font-size: 0.66rem; }
-    table.tower td.total .chg:empty { display: none; }
-    /* No move slot here, and the chip is wider than a figure, so it keeps to the right edge. */
-    table.tower td.total .fig { min-width: 0; }
-    table.tower td.total .prov-slot { min-width: 0; }
-    /* The same under the position, in its narrow column. */
-    table.tower .pos-chg { display: block; width: auto; margin: 0; line-height: 1; font-size: 0.66rem; }
-    table.tower .pos-chg:empty { display: none; }
     table.tower th, table.tower td { padding-left: 0.4rem; padding-right: 0.4rem; }
-    table.tower .pos { width: 2rem; }
-    table.tower td.drv { width: 100%; white-space: normal; }
+    table.tower td.drv { white-space: normal; }
     /* A tap leaves a touch screen's row in :hover, so the site's hover lift
        is cancelled here; a clean row keeps its green regardless, and the
        tapped row holds the lift while its peek is up. */
-    tr.sheet-row:hover td { background: none; }
-    tr.sheet-row.clean:hover td, tr.sheet-row.clean.peeked td { background-color: color-mix(in srgb, var(--green) calc(var(--clean) * var(--clean-max)), transparent); }
+    tr.sheet-row:hover td { background-image: none; }
     tr.sheet-row.peeked td { background-image: linear-gradient(var(--hover), var(--hover)); }
   }
 
@@ -292,6 +306,8 @@
   .modal-close { background: none; border: 0; color: var(--muted); font-size: 1.6rem; line-height: 1; cursor: pointer; padding: 0 0.2rem; }
   .modal-close:hover { color: var(--text); }
   .modal-body { overflow: auto; }
+  .modal-chart { padding: 0.9rem 1.1rem 0.4rem; border-bottom: var(--rule); }
+  .chart-label { margin: 0; font-family: var(--display); color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.14em; }
   table.record td, table.record th { white-space: normal; }
   table.record td.ev { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); column-gap: 0.5rem; align-items: baseline; }
   .ev-tick { font-family: var(--display); font-weight: 500; color: var(--muted); font-size: 0.9rem; }

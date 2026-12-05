@@ -4,6 +4,7 @@ import { ingestEventResult } from '$lib/server/import/ingest.js';
 import { isEventType, isContainerType } from '$lib/server/event-types.js';
 import { UPLOAD_MAX_BYTES } from '$lib/server/config.js';
 import { FORMATS } from '$lib/server/scoring/formats.js';
+import { discordConfigured, postResultToDiscord } from '$lib/server/discord/index.js';
 
 // POST — body: iRacing event-result JSON.
 //   ?series=&round=                file it as a round of an existing series
@@ -16,6 +17,11 @@ import { FORMATS } from '$lib/server/scoring/formats.js';
 //   &stake=0                       leave the session out of stake. Otherwise it
 //                                  pays into the season its start time falls
 //                                  in (see season.js).
+// Once filed, the result is posted to the club's Discord (see
+// src/lib/server/discord): the reply's `discord` says what went out (the
+// first post now, the rest five minutes apart from this process), or
+// carries the error, and is null when no webhook is configured. A failed
+// post never fails the upload.
 export async function POST({ locals, request, url }) {
   const q = url.searchParams;
   let ingestOpts;
@@ -60,7 +66,12 @@ export async function POST({ locals, request, url }) {
         await series.updateOne({ slug: ingestOpts.seriesSlug }, { $set: { schedule } });
       }
     }
-    return json({ ok: true, series: ingestOpts.seriesSlug ?? null, format: ingestOpts.format ?? null, ...result });
+    let discord = null;
+    if (discordConfigured()) {
+      try { discord = await postResultToDiscord(locals.db, result.subsessionId); }
+      catch (e) { discord = { error: e.message }; }
+    }
+    return json({ ok: true, series: ingestOpts.seriesSlug ?? null, format: ingestOpts.format ?? null, ...result, discord });
   } catch (e) {
     return json({ error: `ingest failed: ${e.message}` }, { status: 400 });
   }

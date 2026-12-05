@@ -96,7 +96,7 @@
     }).then((r) => r.json());
     if (!res.ok) return uploadMsg.set(`Error: ${res.error}`, 'err');
     const stake = !countStake ? 'left out of stake' : res.stakeSeason ? `stake → ${seasonName(res.stakeSeason)}` : 'no season covers its date, so no stake';
-    uploadMsg.set(`Saved ${res.subsessionId} to ${res.series ?? 'single sessions'}: ${res.drivers} drivers, ${res.results} results; ${stake}.`, 'ok');
+    uploadMsg.set(`Saved ${res.subsessionId} to ${res.series ?? 'single sessions'}: ${res.drivers} drivers, ${res.results} results; ${stake}. ${discordText(res.discord)}`, res.discord?.error ? 'err' : 'ok');
     fileInput.value = ''; specialName = '';
     await refresh();
   }
@@ -301,6 +301,16 @@
     resultPostMsg[s._id] = res.ok ? { text: 'Post saved.', kind: 'ok' } : { text: `Error: ${res.error}`, kind: 'err' };
     await refresh();
   }
+  // What a Discord post reported: the posts that went out, or the error.
+  const discordText = (d) => (!d ? 'Discord: no webhook configured.'
+    : d.error ? `Discord: ${d.error}`
+    : `Posted to Discord: ${d.posted.join(', ')}${d.scheduled?.length ? `; ${d.scheduled.map((x) => `${x.key} in ${x.inMinutes} min`).join(', ')}` : ''}${d.skipped?.length ? ` (no ${d.skipped.map((x) => x.key).join(', ')}: ${d.skipped.map((x) => x.reason).join('; ')})` : ''}.`);
+  let discordMsg = $state({});
+  async function postToDiscord(s) {
+    discordMsg[s._id] = { text: 'Posting to Discord…', kind: '' };
+    const res = await post(`/api/admin/subsessions/${encodeURIComponent(s._id)}/discord`);
+    discordMsg[s._id] = res.ok ? { text: discordText(res), kind: 'ok' } : { text: `Error: ${res.error}`, kind: 'err' };
+  }
   async function deleteResult(s) {
     if (!confirm(`Delete ${s._id}? This removes the stored result.`)) return;
     const res = await post(`/api/admin/subsessions/${encodeURIComponent(s._id)}`, null, 'DELETE');
@@ -488,7 +498,7 @@
 
 <section class="panel">
   <h3>Stored results</h3>
-  <p class="desc">Every uploaded session. Download re-exports the original JSON.</p>
+  <p class="desc">Every uploaded session. Download re-exports the original JSON. Discord posts the result's top eight, the standings (a championship round) and the stake to the club's channel again, five minutes apart.</p>
   {#if !subs.length}
     <p class="empty">No results uploaded yet.</p>
   {:else}
@@ -509,10 +519,14 @@
                 <a class="btn sm" href={`/api/admin/subsessions/${encodeURIComponent(s._id)}/download`}>↓ JSON</a>
                 <button class="btn sm" type="button" onclick={() => (openPanels[s._id] = !openPanels[s._id])}>Photos</button>
                 <button class="btn sm" type="button" title="Headline and paragraph for this result's post on the homepage" onclick={() => togglePostEditor(s)}>Post</button>
+                <button class="btn sm" type="button" title="Post this result's top eight, the standings and the stake to Discord" onclick={() => postToDiscord(s)}>Discord</button>
                 <button class="btn sm danger" type="button" onclick={() => deleteResult(s)}>Delete</button>
               </div>
             </td>
           </tr>
+          {#if discordMsg[s._id]}
+            <tr><td colspan="8"><p class={['msg', discordMsg[s._id].kind]}>{discordMsg[s._id].text}</p></td></tr>
+          {/if}
           <!-- Each result row is trailed by a collapsed photo panel. -->
           {#if openPanels[s._id]}
             <tr><td colspan="8"><PhotoPanel sub={s} /></td></tr>
@@ -693,7 +707,7 @@
   <p class={['msg', schedMsg.kind]}>{schedMsg.text}</p>
 
   <h4>Points format</h4>
-  <p class="desc">Each series scores under its own format. Pick a preset, or edit the JSON for a custom scale (positions → points per session kind; <code>lapLedBonus</code> pays a flat award for leading a lap, once per round across the sprint and feature). Saving rescores every stored result in this series.</p>
+  <p class="desc">Each series scores under its own format. Pick a preset, or edit the JSON for a custom scale (positions → points per session kind; <code>lapLedBonus</code> pays a flat award for leading a lap, once per round across the sprint and feature; qualifying points pay only when the next race starts from an inverted grid). Saving rescores every stored result in this series.</p>
   <div class="row" style="margin-bottom:0.6rem">
     <label class="field">Preset
       <select bind:value={editFormat}>

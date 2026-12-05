@@ -12,7 +12,8 @@ import { seasonAt } from '../seasons.js';
 import { resolveEventType } from './event-types.js';
 import { publicSeries } from './views.js';
 import { listVideosPublic } from './videos/index.js';
-import { KIND_NAMES, eventTitle, resultsLink, session } from '../format.js';
+import { KIND_NAMES, eventTitle, resultsLink } from '../format.js';
+import { cleanLevel, eventTally, countedCorners, levelsBelowMedian, WINDOW_RACES, MIN_RACES, CLEANEST_TOP } from '../stake-rules.js';
 
 export const TOP = 5;
 export const MEDIA = 10;
@@ -24,40 +25,6 @@ export const heroOf = (doc) => doc?.featuredImage || doc?.images?.[0]?.url || nu
 export async function latestResult(db) {
   const { events } = await resultsIndex(db);
   return events[0] ?? null;
-}
-
-/**
- * Pure. The cleanest driver of a race: the fewest incidents per lap across
- * the event's races (its heat and feature together) among the drivers who
- * completed the deciding race, meaning iRacing had them still running at the
- * flag, or, on a result filed before that was kept, on the winner's lap
- * count. Ties go to the driver who ran more laps, then the better finish.
- * Corners per lap are one figure for the whole event, so per lap orders the
- * field exactly as the stake's per corner would. Null when nobody completed
- * the race (or there was none).
- *   { custId, name, incidents, laps }
- */
-export function cleanestOf(sub) {
-  const deciding = session(sub, 'feature') ?? session(sub, 'sprint');
-  if (!deciding) return null;
-  const rows = deciding.results ?? [];
-  const winnerLaps = rows.find((r) => r.finish === 1)?.lapsComplete ?? 0;
-  const completed = (r) => (r.reasonOut != null ? /^running$/i.test(r.reasonOut) : (r.lapsComplete ?? 0) >= winnerLaps && winnerLaps > 0);
-  const finishOf = new Map(rows.filter(completed).map((r) => [r.custId, r.finish ?? Infinity]));
-  const tally = new Map();
-  for (const s of sub?.simsessions ?? []) {
-    if (s.kind !== 'feature' && s.kind !== 'sprint') continue;
-    for (const r of s.results ?? []) {
-      if (!finishOf.has(r.custId)) continue;
-      const t = tally.get(r.custId) ?? { custId: r.custId, name: r.displayName, incidents: 0, laps: 0 };
-      t.incidents += r.incidents ?? 0;
-      t.laps += r.lapsComplete ?? 0;
-      tally.set(r.custId, t);
-    }
-  }
-  const rate = (t) => t.incidents / t.laps;
-  return [...tally.values()].filter((t) => t.laps > 0)
-    .sort((a, b) => rate(a) - rate(b) || b.laps - a.laps || finishOf.get(a.custId) - finishOf.get(b.custId))[0] ?? null;
 }
 
 /**
@@ -102,14 +69,16 @@ export async function championship(db) {
   const [seasons, series, roundsRun] = await Promise.all([listSeasons(db), listSeries(db), roundsRunBySeries(db)]);
   const s = pickChampionship({ seasons, series, roundsRun });
   if (!s) return null;
-  const { standings } = await computeStandings(db, { seriesSlug: s.slug });
+  const { standings, clean } = await computeStandings(db, { seriesSlug: s.slug });
   const run = roundsRun.get(s.slug) ?? 0;
   return {
     series: publicSeries(s),
+    // The championship's own clean-driving highlight, as the standings page shows it.
+    clean,
     seasonName: seasons.find((x) => x.slug === s.season)?.name ?? null,
     roundsRun: run,
     roundsTotal: Math.max(s.schedule?.length ?? 0, run),
-    standings: standings.slice(0, TOP).map(({ custId, displayName, total, change }) => ({ custId, displayName, total, change })),
+    standings: standings.slice(0, TOP).map(({ custId, displayName, total, change, ipc }) => ({ custId, displayName, total, change, ipc })),
   };
 }
 
@@ -127,7 +96,8 @@ export function pickStakeSeason(seasons, now = Date.now()) {
 
 /**
  * The stake card: the season, how many sessions have counted, and the top
- * five on stake. A driver under the race minimum holds none and sits out.
+ * five on stake, provisional drivers included (the page shows theirs in the
+ * muted ink; see src/lib/stake-rules.js MIN_RACES).
  * Null when no season has run a session.
  */
 export async function stakeTop(db) {
@@ -139,8 +109,9 @@ export async function stakeTop(db) {
   return {
     season: st.season,
     races: st.steps.length,
-    drivers: st.drivers.filter((x) => x.eligible).slice(0, TOP)
-      .map(({ custId, displayName, stake, change, posChange }) => ({ custId, displayName, stake, change, posChange })),
+    // `clean` is the stake page's green for the row: the level of a driver cleaner than the median.
+    drivers: st.drivers.slice(0, TOP)
+      .map(({ custId, displayName, stake, posChange, multiplier, ipc, eligible }) => ({ custId, displayName, stake, posChange, ipc, eligible, clean: cleanLevel(multiplier) })),
   };
 }
 
@@ -163,6 +134,89 @@ export function mediaItems({ events, videos }) {
   const at = (m) => new Date(m.date ?? NaN).getTime();
   return [...photos, ...vids].filter((m) => !Number.isNaN(at(m))).sort((a, b) => at(b) - at(a)).slice(0, MEDIA)
     .map((m) => ({ ...m, date: new Date(m.date).toISOString() }));
+}
+
+/**
+ * Pure. The club's incidents per corner, race by race, on the stake rule's
+ * window: after each race, every incident the field picked up over every
+ * corner it took (laps times the layout's corners per lap) across the club's
+ * last WINDOW_RACES races, so the figure is on the same footing as the
+ * cleanest-drivers list beside it. `own` is that race's rate alone. Oldest
+ * first; a race nobody completed a lap of makes no point, and one with no
+ * corner count on file feeds nothing (own is null) but still shows the
+ * window's figure. No point until some race in the window has a rate.
+ *   [{ id, title, date, value, own }]
+ */
+export function clubRatePoints(events, { window = WINDOW_RACES } = {}) {
+  const oldestFirst = [...events].sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''));
+  const recent = []; // the window: { incidents, corners } per race, null for one without a rate
+  const out = [];
+  for (const e of oldestFirst) {
+    const cpl = countedCorners(e.sub?.track);
+    let incidents = 0, laps = 0;
+    for (const t of eventTally(e.sub).values()) { incidents += t.incidents; laps += t.laps; }
+    const own = laps > 0 && cpl != null ? { incidents, corners: laps * cpl } : null;
+    recent.push(own);
+    if (recent.length > window) recent.shift();
+    if (!(laps > 0)) continue;
+    const rated = recent.filter(Boolean);
+    const corners = rated.reduce((n, r) => n + r.corners, 0);
+    if (!(corners > 0)) continue;
+    out.push({ id: e.id, title: eventTitle(e), date: e.startTime, value: rated.reduce((n, r) => n + r.incidents, 0) / corners, own: own ? own.incidents / own.corners : null });
+  }
+  return out;
+}
+
+/**
+ * Pure. The club's cleanest drivers, under the stake rule's window and gate:
+ * over the club's last `window` races, each driver's incidents over the
+ * corners they took in the ones they ran, lowest first; ties go to the
+ * driver who ran more of them, then by name. A driver who ran fewer than
+ * `min` of the window's races is provisional and left out, as is one whose
+ * races there all lack a corner count. Every ranked driver is listed; `top`
+ * says how many the page shows before it is expanded. `level` is the green
+ * for the row, against the ranked field's median (see levelsBelowMedian),
+ * and `posChange` the places gained since the race before (negative for
+ * lost; null for a driver not ranked then). `events` as resultsIndex lists
+ * them (any order); `of` is how many races the window held.
+ *   { of, top, drivers: [{ custId, displayName, races, incidents, ipc, level, posChange }] }
+ */
+export function cleanestDrivers(events, { window = WINDOW_RACES, min = MIN_RACES, top = CLEANEST_TOP } = {}) {
+  const newestFirst = [...events].sort((a, b) => (b.startTime ?? '').localeCompare(a.startTime ?? ''));
+  const now = rankCleanest(newestFirst, { window, min });
+  const before = new Map(rankCleanest(newestFirst.slice(1), { window, min }).drivers.map((d, i) => [d.custId, i + 1]));
+  return {
+    of: now.of, top,
+    drivers: now.drivers.map((d, i) => ({ ...d, posChange: before.has(d.custId) ? before.get(d.custId) - (i + 1) : null })),
+  };
+}
+
+// The ranking itself, over `events` newest first.
+function rankCleanest(newestFirst, { window, min }) {
+  const recent = newestFirst.slice(0, window);
+  const tally = new Map();
+  for (const e of recent) {
+    const cpl = countedCorners(e.sub?.track);
+    const names = new Map((e.sub?.simsessions ?? []).flatMap((s) => (s.results ?? []).map((r) => [r.custId, r.displayName])));
+    for (const [custId, t] of eventTally(e.sub)) {
+      if (!(t.laps > 0)) continue;
+      const d = tally.get(custId) ?? { custId, displayName: names.get(custId), races: 0, incidents: 0, corners: 0 };
+      d.races += 1;
+      if (cpl != null) { d.incidents += t.incidents; d.corners += t.laps * cpl; }
+      tally.set(custId, d);
+    }
+  }
+  const ranked = [...tally.values()].filter((d) => d.races >= min && d.corners > 0)
+    .map(({ corners, ...d }) => ({ ...d, ipc: d.incidents / corners }))
+    .sort((a, b) => a.ipc - b.ipc || b.races - a.races || (a.displayName ?? '').localeCompare(b.displayName ?? ''));
+  const levels = levelsBelowMedian(new Map(ranked.map((d) => [d.custId, d.ipc])));
+  return { of: recent.length, drivers: ranked.map((d) => ({ ...d, level: levels[d.custId] ?? 0 })) };
+}
+
+/** The club's clean driving from every race on file: the rate per race, and the cleanest drivers now. */
+export async function cleanDriving(db) {
+  const { events } = await resultsIndex(db);
+  return { rates: clubRatePoints(events), cleanest: cleanestDrivers(events) };
 }
 
 /** The media strip's items from the database. */

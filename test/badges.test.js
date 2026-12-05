@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { roundBadges, BADGE_META } from '../src/lib/badges.js';
+import { roundBadges, hardChargers, BADGE_META } from '../src/lib/badges.js';
 import { publicDescriptor } from '../src/lib/server/event-types.js';
 
 const row = (custId, name, finish, extra = {}) =>
@@ -40,7 +40,7 @@ test('most-laps and led-lap are mutually exclusive per driver', () => {
   for (const keys of b.values()) assert.ok(!(keys.includes('most-laps') && keys.includes('led-lap')));
 });
 
-test('a special one-off has no heat, Fast Four, or hard-charger', () => {
+test('a special one-off has no heat or Fast Four; its hard charger is measured over the one race', () => {
   const special = {
     eventType: publicDescriptor('hosted-qual-race'),
     simsessions: [
@@ -50,16 +50,50 @@ test('a special one-off has no heat, Fast Four, or hard-charger', () => {
   };
   const b = roundBadges(special, { qualifyingPlaces: 0 });
   assert.deepEqual(b.get(2), ['pole']);
-  assert.deepEqual(b.get(1), ['feature-win', 'fastest-lap', 'most-laps']);
+  // Andrew started second and won: up one, the round's only gain.
+  assert.deepEqual(b.get(1), ['feature-win', 'fastest-lap', 'most-laps', 'hard-charger']);
+  assert.deepEqual(hardChargers(special), [{ custId: 1, gained: 1 }]);
   for (const keys of b.values()) {
     assert.ok(!keys.includes('fast-four'));
     assert.ok(!keys.includes('heat-win'));
-    assert.ok(!keys.includes('hard-charger'));
   }
+  // Nobody gained: no hard charger.
+  special.simsessions[1].results.forEach((r) => { r.start = r.finish; });
+  assert.deepEqual(hardChargers(special), []);
 });
 
 test('every badge key has display metadata', () => {
   const keys = new Set();
   for (const v of roundBadges(leagueSub(), { qualifyingPlaces: 4 }).values()) v.forEach((k) => keys.add(k));
   for (const k of keys) assert.ok(BADGE_META[k]?.label && BADGE_META[k]?.desc, `${k} has meta`);
+});
+
+test('no Fast Four badge when the round ran without the invert', () => {
+  const sub = leagueSub();
+  sub.simsessions[0].inverted = false;
+  const b = roundBadges(sub, { qualifyingPlaces: 4 });
+  for (const keys of b.values()) assert.ok(!keys.includes('fast-four'));
+  assert.deepEqual(b.get(2), ['pole', 'led-lap'], 'pole is still pole');
+  // Stored before the flag existed: treated as inverted.
+  assert.ok(roundBadges(leagueSub(), { qualifyingPlaces: 4 }).get(4).includes('fast-four'));
+});
+
+test('a tie on positions gained makes every driver on it a hard charger', () => {
+  const sub = leagueSub();
+  // Dan too charges P5→P2 worth of places: start him last in the heat and bring him to P2, Evan to P3... both gain three.
+  sub.simsessions[1].results = [
+    row(1, 'Andrew', 1, { start: 2 }), row(2, 'Ben', 2, { start: 1 }), row(3, 'Chris', 3, { start: 3 }), row(4, 'Dan', 4, { start: 5 }), row(5, 'Evan', 5, { start: 4 }),
+  ];
+  sub.simsessions[2].results = [
+    row(3, 'Chris', 1, { start: 3 }), row(4, 'Dan', 2, { start: 5 }), row(1, 'Andrew', 3, { start: 2 }), row(5, 'Evan', 4, { start: 4 }), row(2, 'Ben', 5, { start: 1 }),
+  ];
+  // Dan gains 3 (5→2); Evan gains none (4→4); nobody else gains 3.
+  assert.deepEqual(hardChargers(sub), [{ custId: 4, gained: 3 }]);
+  // Now Evan starts the heat P7 and finishes the feature P4: also +3.
+  sub.simsessions[1].results[4] = row(5, 'Evan', 5, { start: 7 });
+  assert.deepEqual(hardChargers(sub), [{ custId: 4, gained: 3 }, { custId: 5, gained: 3 }]);
+  const b = roundBadges(sub, { qualifyingPlaces: 4 });
+  assert.ok(b.get(4).includes('hard-charger'));
+  assert.ok(b.get(5).includes('hard-charger'));
+  assert.ok(!b.get(1).includes('hard-charger'));
 });

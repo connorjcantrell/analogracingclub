@@ -10,6 +10,10 @@
 // lapLedBonus is a flat award for leading at least one lap, and is paid at
 // most once per round — see build-document.js, which strips the duplicate when
 // a driver leads in both the sprint and the feature.
+//
+// Qualifying points are compensation for the invert, so they are paid only
+// when the race after qualifying started from an inverted grid — also
+// build-document.js, which zeroes them when the grid ran in qualifying order.
 const scale = (pts) => Object.fromEntries(pts.map((p, i) => [i + 1, p]));
 
 // The Fast Four feature scale, v2: 22 for the win, then 19-17-15-13 and down
@@ -22,7 +26,7 @@ const FEATURE_V2 = [22, 19, 17, 15, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, ...A
 export const FORMATS = {
   'fast-four-v2': {
     name: 'Fast Four v2',
-    description: 'Qualifying 7-5-3-1 · Feature 22-19-17-15-13-12-11-10-9-8-7-6-5-4-3-2, then 1 pt per place from 17th to 32nd · 1 pt for leading a lap in the sprint or feature (once per round)',
+    description: 'Qualifying 7-5-3-1, paid only when the next race starts from an inverted grid · Feature 22-19-17-15-13-12-11-10-9-8-7-6-5-4-3-2, then 1 pt per place from 17th to 32nd · 1 pt for leading a lap in the sprint or feature (once per round)',
     pointsConfig: {
       qualifying: { base: scale([7, 5, 3, 1]) },
       sprint: { base: {}, lapLedBonus: 1 },
@@ -32,7 +36,7 @@ export const FORMATS = {
   },
   'fast-four': {
     name: 'Fast Four v1',
-    description: 'Qualifying 7-5-3-1 · Feature 20-18-16-14-12-11-10-9-8-7-6-5-4-3-2-1 · 1 pt for leading a lap in the sprint or feature (once per round)',
+    description: 'Qualifying 7-5-3-1, paid only when the next race starts from an inverted grid · Feature 20-18-16-14-12-11-10-9-8-7-6-5-4-3-2-1 · 1 pt for leading a lap in the sprint or feature (once per round)',
     pointsConfig: {
       qualifying: { base: scale([7, 5, 3, 1]) },
       sprint: { base: {}, lapLedBonus: 1 },

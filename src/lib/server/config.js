@@ -25,3 +25,10 @@ export const UPLOAD_MAX_BYTES = Number(process.env.UPLOAD_MAX_BYTES ?? 5_000_000
 // How often the YouTube channels are re-read for new race videos; 0 turns the
 // background poll off (the admin's "Check now" button still works).
 export const VIDEO_POLL_MINUTES = Number(process.env.VIDEO_POLL_MINUTES ?? 30);
+
+// The site's public origin, for links in what the app posts elsewhere (the
+// Discord webhook's embeds). Compose sets ORIGIN for SvelteKit's own use.
+export const SITE_ORIGIN = (process.env.ORIGIN ?? 'https://analogracingclub.com').replace(/\/$/, '');
+// The Discord webhook each uploaded result is posted to (see
+// src/lib/server/discord); empty turns posting off.
+export const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL ?? '';

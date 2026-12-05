@@ -10,9 +10,13 @@
   import { driverName, sessionKindsOf, sessionLabel, roundTable, posCell, roundPositionsGained, signed, raceSessions } from './format.js';
   import { roundBadges } from './badges.js';
   import DriverName from './DriverName.svelte';
+  import { RESULT_CLEAN_TITLE as CLEAN_TITLE, eventCleanLevels, eventTally, ipcText } from './stake-rules.js';
 
   let { sub, mult = 1, limit = Infinity, qualifyingPlaces = 0 } = $props();
-  const kinds = $derived(sessionKindsOf(sub.eventType).filter((k) => k !== 'sprint'));
+  // The session columns. The heat is left to its own tab, and with a single
+  // race its finish is the table's own order, so that column goes too.
+  const singleRace = $derived(raceSessions(sub.eventType).length === 1);
+  const kinds = $derived(sessionKindsOf(sub.eventType).filter((k) => k !== 'sprint' && !(singleRace && k === 'feature')));
   const rows = $derived(roundTable(sub).slice(0, limit));
   const scored = $derived(roundTable(sub).some((d) => d.total !== 0));
   // Positions gained only when some grid slot was recorded (a standing-start
@@ -27,6 +31,13 @@
     ? `Laps led across the round's races. Leading at least one lap earns a ${bonusPaid}-point bonus, paid once per round and included in Points.`
     : "Laps led across the round's races");
   const badges = $derived(roundBadges(sub, { qualifyingPlaces }));
+  // The result's own green: drivers under the field's incidents-per-corner median in this event.
+  const clean = $derived(eventCleanLevels(sub));
+  // Incidents per corner across the round's races, shown when the layout's
+  // corner count is on file.
+  const tally = $derived(eventTally(sub));
+  const ipc = (d) => tally.get(d.custId)?.ipc ?? null;
+  const hasIpc = $derived(rows.some((d) => ipc(d) != null));
 </script>
 
 <table>
@@ -39,18 +50,22 @@
       {#each kinds as k (k)}<th class={['num', { more: k !== 'feature' }]}>{sessionLabel(sub.eventType, k)}</th>{/each}
       {#if gained}<th class="num more" title="Places made up from the heat grid to the feature finish">Positions gained</th>{/if}
       <th class="num more" title={lapsLedTip}>Laps led</th>
+      <!-- The rate stays on a phone's list: the result and clean driving side by side. -->
+      {#if hasIpc}<th class="num" title="Incidents per corner across the round's races">Inc/corner</th>{/if}
       {#if scored}<th class="num">{mult > 1 ? 'Points 2×' : 'Points'}</th>{/if}
     </tr>
   </thead>
   <tbody>
     {#each rows as d, i (d.custId)}
       {@const led = lapsLed(d)}
-      <tr>
+      {@const level = clean[d.custId]}
+      <tr class={{ clean: level > 0 }} style:--clean={level > 0 ? level : undefined} title={level > 0 ? CLEAN_TITLE : undefined}>
         <td class="pos"><span class="pos-box">{i + 1}</span></td>
         <td class="drv"><DriverName name={driverName(d.name)} keys={badges.get(d.custId)} /></td>
         {#each kinds as k (k)}<td class={['num', { more: k !== 'feature' }]}>{posCell(d[k])}</td>{/each}
         {#if gained}{@const g = roundPositionsGained(d)}<td class={['num', 'more', { muted: g == null }]}>{signed(g)}</td>{/if}
         <td class={['num', 'more', { muted: !led }]}>{led || '—'}</td>
+        {#if hasIpc}{@const v = ipc(d)}<td class={['num', 'inc', { muted: v == null }]}>{ipcText(v)}</td>{/if}
         {#if scored}<td class="num total">{d.total * mult}</td>{/if}
       </tr>
     {/each}

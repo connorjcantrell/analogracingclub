@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickChampionship, cleanestOf, pickStakeSeason } from '../src/lib/server/home.js';
+import { pickChampionship, pickStakeSeason, clubRatePoints, cleanestDrivers } from '../src/lib/server/home.js';
+import { WINDOW_RACES, MIN_RACES } from '../src/lib/stake-rules.js';
 
 // Three seasons, each with a championship series; which one the homepage
 // shows depends on what has raced.
@@ -46,39 +47,70 @@ test('with no season filed, the championship that raced most recently', () => {
   assert.equal(pickChampionship({ seasons: [], series: loose, roundsRun: new Map([['a', 2], ['b', 2]]), latest })?.slug, 'b');
 });
 
-// ---- The race's cleanest driver ----
-const row = (custId, finish, { incidents = 0, laps = 10, reasonOut = 'Running' } = {}) =>
-  ({ custId, displayName: `Driver ${custId}`, finish, incidents, lapsComplete: laps, reasonOut });
-const race = (...sessions) => ({ simsessions: sessions });
-
-test('cleanest: the fewest incidents per lap among drivers who completed the race', () => {
-  const sub = race({ kind: 'feature', results: [row(1, 1, { incidents: 4 }), row(2, 2, { incidents: 1 }), row(3, 3, { incidents: 2 })] });
-  assert.deepEqual(cleanestOf(sub), { custId: 2, name: 'Driver 2', incidents: 1, laps: 10 });
-});
-
-test('cleanest: a driver who did not finish is out, however clean; heat and feature count together', () => {
-  const sub = race(
-    { kind: 'sprint', results: [row(1, 1, { incidents: 3, laps: 5 }), row(2, 2, { incidents: 0, laps: 5 })] },
-    { kind: 'feature', results: [row(1, 1, { incidents: 0 }), row(2, 2, { incidents: 0, laps: 3, reasonOut: 'Disconnected' })] },
-  );
-  assert.deepEqual(cleanestOf(sub), { custId: 1, name: 'Driver 1', incidents: 3, laps: 15 });
-});
-
-test('cleanest: ties go to more laps, then the better finish; an older result falls back to the winner’s laps', () => {
-  const tie = race({ kind: 'feature', results: [row(1, 1, { incidents: 0 }), row(2, 2, { incidents: 0 })] });
-  assert.equal(cleanestOf(tie).custId, 1);
-  const old = race({ kind: 'feature', results: [row(1, 1, { incidents: 2, reasonOut: null }), row(2, 2, { incidents: 0, laps: 9, reasonOut: null })] });
-  assert.equal(cleanestOf(old).custId, 1);
-  // Qualifying never counts, and a race nobody completed names no one.
-  assert.equal(cleanestOf(race({ kind: 'qualifying', results: [row(1, 1)] })), null);
-  assert.equal(cleanestOf(race({ kind: 'feature', results: [row(1, 1, { reasonOut: 'Disqualified' })] })), null);
-});
-
-// ---- Which season the stake card shows ----
 test('stake season: the one running now, else the latest started, else the newest', () => {
   assert.equal(pickStakeSeason(seasons, inFall)?.slug, 'fall');
   const gap = [{ slug: 'spring', startsAt: '2026-03-01T00:00:00Z', endsAt: '2026-04-01T00:00:00Z' }, { slug: 'winter', startsAt: '2027-01-01T00:00:00Z' }];
   assert.equal(pickStakeSeason(gap, new Date('2026-06-01T00:00:00Z'))?.slug, 'spring');
   assert.equal(pickStakeSeason([{ slug: 'winter', startsAt: '2027-01-01T00:00:00Z' }], inFall)?.slug, 'winter');
   assert.equal(pickStakeSeason([], inFall), null);
+});
+
+test('clubRatePoints is the club’s pooled rate over its last WINDOW_RACES races after each race, with the race’s own rate alongside', () => {
+  const row = (custId, incidents, laps) => ({ custId, displayName: `D${custId}`, finish: 1, incidents, lapsComplete: laps });
+  const ev = (id, startTime, corners, rows, kind = 'feature') => ({
+    id, kind: 'single', startTime, sub: { title: id, track: { name: id, category: 'Road', corners }, simsessions: [{ kind, results: rows }] },
+  });
+  const events = [
+    ev('b', '2026-02-01T00:00:00Z', 10, [row(1, 2, 10), row(2, 1, 5)]),   // 3 over 150 corners
+    ev('a', '2026-01-01T00:00:00Z', 4, [row(1, 0, 10), row(2, 4, 10)]),   // 4 over 80
+    ev('c', '2026-03-01T00:00:00Z', null, [row(1, 9, 10)]),               // no corner count
+    ev('d', '2026-04-01T00:00:00Z', 4, [row(1, 9, 0)]),                   // no laps
+    ev('q', '2026-05-01T00:00:00Z', 4, [row(1, 9, 10)], 'qualifying'),    // not a race
+  ];
+  const pts = clubRatePoints(events);
+  // d (no laps) and q (no race session) make no point; c has no rate of its own but shows the window's.
+  assert.deepEqual(pts.map((p) => p.id), ['a', 'b', 'c']);
+  assert.deepEqual(pts.map((p) => p.value), [4 / 80, 7 / 230, 7 / 230]);
+  assert.deepEqual(pts.map((p) => p.own), [4 / 80, 3 / 150, null]);
+  assert.equal(pts[0].title, 'a');
+  // The window rolls: with a window of one, each point is the race alone.
+  assert.deepEqual(clubRatePoints(events, { window: 1 }).map((p) => p.value), [4 / 80, 3 / 150]);
+  // Nothing rated yet: no point.
+  assert.deepEqual(clubRatePoints([events[2]]), []);
+});
+
+test('cleanestDrivers ranks the club’s last races by incidents per corner, leaving out drivers under the minimum', () => {
+  const row = (custId, incidents, laps) => ({ custId, displayName: `D${custId}`, finish: 1, incidents, lapsComplete: laps });
+  const ev = (id, day, rows, corners = 1) => ({
+    id, kind: 'single', startTime: `2026-01-${String(day).padStart(2, '0')}T00:00:00Z`,
+    sub: { title: id, track: { name: id, category: 'Road', corners }, simsessions: [{ kind: 'feature', results: rows }] },
+  });
+  // Ten rated races; the window keeps the newest WINDOW_RACES. Driver 1 is
+  // in all, clean; driver 2 in all, rough; driver 3 in only the oldest two
+  // (outside the window); driver 4 in one inside it (provisional).
+  const events = Array.from({ length: 10 }, (_, i) => ev(`r${i + 1}`, i + 1, [
+    row(1, i < 2 ? 50 : 0, 10), row(2, 2, 10), ...(i < 2 ? [row(3, 0, 10)] : []), ...(i === 9 ? [row(4, 0, 10)] : []),
+  ]));
+  const { of, top, drivers } = cleanestDrivers(events);
+  assert.equal(of, WINDOW_RACES);
+  assert.equal(top, 5);
+  assert.deepEqual(drivers.map((d) => d.custId), [1, 2]);
+  // Before the newest race the window still held one of driver 1's rough
+  // races, so they sat second: the newest race moved them up one.
+  assert.deepEqual(drivers.map((d) => d.posChange), [1, -1]);
+  // A driver only just ranked has no earlier place.
+  const joined = [...events, ev('r11', 11, [row(1, 0, 10), row(2, 2, 10), row(6, 0, 10)]), ev('r12', 12, [row(1, 0, 10), row(2, 2, 10), row(6, 0, 10)])];
+  assert.equal(cleanestDrivers(joined).drivers.find((d) => d.custId === 6).posChange, null);
+  // Every ranked driver is listed, not only the top.
+  const field = Array.from({ length: 3 }, (_, i) => ev(`f${i}`, 20 + i, [1, 2, 3, 4, 5, 6, 7].map((id) => row(id, id, 10))));
+  assert.equal(cleanestDrivers(field).drivers.length, 7);
+  assert.equal(drivers[0].ipc, 0); // the old rough races fell out of the window
+  assert.equal(drivers[0].races, WINDOW_RACES);
+  assert.equal(drivers[0].level, 1);
+  assert.equal(drivers[1].level, 0);
+  // Races with no corner count are not in the window at all.
+  const unrated = [...events, ev('x', 20, [row(5, 0, 10)], null)];
+  assert.equal(cleanestDrivers(unrated).of, WINDOW_RACES);
+  // The minimum is what the rule says.
+  assert.equal(cleanestDrivers(events.slice(-1)).drivers.length, MIN_RACES > 1 ? 0 : 3);
 });

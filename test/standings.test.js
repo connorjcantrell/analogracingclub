@@ -142,3 +142,39 @@ test('ties break on feature wins, then sprint wins, then poles', () => {
   ])];
   assert.deepEqual(foldStandings(docs).standings.map((r) => r.custId), [1, 2]);
 });
+
+test('each driver carries their incidents across the championship, and the rate over the corners they took', () => {
+  const inc = (custId, finish, total, incidents, laps) => ({ ...res(custId, finish, total), incidents, lapsComplete: laps });
+  const docs = [
+    { ...doc(1, [
+      { kind: 'qualifying', results: [inc(1, 1, 7, 9, 3)] }, // qualifying incidents do not count
+      { kind: 'sprint', results: [inc(1, 1, 1, 1, 5), inc(2, 2, 0, 0, 5)] },
+      { kind: 'feature', results: [inc(1, 1, 20, 2, 10), inc(2, 2, 18, 4, 10)] },
+    ]), track: { name: 'T', category: 'Road', corners: 2 } },
+    doc(2, [{ kind: 'feature', results: [inc(1, 2, 18, 1, 10), inc(2, 1, 20, 0, 10)] }]), // no corner count: incidents count, corners do not
+  ];
+  const { standings } = foldStandings(docs);
+  const d1 = standings.find((r) => r.custId === 1), d2 = standings.find((r) => r.custId === 2);
+  assert.equal(d1.incidents, 4);
+  assert.equal(d2.incidents, 4);
+  assert.equal(d1.ipc, 3 / 30);
+  assert.equal(d2.ipc, 4 / 30);
+});
+
+test('the championship green is each driver’s rate against the field’s median, over its own races only', async () => {
+  const { foldStandings } = await import('../src/lib/server/standings/index.js');
+  const res = (custId, finish, incidents, laps) => ({ custId, displayName: `D${custId}`, finish, points: { total: 0 }, incidents, lapsComplete: laps });
+  const doc = (round, rows) => ({ _id: `s:${round}`, round, startTime: `2026-01-0${round}T02:00:00Z`, track: { category: 'Road', corners: 1 }, simsessions: [{ kind: 'feature', results: rows }] });
+  // One round is enough: A 0, B 1, C 2, D 3, E 4 per lap; median 2.
+  const one = foldStandings([doc(1, [res(1, 1, 0, 10), res(2, 2, 1, 10), res(3, 3, 2, 10), res(4, 4, 3, 10), res(5, 5, 4, 10)])]);
+  assert.deepEqual(Object.keys(one.clean).map(Number).sort(), [1, 2]);
+  assert.equal(one.clean[1], 1);
+  assert.equal(one.clean[2], 0.5);
+  // Rates pool across the championship's rounds, so the second round moves the field: D is spotless there, E absent.
+  const two = foldStandings([doc(1, [res(1, 1, 0, 10), res(2, 2, 1, 10), res(3, 3, 2, 10), res(4, 4, 3, 10), res(5, 5, 4, 10)]),
+    doc(2, [res(1, 1, 0, 10), res(2, 2, 1, 10), res(3, 3, 2, 10), res(4, 4, 0, 10)])]);
+  // A 0, B 0.1, C 0.2, D 0.15, E 0.4 → median 0.15: A and B under it.
+  assert.deepEqual(Object.keys(two.clean).map(Number).sort(), [1, 2]);
+  // No corner count anywhere: no rates, no green.
+  assert.deepEqual(foldStandings([{ ...doc(1, [res(1, 1, 0, 10), res(2, 2, 5, 10)]), track: { category: 'Road', corners: null } }]).clean, {});
+});

@@ -22,6 +22,20 @@ import { computePoints } from '../scoring/calculator.js';
 // null so nothing downstream has to special-case it.
 const trackConfig = (c) => (c && !/^n\/?a$/i.test(c.trim()) ? c : null);
 
+// Whether a race's grid was inverted from qualifying: the drivers who ran both
+// sessions, taken in qualifying order, do not start the race in that order.
+// Drivers who sat out either session are ignored, so a missing pole-sitter
+// does not read as an invert, and a race nobody qualified for (or no race at
+// all) is no invert.
+export const gridInverted = (qual, race) => {
+  const start = new Map(race.filter((r) => r.start != null).map((r) => [r.custId, r.start]));
+  const starts = qual
+    .filter((r) => r.finish != null && start.has(r.custId))
+    .sort((a, b) => a.finish - b.finish)
+    .map((r) => start.get(r.custId));
+  return starts.some((s, i) => i > 0 && s < starts[i - 1]);
+};
+
 export function buildSubsessionDocument(eventResult, opts = {}) {
   const { seriesSlug = null, round = null, eventType = null, title = null, format = null, pointsConfig = {}, rawType = null, stakeExcluded = false } = opts;
   const track = eventResult.track ?? {};
@@ -91,6 +105,18 @@ export function buildSubsessionDocument(eventResult, opts = {}) {
       kind,
       results,
     };
+  });
+
+  // Qualifying points are compensation for the invert: the Fast Four bank
+  // points for the grid spots the inverted start takes from them. When the race
+  // after qualifying grids in qualifying order (or there is no race), nothing
+  // was taken, so qualifying pays nothing. The session records which, so the
+  // pages can show the Fast Four only when there was one.
+  simsessions.forEach((sim, i) => {
+    if (sim.kind !== 'qualifying') return;
+    const next = simsessions.slice(i + 1).find((s) => s.kind === 'sprint' || s.kind === 'feature');
+    sim.inverted = gridInverted(sim.results, next?.results ?? []);
+    if (!sim.inverted) for (const r of sim.results) r.points = { base: 0, bonus: 0, total: 0 };
   });
 
   // The lap-led bonus is worth 1 point per ROUND, not per session: leading in

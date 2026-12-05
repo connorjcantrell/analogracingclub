@@ -75,13 +75,18 @@ simply uploaded to both; each series scores it under its own format.
 
 | Session | Points |
 |---|---|
-| Qualifying | P1–P4: **7, 5, 3, 1** |
+| Qualifying | P1–P4: **7, 5, 3, 1**, only when the next race starts from an inverted grid |
 | Sprint | No finishing points |
 | Feature | P1–P16: **20, 18, 16, 14, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1** |
 | Sprint or feature | **1 point for leading a lap** |
 
 The lap-led bonus is worth **1 point per round**: a driver who leads in both the sprint and
 the feature still scores a single point, not two.
+
+Qualifying points are compensation for the invert. The builder compares the qualifying order
+with the grid of the race that follows; if that race started in qualifying order (or there was
+no race), nobody lost a grid spot, so qualifying pays nothing. The qualifying session is stored
+with `inverted: true|false`, and the Fast Four card and badge show only when it was.
 
 AI cars are stripped before scoring and positions re-ranked among humans. So are **entrants
 who completed no laps**: iRacing lists every registered driver in every session and gives each

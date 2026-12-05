@@ -6,6 +6,8 @@ export const driverName = (n) => String(n ?? '').replace(/\d+$/, '').trim();
 export const fmtDate = (s) => (s ? new Date(s).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—');
 // iRacing reports "N/A" as the config for tracks with a single layout.
 export const realConfig = (c) => (c && !/^n\/?a$/i.test(c.trim()) ? c : null);
+import { countedCorners } from './stake-rules.js';
+
 export const trackName = (sub) =>
   [sub?.track?.name, realConfig(sub?.track?.config)].filter(Boolean).join(' — ');
 
@@ -131,8 +133,10 @@ export const cardsOf = (et) => et?.display?.cards ?? [];
 // convention, not something the session itself implies: the ARC standard pays
 // the top four, so those four are worth naming. A format that scores no
 // qualifying places (a single session, say) has none, and `places` of 0 gives
-// an empty list rather than an invented top four.
-export const topQualifiers = (sub, places) => (places > 0
+// an empty list rather than an invented top four. Nor is there one when the
+// round ran without the invert: the session carries `inverted: false` and its
+// qualifiers were paid nothing (rounds stored before the flag count as inverted).
+export const topQualifiers = (sub, places) => (places > 0 && session(sub, 'qualifying')?.inverted !== false
   ? (session(sub, 'qualifying')?.results ?? [])
     .filter((r) => r.finish >= 1 && r.finish <= places)
     .sort((a, b) => a.finish - b.finish)
@@ -194,6 +198,11 @@ const RACE_COLS = [
   // Places made up from this session's grid slot to its finish.
   { head: 'Positions gained', cell: (x) => (x.start && x.finish ? signed(x.start - x.finish) : null) },
   { head: 'Laps led', cell: (x) => (x.lapsLead ? String(x.lapsLead) : null) },
+  // Over the corners the driver took in this session; needs the layout's corner count.
+  { head: 'Inc/corner', title: 'Incidents per corner in this session', cell: (x, rows, sub) => {
+    const cpl = countedCorners(sub?.track);
+    return x.incidents == null || cpl == null || !(x.lapsComplete > 0) ? null : (x.incidents / (x.lapsComplete * cpl)).toFixed(3);
+  } },
   { head: 'Behind', cell: (x, rows) => raceBehind(rows, x) },
   { head: 'Best lap', cell: (x) => lapTime(x.bestLapTime) },
 ];

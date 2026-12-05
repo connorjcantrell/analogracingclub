@@ -66,3 +66,11 @@ test('roundNeighbours names the round before and after, by round order, and noth
   assert.equal(roundNeighbours(rounds, 'r3').next, null);
   assert.deepEqual(roundNeighbours(rounds, 'missing'), { prev: null, next: null });
 });
+
+test('topQualifiers names nobody when the round ran without the invert', async () => {
+  const { topQualifiers } = await import('../src/lib/format.js');
+  const q = (inverted) => ({ simsessions: [{ kind: 'qualifying', inverted, results: [{ custId: 1, displayName: 'Ann Lee', finish: 1 }, { custId: 2, displayName: 'Bo Ray', finish: 2 }] }] });
+  assert.equal(topQualifiers(q(true), 4).length, 2);
+  assert.equal(topQualifiers(q(undefined), 4).length, 2, 'stored before the flag: inverted');
+  assert.deepEqual(topQualifiers(q(false), 4), []);
+});

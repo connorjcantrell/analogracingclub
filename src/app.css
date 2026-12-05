@@ -36,34 +36,6 @@
      layout measures and overwrites it; this is the bar's height before that. */
   --header-h: 98px;
 }
-/* Light: the same amber on a faintly warm off-white ground. The amber itself keeps
-   to fills, rules, underlines and the button; as text it would wash out on
-   white, so the ink tokens take a darker cut of it. Follows the system
-   preference unless the header switch has set data-theme. */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    color-scheme: light;
-    --bg: #f9f7f2; --panel: #fefefd; --panel-dim: #fcfbf8;
-    --border: #e2ded5; --rule-strong: #c3bfb4;
-    --text: #1d1a15; --muted: #6e685c;
-    --accent-ink: #9a6500; --accent-soft: #7a5000; --accent-dim: rgba(244, 161, 2, 0.14);
-    --green: #3c7f3a; --red: #b5452c;
-    --hover: rgba(0, 0, 0, 0.03); --lane: rgba(0, 0, 0, 0.05); --lane-strong: rgba(0, 0, 0, 0.16);
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.14); --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.18);
-    --on-dark: none; --on-light: block; --invert-on-light: 1; --invert-on-dark: 0;
-  }
-}
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f9f7f2; --panel: #fefefd; --panel-dim: #fcfbf8;
-  --border: #e2ded5; --rule-strong: #c3bfb4;
-  --text: #1d1a15; --muted: #6e685c;
-  --accent-ink: #9a6500; --accent-soft: #7a5000; --accent-dim: rgba(244, 161, 2, 0.14);
-  --green: #3c7f3a; --red: #b5452c;
-  --hover: rgba(0, 0, 0, 0.03); --lane: rgba(0, 0, 0, 0.05); --lane-strong: rgba(0, 0, 0, 0.16);
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.14); --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.18);
-  --on-dark: none; --on-light: block; --invert-on-light: 1; --invert-on-dark: 0;
-}
 * { box-sizing: border-box; }
 /* Nothing may widen the page. Anything that escapes the viewport is clipped
    by <body> (positioned, so absolutely placed boxes clip too), and the page
@@ -88,12 +60,8 @@ h1, h2, h3, h4, th, nav a, .btn, footer {
 h2, h3, h4 { font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0; }
 
 /* ---------- Header ---------- */
-/* The bar is the dark ground in both themes, so it carries the dark palette
-   itself, and it stays put at the top of the viewport while the page scrolls. */
+/* The bar stays put at the top of the viewport while the page scrolls. */
 header {
-  color-scheme: dark;
-  --bg: #0e0e0e; --text: #e8e5de; --muted: #8f8c85; --border: #262626; --rule-strong: #3a3a3a;
-  --accent-ink: var(--accent); --accent-soft: #ffc24d;
   position: sticky; top: 0; z-index: 40;
   background: var(--bg); color: var(--text);
   border-bottom: var(--rule); padding: 0.8rem var(--gutter);
@@ -119,14 +87,6 @@ header .platform { margin-left: auto; line-height: 0; }
 /* Mobile menu button (see nav.js); hidden on wide screens where the links show inline. */
 .nav-toggle { display: none; }
 /* Light/dark switch: an outlined icon button at the far right of the header. */
-.theme-toggle {
-  margin-left: auto; width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center;
-  background: none; border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted); cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
-}
-.theme-toggle:hover { color: var(--text); border-color: var(--rule-strong); }
-.theme-toggle svg { width: 16px; height: 16px; display: block; }
-header .platform + .theme-toggle { margin-left: 0; }
 
 main { max-width: 1040px; margin: 0 auto; padding: 3rem var(--gutter) 4rem; }
 /* The homepage runs wider than the rest of the site. */
@@ -174,7 +134,9 @@ th {
   border-bottom: 1px solid var(--rule-strong); white-space: nowrap;
 }
 tbody tr:last-child td { border-bottom: none; }
-tbody tr:hover td { background: var(--hover); }
+/* The hover lift is a layer over the row, so a highlighted row (tr.clean
+   below) keeps its colour under the pointer and under a finger. */
+tbody tr:hover td { background-image: linear-gradient(var(--hover), var(--hover)); }
 td { color: var(--text); font-weight: 400; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .total { font-family: var(--display); font-weight: 600; font-size: 1.05rem; color: var(--accent-ink); }
@@ -417,7 +379,6 @@ footer a:hover { color: var(--text); }
      log-out) stay on the top row with the button at the far right. */
   header .brand { margin-right: auto; }
   header .platform { order: 0; }
-  .theme-toggle { order: 0; margin-left: 0; }
   .nav-toggle {
     display: flex; flex-direction: column; justify-content: center; gap: 5px; order: 1;
     width: 40px; height: 36px; padding: 0 9px; margin: 0 4px 0 0.6rem;
@@ -748,6 +709,14 @@ label.field.needs-input input { border-color: var(--accent); }
 
 /* ---------- Standings movement + head-to-head ---------- */
 /* Rise/fall in position, shown to the right of the position number. */
+/* A driver cleaner than the club median, wherever drivers are listed in rows
+   (see src/lib/server/stake cleanLevels): the palette's green over the row,
+   from nothing at 1.0x to the cap at the top multiplier (--clean in 0–1),
+   fading from full strength at the left edge to nothing by 85% of the width. It is
+   painted on the row so the fade spans the whole width; the cells stay clear,
+   so the hover lift on them layers on top. The cap keeps the text readable. */
+tr.clean { --clean-max: 25%; background-image: linear-gradient(to right, color-mix(in srgb, var(--green) calc(var(--clean) * var(--clean-max)), transparent), transparent 85%); }
+
 .chg { display: inline-block; vertical-align: middle; margin-left: 0.4rem; font-size: 0.74rem; font-family: var(--display); }
 .chg-up { color: var(--green); }
 .chg-down { color: var(--red); }

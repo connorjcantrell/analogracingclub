@@ -12,11 +12,37 @@ export const BADGE_META = {
   'fastest-lap': { label: 'Fastest Lap', desc: 'Set the fastest lap of the feature.' },
   'most-laps': { label: 'Most Laps', desc: 'Led the most laps across the round.' },
   'led-lap': { label: 'Led a Lap', desc: 'Led at least one lap of the round.' },
-  'hard-charger': { label: 'Hard Charger', desc: 'Gained the most positions from the heat grid to the feature finish.' },
+  'hard-charger': { label: 'Hard Charger', desc: 'Gained the most positions across the round’s races: from the heat grid (or the feature grid, with no heat) to the feature finish.' },
 };
 
 // Order badges read in, so a driver's pills are always in the same order.
 const ORDER = ['pole', 'fast-four', 'heat-win', 'feature-win', 'fastest-lap', 'most-laps', 'led-lap', 'hard-charger'];
+
+/**
+ * Pure. The round's hard chargers: whoever gained the most positions across
+ * the round's races, every driver tied on that gain, as [{ custId, gained }]
+ * in the feature's finishing order. The gain runs from the heat grid to the
+ * feature flag when the round ran a heat, else from the feature's own grid.
+ * Nobody when nobody gained.
+ */
+export function hardChargers(sub) {
+  const sims = sub?.simsessions ?? [];
+  const rowsOf = (kind) => sims.find((s) => s.kind === kind)?.results ?? [];
+  const races = raceSessions(sub?.eventType);
+  const featureKind = races[races.length - 1]?.kind;
+  if (!featureKind) return [];
+  const heat = featureKind !== 'sprint' ? rowsOf('sprint') : [];
+  const heatStart = new Map(heat.map((r) => [r.custId, r.start]));
+  const gains = [];
+  for (const r of [...rowsOf(featureKind)].sort((a, b) => (a.finish ?? Infinity) - (b.finish ?? Infinity))) {
+    const start = heat.length ? heatStart.get(r.custId) : r.start;
+    if (start == null || r.finish == null) continue;
+    const gained = start - r.finish;
+    if (gained > 0) gains.push({ custId: r.custId, gained });
+  }
+  const best = Math.max(0, ...gains.map((g) => g.gained));
+  return gains.filter((g) => g.gained === best);
+}
 
 export function roundBadges(sub, { qualifyingPlaces = 0 } = {}) {
   const sims = sub?.simsessions ?? [];
@@ -30,11 +56,14 @@ export function roundBadges(sub, { qualifyingPlaces = 0 } = {}) {
     (earned.get(custId) ?? earned.set(custId, new Set()).get(custId)).add(key);
   };
 
-  // Pole + Fast Four, from qualifying.
-  const qual = rowsOf('qualifying');
+  // Pole + Fast Four, from qualifying. The Fast Four only exists when the grid
+  // was inverted; a round run in qualifying order paid them nothing (the
+  // builder flags the session; rounds stored before the flag count as inverted).
+  const qualSim = sims.find((s) => s.kind === 'qualifying');
+  const qual = qualSim?.results ?? [];
   const pole = qual.find((r) => r.finish === 1);
   if (pole) give(pole.custId, 'pole');
-  if (qualifyingPlaces > 0) {
+  if (qualifyingPlaces > 0 && qualSim?.inverted !== false) {
     for (const r of qual) if (r.finish >= 1 && r.finish <= qualifyingPlaces) give(r.custId, 'fast-four');
   }
 
@@ -63,20 +92,9 @@ export function roundBadges(sub, { qualifyingPlaces = 0 } = {}) {
   if (most) give(most.custId, 'most-laps');
   for (const [custId] of led) if (custId !== most?.custId) give(custId, 'led-lap');
 
-  // Hard charger: most positions gained from the heat grid to the feature flag.
-  // Needs a distinct heat (sprint) and feature — a one-off race has neither.
-  const heat = rowsOf('sprint');
-  if (heat.length && featureKind && featureKind !== 'sprint') {
-    const heatStart = new Map(heat.map((r) => [r.custId, r.start]));
-    let hc = null;
-    for (const r of rowsOf(featureKind)) {
-      const start = heatStart.get(r.custId);
-      if (start == null || r.finish == null) continue;
-      const gained = start - r.finish;
-      if (gained > 0 && (!hc || gained > hc.gained)) hc = { custId: r.custId, gained };
-    }
-    if (hc) give(hc.custId, 'hard-charger');
-  }
+  // Hard charger: most positions gained from the heat grid (or the feature's
+  // grid, with no heat) to the feature flag; a tie gives it to each of them.
+  for (const { custId } of hardChargers(sub)) give(custId, 'hard-charger');
 
   // Freeze to ordered arrays.
   const out = new Map();
