@@ -94,12 +94,12 @@ test('the SVG rasterizes to a PNG at a phone’s scale', async () => {
   assert.equal(png.readUInt32BE(16), WIDTH * SCALE);
 });
 
-test('a post’s line names the track, and a championship round its number of the schedule’s rounds', () => {
-  assert.equal(raceLine(ev, series), 'Laguna Seca — Full Course · Round 2 of 2');
-  assert.equal(raceLine(ev, { ...series, schedule: [] }), 'Laguna Seca — Full Course · Round 2');
-  assert.equal(raceLine(ev, series, { withRound: false }), 'Laguna Seca — Full Course');
+test('a post’s line names a championship round by its number of the schedule’s rounds at the track, and any other race by the track alone', () => {
+  assert.equal(raceLine(ev, series), 'round 2 of 2 at Laguna Seca — Full Course');
+  assert.equal(raceLine(ev, { ...series, schedule: [] }), 'round 2 at Laguna Seca — Full Course');
+  assert.equal(raceLine(ev, series, { withRound: false }), 'the race at Laguna Seca — Full Course');
   const single = indexEvents({ docs: [{ ...docs[1], _id: 'x', seriesSlug: null, round: null, eventType: 'hosted-qual-race', title: 'Friday Cup' }], series: [], seasons: [] }).events[0];
-  assert.equal(raceLine(single), 'Laguna Seca — Full Course');
+  assert.equal(raceLine(single), 'the race at Laguna Seca — Full Course');
 });
 
 test('the race post notes the hard charger (every driver tied on the gain) and the cleanest driver, when there is one', () => {
@@ -155,10 +155,12 @@ test('the standings post notes a change of order inside the top three, and nothi
     ['C is new to the top three in 3rd and D drops out of the top three to 4th.']);
 });
 
-test('an embed’s description is the linked line with each note under it', () => {
-  const post = { link: 'Results', url: 'https://x/results/r2', race: 'Laguna Seca · Round 2 of 2', notes: ['Hard charger: Driver L, up 10 positions from the heat grid to the feature finish.'] };
-  assert.equal(postDescription(post), '[Results](https://x/results/r2) after Laguna Seca · Round 2 of 2\nHard charger: Driver L, up 10 positions from the heat grid to the feature finish.');
-  assert.equal(postDescription({ ...post, notes: [] }), '[Results](https://x/results/r2) after Laguna Seca · Round 2 of 2');
+test('an embed’s description is the linked line ("for" a race’s results, "after" it for the standings and stake) with each note under it', () => {
+  const post = { key: 'overall', link: 'Results', url: 'https://x/results/r2', race: 'round 2 of 2 at Laguna Seca', notes: ['Hard charger: Driver L, up 10 positions from the heat grid to the feature finish.'] };
+  assert.equal(postDescription(post), '[Results](https://x/results/r2) for round 2 of 2 at Laguna Seca\nHard charger: Driver L, up 10 positions from the heat grid to the feature finish.');
+  assert.equal(postDescription({ ...post, notes: [] }), '[Results](https://x/results/r2) for round 2 of 2 at Laguna Seca');
+  assert.equal(postDescription({ key: 'standings', link: 'Standings', url: 'https://x/standings', race: 'round 2 of 2 at Laguna Seca' }), '[Standings](https://x/standings) after round 2 of 2 at Laguna Seca');
+  assert.equal(postDescription({ key: 'stake', link: 'Stake', url: 'https://x/stake', race: 'the race at Laguna Seca' }), '[Stake](https://x/stake) after the race at Laguna Seca');
 });
 
 test('the first post goes out at once and the rest five minutes apart', async () => {

@@ -235,21 +235,22 @@ export function standingsNotes(standings) {
 }
 
 /**
- * Pure. What a post's line names after "after": the track, and with
- * `withRound`, for a championship round, "Round X of Y" (just "Round X"
- * with no schedule). The stake post leaves the round out.
+ * Pure. The race a post's line names: "round X of Y at Adelaide Street
+ * Circuit" for a championship round (just "round X" with no schedule), else
+ * "the race at Adelaide Street Circuit". The stake post leaves the round
+ * out (`withRound` false): a season's stake spans more than one series.
  */
 export function raceLine(ev, series = null, { withRound = true } = {}) {
   const track = trackName(ev.sub) || eventTitle(ev);
-  if (!withRound || ev.kind !== 'league' || ev.round == null) return track;
+  if (!withRound || ev.kind !== 'league' || ev.round == null) return `the race at ${track}`;
   const total = series?.schedule?.length ?? 0;
-  return `${track} · Round ${ev.round}${total >= ev.round ? ` of ${total}` : ''}`;
+  return `round ${ev.round}${total >= ev.round ? ` of ${total}` : ''} at ${track}`;
 }
 
 /**
  * The three posts for a stored result, in order, each { key, title, link,
  * race, url, table }: the post's line is `link` (Results, Standings or
- * Stake, linked to `url`) after `race` (see raceLine), `notes` the
+ * Stake, linked to `url`) for or after `race` (see raceLine), `notes` the
  * sentences under it (see raceNotes, standingsNotes) and `table` a spec for
  * tableSvg; and `skipped`, the ones that do not apply:
  * [{ key, reason }]. Null when there is no such result.
@@ -259,9 +260,9 @@ export async function resultPosts(db, id, { origin = SITE_ORIGIN } = {}) {
   if (!ev) return null;
   const posts = [];
   const skipped = [];
-  // Each post's line reads "<Results|Standings|Stake> after <the track>",
-  // the first word linked; a championship round adds "Round X of Y", Y
-  // being the rounds on the series' schedule.
+  // Each post's line reads "Results for round X of Y at <the track>", then
+  // "Standings after ..." and "Stake after ...", the first word linked; Y is
+  // the rounds on the series' schedule (see raceLine).
   const series = ev.kind === 'league' && ev.seriesSlug ? await collections(db).series.findOne({ slug: ev.seriesSlug }) : null;
   const race = raceLine(ev, series);
   posts.push({ key: 'overall', link: 'Results', race, title: eventTitle(ev), url: `${origin}/results/${encodeURIComponent(id)}`, notes: raceNotes(ev), table: overallTable(ev) });
@@ -295,8 +296,8 @@ export async function resultPosts(db, id, { origin = SITE_ORIGIN } = {}) {
   return { posts, skipped };
 }
 
-/** Pure. An embed's description: "Results after Laguna Seca", the first word linked, then each note on its own line. */
-export const postDescription = (post) => [`[${post.link}](${post.url}) after ${post.race}`, ...(post.notes ?? [])].join('\n');
+/** Pure. An embed's description: "Results for round 2 of 8 at Laguna Seca" (the standings and stake read "after"), the first word linked, then each note on its own line. */
+export const postDescription = (post) => [`[${post.link}](${post.url}) ${post.key === 'overall' ? 'for' : 'after'} ${post.race}`, ...(post.notes ?? [])].join('\n');
 
 /** One webhook message: the picture attached, under an embed whose title links to the page, over its description (see postDescription). */
 async function sendPost(webhookUrl, post, png) {
