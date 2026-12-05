@@ -119,7 +119,7 @@ test('the race post notes the hard charger (every driver tied on the gain) and t
   for (const s of charged.simsessions) for (const r of s.results) r.incidents = r.custId === 1 ? (s.kind === 'feature' ? 1 : 0) : 2;
   const cev = indexEvents({ docs: [charged], series: [series], seasons: [] }).events[0];
   assert.deepEqual(raceNotes(cev), [
-    'Hard chargers: Driver L and Driver K, each up 10 positions from the heat grid to the feature flag.',
+    'Hard chargers: Driver L and Driver K, each up 10 positions from the heat grid to the feature finish.',
     'Cleanest: Ann <Amp> & Co, at 0.005 incidents per corner.',
   ]);
   // A lone charger (Driver K now started the heat 11th, up 9), and with no corner count the rate reads as incidents over laps.
@@ -127,13 +127,13 @@ test('the race post notes the hard charger (every driver tied on the gain) and t
   charged.track = { name: 'Laguna Seca', config: 'Full Course' };
   const lone = indexEvents({ docs: [charged], series: [series], seasons: [] }).events[0];
   assert.deepEqual(raceNotes(lone), [
-    'Hard charger: Driver L, up 10 positions from the heat grid to the feature flag.',
+    'Hard charger: Driver L, up 10 positions from the heat grid to the feature finish.',
     'Cleanest: Ann <Amp> & Co, with 1 incident over 20 laps.',
   ]);
   // A single race: the gain runs from its own grid. Driver 12 won from 11th.
   const oneRace = { ...charged, _id: 'x', seriesSlug: null, round: null, eventType: 'hosted-qual-race', simsessions: charged.simsessions.filter((s) => s.kind !== 'sprint') };
   oneRace.simsessions[1].results[0].start = 11;
-  assert.equal(raceNotes(indexEvents({ docs: [oneRace], series: [], seasons: [] }).events[0])[0], 'Hard charger: Driver L, up 10 positions from the grid to the flag.');
+  assert.equal(raceNotes(indexEvents({ docs: [oneRace], series: [], seasons: [] }).events[0])[0], 'Hard charger: Driver L, up 10 positions from the grid to the finish.');
   // Everyone tied on the rate: nobody is the cleanest.
   for (const s of charged.simsessions) for (const r of s.results) r.incidents = 0;
   assert.deepEqual(raceNotes(indexEvents({ docs: [charged], series: [series], seasons: [] }).events[0]).filter((n) => n.startsWith('Cleanest')), []);
@@ -156,8 +156,8 @@ test('the standings post notes a change of order inside the top three, and nothi
 });
 
 test('an embed’s description is the linked line with each note under it', () => {
-  const post = { link: 'Results', url: 'https://x/results/r2', race: 'Laguna Seca · Round 2 of 2', notes: ['Hard charger: Driver L, up 10 positions from the heat grid to the feature flag.'] };
-  assert.equal(postDescription(post), '[Results](https://x/results/r2) after Laguna Seca · Round 2 of 2\nHard charger: Driver L, up 10 positions from the heat grid to the feature flag.');
+  const post = { link: 'Results', url: 'https://x/results/r2', race: 'Laguna Seca · Round 2 of 2', notes: ['Hard charger: Driver L, up 10 positions from the heat grid to the feature finish.'] };
+  assert.equal(postDescription(post), '[Results](https://x/results/r2) after Laguna Seca · Round 2 of 2\nHard charger: Driver L, up 10 positions from the heat grid to the feature finish.');
   assert.equal(postDescription({ ...post, notes: [] }), '[Results](https://x/results/r2) after Laguna Seca · Round 2 of 2');
 });
 

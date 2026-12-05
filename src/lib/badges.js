@@ -22,7 +22,7 @@ const ORDER = ['pole', 'fast-four', 'heat-win', 'feature-win', 'fastest-lap', 'm
  * Pure. The round's hard chargers: whoever gained the most positions across
  * the round's races, every driver tied on that gain, as [{ custId, gained }]
  * in the feature's finishing order. The gain runs from the heat grid to the
- * feature flag when the round ran a heat, else from the feature's own grid.
+ * feature finish when the round ran a heat, else from the feature's own grid.
  * Nobody when nobody gained.
  */
 export function hardChargers(sub) {
@@ -93,7 +93,7 @@ export function roundBadges(sub, { qualifyingPlaces = 0 } = {}) {
   for (const [custId] of led) if (custId !== most?.custId) give(custId, 'led-lap');
 
   // Hard charger: most positions gained from the heat grid (or the feature's
-  // grid, with no heat) to the feature flag; a tie gives it to each of them.
+  // grid, with no heat) to the feature finish; a tie gives it to each of them.
   for (const { custId } of hardChargers(sub)) give(custId, 'hard-charger');
 
   // Freeze to ordered arrays.

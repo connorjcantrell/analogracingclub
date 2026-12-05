@@ -161,7 +161,7 @@ const lapsText = (n) => `${n} ${n === 1 ? 'lap' : 'laps'}`;
 /**
  * Pure. The race post's sentences, one per condition that holds, in order:
  *   - the hard charger: whoever gained the most places from the heat grid
- *     (or the feature's grid, with no heat) to the feature flag (see
+ *     (or the feature's grid, with no heat) to the feature finish (see
  *     badges.js hardChargers), every driver tied on it;
  *   - the cleanest driver: the lowest incident rate across the event's races
  *     among drivers who completed a lap, every driver tied on it, as long as
@@ -180,7 +180,7 @@ export function raceNotes(ev) {
   if (chargers.length) {
     const who = listNames(chargers.map((c) => nameOf(c.custId)));
     const withHeat = raceSessions(sub.eventType).length > 1 && (sub.simsessions ?? []).some((s) => s.kind === 'sprint');
-    const span = withHeat ? 'from the heat grid to the feature flag' : 'from the grid to the flag';
+    const span = withHeat ? 'from the heat grid to the feature finish' : 'from the grid to the finish';
     notes.push(`Hard charger${chargers.length === 1 ? '' : 's'}: ${who}, ${chargers.length === 1 ? 'up' : 'each up'} ${positions(chargers[0].gained)} ${span}.`);
   }
 

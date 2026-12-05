@@ -1,7 +1,7 @@
 <script>
   // Points across a round: the qualifying and feature positions (the heat is
   // left to its own tab — the grid it sets is implied by the feature result),
-  // the places made up from the heat grid to the feature flag, laps led across
+  // the places made up from the heat grid to the feature finish, laps led across
   // the round's races, ordered by total, and Points only when the round was
   // scored. The lap-led bonus is folded into Points; the Laps led header
   // explains it on hover. Shared by the
