@@ -1,6 +1,6 @@
-import { test, mock } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { overallTable, standingsTable, stakeTable, raceLine, raceNotes, standingsNotes, listNames, postDescription, dispatchPosts, STAGGER_MS, TOP } from '../src/lib/server/discord/index.js';
+import { overallTable, standingsTable, stakeTable, raceLine, raceNotes, standingsNotes, listNames, postDescription, postResultToDiscord, sendDue, STAGGER_MS, RETRY_MS, MAX_ATTEMPTS, TOP } from '../src/lib/server/discord/index.js';
 import { tableSvg, renderPng, WIDTH, SCALE } from '../src/lib/server/discord/render.js';
 import { indexEvents } from '../src/lib/server/results.js';
 import { foldStandings } from '../src/lib/server/standings/index.js';
@@ -163,24 +163,71 @@ test('an embed’s description is the linked line ("for" a race’s results, "af
   assert.equal(postDescription({ key: 'stake', link: 'Stake', url: 'https://x/stake', race: 'the race at Laguna Seca' }), '[Stake](https://x/stake) after the race at Laguna Seca');
 });
 
-test('the first post goes out at once and the rest five minutes apart', async () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const sent = [];
-    const send = async (url, post, png) => { sent.push([post.key, png]); };
-    const posts = [{ key: 'overall' }, { key: 'standings' }, { key: 'stake' }];
-    const out = await dispatchPosts(posts, ['a', 'b', 'c'], { webhookUrl: 'https://hook', send });
-    assert.deepEqual(out, { posted: ['overall'], scheduled: [{ key: 'standings', inMinutes: 5 }, { key: 'stake', inMinutes: 10 }] });
-    assert.deepEqual(sent, [['overall', 'a']]);
-    mock.timers.tick(STAGGER_MS);
-    assert.deepEqual(sent.map((x) => x[0]), ['overall', 'standings']);
-    mock.timers.tick(STAGGER_MS);
-    assert.deepEqual(sent, [['overall', 'a'], ['standings', 'b'], ['stake', 'c']]);
-    // No stagger: all in turn, awaited.
-    sent.length = 0;
-    assert.deepEqual(await dispatchPosts(posts, ['a', 'b', 'c'], { webhookUrl: 'https://hook', send, stagger: 0 }), { posted: ['overall', 'standings', 'stake'], scheduled: [] });
-    assert.equal(sent.length, 3);
-  } finally {
-    mock.timers.reset();
-  }
+// A stand-in for the discordQueue collection: just the calls the queue makes.
+function fakeDb() {
+  const rows = new Map();
+  const matches = (doc, f) => Object.entries(f).every(([k, v]) => (v && typeof v === 'object' && '$lte' in v ? doc[k] <= v.$lte : doc[k] === v));
+  const coll = {
+    find: (f) => ({ sort: () => ({ toArray: async () => [...rows.values()].filter((d) => matches(d, f)).sort((a, b) => a.sendAt - b.sendAt) }) }),
+    insertMany: async (docs) => docs.forEach((d) => rows.set(d._id, { ...d })),
+    deleteMany: async (f) => { for (const [id, d] of rows) if (matches(d, f)) rows.delete(id); },
+    deleteOne: async (f) => { for (const [id, d] of rows) if (matches(d, f)) { rows.delete(id); break; } },
+    updateOne: async (f, { $set }) => { for (const d of rows.values()) if (matches(d, f)) Object.assign(d, $set); },
+  };
+  return { db: { collection: () => coll }, rows };
+}
+const spec = { columns: [{ head: 'Pos', width: 44 }, { head: 'Driver' }], rows: [] };
+const bundle = { posts: [{ key: 'overall', table: spec }, { key: 'standings', table: spec }, { key: 'stake', table: spec }], skipped: [] };
+
+test('the first post goes out at once and the rest wait in the queue five minutes apart, a repeat replacing them', async () => {
+  const { db, rows } = fakeDb();
+  const sent = [];
+  const send = async (url, post) => { sent.push(post.key); };
+  const load = async () => bundle;
+  const t0 = Date.parse('2026-12-05T20:00:00Z');
+  const out = await postResultToDiscord(db, 'gt:1', { webhookUrl: 'https://hook', send, load, now: t0 });
+  assert.deepEqual(out, { posted: ['overall'], scheduled: [{ key: 'standings', inMinutes: 5 }, { key: 'stake', inMinutes: 10 }], skipped: [] });
+  assert.deepEqual(sent, ['overall']);
+  assert.deepEqual([...rows.values()].map((r) => [r._id, r.sendAt.getTime() - t0]), [['gt:1:standings', STAGGER_MS], ['gt:1:stake', 2 * STAGGER_MS]]);
+  // Nothing is due yet; at five minutes the standings go, at ten the stake.
+  assert.deepEqual(await sendDue(db, { now: t0 + STAGGER_MS - 1, webhookUrl: 'https://hook', send, load }), []);
+  assert.deepEqual(await sendDue(db, { now: t0 + STAGGER_MS, webhookUrl: 'https://hook', send, load }), ['gt:1:standings']);
+  assert.deepEqual(sent, ['overall', 'standings']);
+  assert.deepEqual(await sendDue(db, { now: t0 + 2 * STAGGER_MS, webhookUrl: 'https://hook', send, load }), ['gt:1:stake']);
+  assert.equal(rows.size, 0);
+  // Posting the result again clears what was still waiting and starts the clock over.
+  await postResultToDiscord(db, 'gt:1', { webhookUrl: 'https://hook', send, load, now: t0 });
+  await postResultToDiscord(db, 'gt:1', { webhookUrl: 'https://hook', send, load, now: t0 + 60_000 });
+  assert.deepEqual([...rows.values()].map((r) => r.sendAt.getTime() - t0), [60_000 + STAGGER_MS, 60_000 + 2 * STAGGER_MS]);
+  // No stagger: all in turn, awaited, nothing queued.
+  const { db: db2, rows: rows2 } = fakeDb();
+  sent.length = 0;
+  assert.deepEqual(await postResultToDiscord(db2, 'gt:1', { webhookUrl: 'https://hook', send, load, stagger: 0 }), { posted: ['overall', 'standings', 'stake'], scheduled: [], skipped: [] });
+  assert.deepEqual(sent, ['overall', 'standings', 'stake']);
+  assert.equal(rows2.size, 0);
+  // No webhook: nothing goes.
+  await assert.rejects(postResultToDiscord(db2, 'gt:1', { webhookUrl: '', send, load }), /not set/);
 });
+
+test('a queued post that fails is tried again a minute later, then dropped; one whose result is gone is dropped at once', async () => {
+  const { db, rows } = fakeDb();
+  const t0 = Date.parse('2026-12-05T20:00:00Z');
+  rows.set('gt:1:standings', { _id: 'gt:1:standings', resultId: 'gt:1', key: 'standings', sendAt: new Date(t0), attempts: 0 });
+  rows.set('gt:9:stake', { _id: 'gt:9:stake', resultId: 'gt:9', key: 'stake', sendAt: new Date(t0), attempts: 0 });
+  const load = async (db, id) => (id === 'gt:1' ? bundle : null);
+  const failing = async () => { throw new Error('Discord 500'); };
+  const quiet = mockConsole();
+  try {
+    assert.deepEqual(await sendDue(db, { now: t0, webhookUrl: 'https://hook', send: failing, load }), []);
+    assert.equal(rows.has('gt:9:stake'), false);
+    assert.deepEqual([rows.get('gt:1:standings').attempts, rows.get('gt:1:standings').sendAt.getTime() - t0], [1, RETRY_MS]);
+    for (let i = 1; i < MAX_ATTEMPTS; i++) await sendDue(db, { now: t0 + i * RETRY_MS, webhookUrl: 'https://hook', send: failing, load });
+    assert.equal(rows.size, 0);
+  } finally { quiet.restore(); }
+});
+
+function mockConsole() {
+  const { log, error } = console;
+  console.log = () => {}; console.error = () => {};
+  return { restore() { console.log = log; console.error = error; } };
+}

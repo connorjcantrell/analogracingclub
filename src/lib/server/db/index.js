@@ -83,6 +83,10 @@ export const collections = (db) => ({
   trackSelections: db.collection('trackSelections'),
   trackPicks: db.collection('trackPicks'),
   trackVoteBallots: db.collection('trackVoteBallots'),
+  // Discord posts waiting their turn (see src/lib/server/discord): _id is
+  // `<result id>:<post key>`, with the result, the key, when to send it and
+  // how many sends have failed. Gone once sent.
+  discordQueue: db.collection('discordQueue'),
 });
 
 async function ensureIndexes(db) {

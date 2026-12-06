@@ -19,7 +19,7 @@ import { discordConfigured, postResultToDiscord } from '$lib/server/discord/inde
 //                                  in (see season.js).
 // Once filed, the result is posted to the club's Discord (see
 // src/lib/server/discord): the reply's `discord` says what went out (the
-// first post now, the rest five minutes apart from this process), or
+// first post now, the rest queued five minutes apart), or
 // carries the error, and is null when no webhook is configured. A failed
 // post never fails the upload.
 export async function POST({ locals, request, url }) {

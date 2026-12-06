@@ -2,6 +2,7 @@ import { redirect, json, text } from '@sveltejs/kit';
 import { getDb, closeDb } from '$lib/server/db/index.js';
 import { requireAdmin } from '$lib/server/admin/auth.js';
 import { startVideoPoller } from '$lib/server/videos/poller.js';
+import { startDiscordPoller } from '$lib/server/discord/poller.js';
 
 // The old static site lived at /standings.html and friends; links in the
 // wild (and Discord) still point there. The stake page was /drivers.
@@ -22,6 +23,7 @@ export async function handle({ event, resolve }) {
 
   event.locals.db = await getDb();
   startVideoPoller(event.locals.db);
+  startDiscordPoller(event.locals.db);
 
   const adminPage = path === '/admin' || path.startsWith('/admin/');
   const adminApi = path.startsWith('/api/admin/');

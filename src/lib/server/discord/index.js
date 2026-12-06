@@ -14,8 +14,11 @@
 // Posting happens on upload (src/routes/api/admin/upload) and on demand from
 // the admin's stored-results list. The first post goes out at once and the
 // rest follow STAGGER_MS apart (five minutes), so the channel is not hit with
-// all three at a time. The webhook URL is DISCORD_WEBHOOK_URL; with it unset
-// nothing is sent and the caller is told so.
+// all three at a time: they wait in the discordQueue collection, each as
+// { resultId, key, sendAt }, and poller.js sends what is due, so a restart or
+// a redeploy in between loses nothing. A post is built afresh when its time
+// comes. The webhook URL is DISCORD_WEBHOOK_URL; with it unset nothing is
+// sent and the caller is told so.
 import { collections } from '../db/index.js';
 import { resultEvent } from '../results.js';
 import { computeStandings } from '../standings/index.js';
@@ -316,44 +319,75 @@ async function sendPost(webhookUrl, post, png) {
 }
 
 /**
- * Post a stored result to Discord. Every table is rendered first (so a bad
- * one fails the call before anything is sent); the first post is sent at
- * once and the rest are timed `stagger` ms apart (STAGGER_MS, five minutes)
- * from this process, each logged if it fails. Returns { posted: [key],
- * scheduled: [{ key, inMinutes }], skipped: [{ key, reason }] }; throws when
- * the first send fails or when no webhook is configured. A `stagger` of 0
- * sends them all in turn and waits. `configured` says whether there is a
- * webhook at all.
+ * Post a stored result to Discord: the first post now, the rest queued
+ * `stagger` ms apart (STAGGER_MS, five minutes) for sendDue, replacing any
+ * of the result's posts still waiting from an earlier call. Returns
+ * { posted: [key], scheduled: [{ key, inMinutes }], skipped: [{ key, reason }] };
+ * throws when the first send fails or when no webhook is configured. A
+ * `stagger` of 0 sends them all in turn and waits. `configured` says whether
+ * there is a webhook at all.
  */
 export const discordConfigured = () => !!DISCORD_WEBHOOK_URL;
-export async function postResultToDiscord(db, id, { webhookUrl = DISCORD_WEBHOOK_URL, origin = SITE_ORIGIN, stagger = STAGGER_MS, send = sendPost } = {}) {
+export async function postResultToDiscord(db, id, { webhookUrl = DISCORD_WEBHOOK_URL, origin = SITE_ORIGIN, stagger = STAGGER_MS, send = sendPost, load = resultPosts, now = Date.now() } = {}) {
   if (!webhookUrl) throw new Error('DISCORD_WEBHOOK_URL is not set');
-  const bundle = await resultPosts(db, id, { origin });
+  const bundle = await load(db, id, { origin });
   if (!bundle) throw new Error(`no such result: ${id}`);
-  const pngs = [];
-  for (const post of bundle.posts) pngs.push(await renderPng(tableSvg(post.table)));
-  return { ...(await dispatchPosts(bundle.posts, pngs, { webhookUrl, stagger, send, id })), skipped: bundle.skipped };
-}
-
-/**
- * Send the first post and time the rest `stagger` ms apart (all in turn when
- * 0), each with its rendered picture. Returns { posted: [key], scheduled:
- * [{ key, inMinutes }] }; a timed post that fails is logged under `id`.
- */
-export async function dispatchPosts(posts, pngs, { webhookUrl, stagger = STAGGER_MS, send = sendPost, id = '' } = {}) {
+  const queue = collections(db).discordQueue;
+  await queue.deleteMany({ resultId: id });
   const posted = [];
   const scheduled = [];
-  for (const [i, post] of posts.entries()) {
+  const waiting = [];
+  for (const [i, post] of bundle.posts.entries()) {
     if (i === 0 || stagger <= 0) {
-      await send(webhookUrl, post, pngs[i]);
+      await send(webhookUrl, post, await renderPng(tableSvg(post.table)));
       posted.push(post.key);
       continue;
     }
     const delay = i * stagger;
-    setTimeout(() => {
-      send(webhookUrl, post, pngs[i]).catch((e) => console.error(`[discord] ${post.key} for ${id}: ${e.message}`));
-    }, delay).unref();
+    waiting.push({ _id: `${id}:${post.key}`, resultId: id, key: post.key, sendAt: new Date(now + delay), queuedAt: new Date(now), attempts: 0 });
     scheduled.push({ key: post.key, inMinutes: Math.round(delay / 60_000) });
   }
-  return { posted, scheduled };
+  if (waiting.length) await queue.insertMany(waiting);
+  return { posted, scheduled, skipped: bundle.skipped };
+}
+
+/** A queued post that fails is tried again a minute later, up to this many times, then dropped with a log line. */
+export const MAX_ATTEMPTS = 5;
+export const RETRY_MS = 60_000;
+
+/**
+ * Send every queued post whose time has come, oldest first, each built
+ * afresh from the stored result (so the standings are as they stand now) and
+ * removed from the queue once sent. One whose result is gone, or that no
+ * longer applies, is dropped. Returns the ids sent. Nothing with no webhook.
+ */
+export async function sendDue(db, { now = Date.now(), webhookUrl = DISCORD_WEBHOOK_URL, origin = SITE_ORIGIN, send = sendPost, load = resultPosts } = {}) {
+  if (!webhookUrl) return [];
+  const queue = collections(db).discordQueue;
+  const due = await queue.find({ sendAt: { $lte: new Date(now) } }).sort({ sendAt: 1 }).toArray();
+  const sent = [];
+  for (const item of due) {
+    try {
+      const bundle = await load(db, item.resultId, { origin });
+      const post = bundle?.posts.find((p) => p.key === item.key);
+      if (!post) {
+        await queue.deleteOne({ _id: item._id });
+        console.log(`[discord] dropped ${item._id}: ${bundle ? 'no longer applies' : 'no such result'}`);
+        continue;
+      }
+      await send(webhookUrl, post, await renderPng(tableSvg(post.table)));
+      await queue.deleteOne({ _id: item._id });
+      sent.push(item._id);
+    } catch (e) {
+      const attempts = (item.attempts ?? 0) + 1;
+      if (attempts >= MAX_ATTEMPTS) {
+        await queue.deleteOne({ _id: item._id });
+        console.error(`[discord] gave up on ${item._id} after ${attempts} tries: ${e.message}`);
+      } else {
+        await queue.updateOne({ _id: item._id }, { $set: { sendAt: new Date(now + RETRY_MS), attempts } });
+        console.error(`[discord] ${item._id} failed (try ${attempts}): ${e.message}`);
+      }
+    }
+  }
+  return sent;
 }
