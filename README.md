@@ -44,6 +44,15 @@ at the next start; nothing is read from or written to Fluree, the store or `data
 The demo is the dev server only: the built site refuses to start with `ARC_DEMO=1`, so the
 placeholder accounts cannot exist on the deployed site (see `src/lib/server/demo`).
 
+To test against the real stack with values of its own, keep them in `.env.test` (gitignored; the
+block to copy is at the end of `.env.example`): its own three secrets, its own ledger and accounts
+file, and two test accounts the dev server makes at start, an admin and a driver account.
+
+```sh
+docker compose --env-file .env.test -f docker-compose.yml -f docker-compose.dev.yml up -d fluree store
+npm run dev:test                # the dev server, reading .env.test instead of .env
+```
+
 For development with hot reload, run Fluree and the store in Docker and the app outside it:
 
 ```sh

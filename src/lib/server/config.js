@@ -7,10 +7,12 @@ import { parseEnv } from 'node:util';
 // In the Compose stack every value arrives in the environment. `npm run dev`
 // and the command-line tools run outside Compose, so outside production the
 // graph and store settings fall back to the project's .env: the same file
-// Compose reads, so the file store's keys are written down once.
+// Compose reads, so the file store's keys are written down once. ARC_ENV_FILE
+// names another file to read instead, such as .env.test (`npm run dev:test`),
+// which keeps the values for local testing apart from the real ones.
 const local = (() => {
   if (process.env.NODE_ENV === 'production') return {};
-  try { return parseEnv(readFileSync(join(process.cwd(), '.env'), 'utf8')); } catch { return {}; }
+  try { return parseEnv(readFileSync(join(process.cwd(), process.env.ARC_ENV_FILE ?? '.env'), 'utf8')); } catch { return {}; }
 })();
 const env = (name, fallback) => process.env[name] ?? (local[name] || undefined) ?? fallback;
 
@@ -34,7 +36,19 @@ export const STORE_REGION = env('STORE_REGION', 'us-east-1');
 // password, in one SQLite file. Its own settings are read straight from the
 // environment: BETTER_AUTH_SECRET signs the session cookie (required in
 // production) and ORIGIN is the site's public address.
-export const ACCOUNTS_DB = process.env.ACCOUNTS_DB ?? join(process.cwd(), 'data', 'accounts.sqlite');
+// A test file (ARC_ENV_FILE) may name an accounts file of its own; the project's .env is not asked,
+// because there the line is meant for the Compose stack.
+export const ACCOUNTS_DB = process.env.ACCOUNTS_DB ?? (process.env.ARC_ENV_FILE ? local.ACCOUNTS_DB : undefined) ?? join(process.cwd(), 'data', 'accounts.sqlite');
+export const AUTH_SECRET = env('BETTER_AUTH_SECRET', undefined);
+
+// Test accounts for the dev server (see ./account/test-accounts.js): an admin
+// and a driver account, made at start when these are set. The built site never
+// reads them.
+export const TEST_ACCOUNTS = process.env.NODE_ENV === 'production' ? null : {
+  adminEmail: env('TEST_ADMIN_EMAIL'), adminDriverId: env('TEST_ADMIN_DRIVER_ID'),
+  driverEmail: env('TEST_DRIVER_EMAIL'), driverId: env('TEST_DRIVER_ID'),
+  password: env('TEST_ACCOUNT_PASSWORD'),
+};
 
 // The concept graph (see ./concepts): the club's vocabulary, loaded into the
 // graph when the app starts.

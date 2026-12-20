@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite dev",
     "demo": "ARC_DEMO=1 vite dev",
+    "dev:test": "ARC_ENV_FILE=.env.test vite dev",
     "build": "vite build",
     "preview": "vite preview",
     "start": "node build",

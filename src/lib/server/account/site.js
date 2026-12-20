@@ -2,6 +2,8 @@ import { getRequestEvent } from '$app/server';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { accountOf, createAuth, migrate } from './auth.js';
 import { DEMO, demoAuthOptions, seedDemoAccounts } from '../demo/index.js';
+import { AUTH_SECRET, TEST_ACCOUNTS } from '../config.js';
+import { ensureTestAccounts } from './test-accounts.js';
 
 // The site's own Better Auth instance. It is made on first use, so building
 // the site never opens the accounts file, and it carries Better Auth's
@@ -11,10 +13,10 @@ import { DEMO, demoAuthOptions, seedDemoAccounts } from '../demo/index.js';
 let auth;
 let ready;
 
-export const siteAuth = () => (auth ??= createAuth({ plugins: [sveltekitCookies(getRequestEvent)], ...(DEMO ? demoAuthOptions() : {}) }));
+export const siteAuth = () => (auth ??= createAuth({ plugins: [sveltekitCookies(getRequestEvent)], ...(AUTH_SECRET ? { secret: AUTH_SECRET } : {}), ...(DEMO ? demoAuthOptions() : {}) }));
 
 /** Resolves once the accounts file has its tables. */
-export const accountsReady = () => (ready ??= migrate(siteAuth()).then(() => (DEMO ? seedDemoAccounts(siteAuth()) : undefined)));
+export const accountsReady = () => (ready ??= migrate(siteAuth()).then(() => (DEMO ? seedDemoAccounts(siteAuth()) : ensureTestAccounts(siteAuth(), TEST_ACCOUNTS))));
 
 /** The account signed in on this request, or null. */
 export async function accountFrom(event) {
