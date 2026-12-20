@@ -142,7 +142,8 @@ answer is never shown, cached or written back (`src/lib/server/graph/index.js`).
 
 A poll is a named decision put to the drivers: each places their stake points on its options
 while it is open, and one or more options win. The admin makes and runs polls at `/admin/polls`,
-and drivers vote at `/polls`. The arithmetic is in `src/lib/server/poll/tally.js` and the rest in
+and drivers vote on the poll's own page, `/polls/<slug>`, which can be shared. A poll that is
+running is shown at the top of the home page; there is no page that lists polls. The arithmetic is in `src/lib/server/poll/tally.js` and the rest in
 `src/lib/server/poll/index.js`.
 
 - **Stake points.** When a poll is created, 100 points (or the total the admin sets) are shared

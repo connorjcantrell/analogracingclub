@@ -72,14 +72,14 @@
 </script>
 
 <svelte:head>
-  <title>Polls · Analog Racing Club</title>
+  <title>{data.poll.name} · Analog Racing Club</title>
 </svelte:head>
 
 <div class="tv-head">
-  <PageTitle inline>Polls</PageTitle>
+  <PageTitle inline>{data.poll.name}</PageTitle>
 </div>
 <p class="lead">{define('poll', 'A named decision the club puts to its drivers: they place their stake points on its options, and one or more options win.')}<ConceptTip slug="stake-points" />
-  {#if !data.signedIn}<a class="link" href="/login?returnTo=%2Fpolls">Sign in</a> to place yours.
+  {#if !data.signedIn}<a class="link" href={`/login?returnTo=${encodeURIComponent(page.url.pathname)}`}>Sign in</a> to place yours.
   {:else if !data.linked}This account is not linked to a driver, so it holds no stake points.{/if}</p>
 
 {#if !polls.length}
@@ -142,7 +142,7 @@
             </ul>
             {#if p.status === 'open'}
               <p class="note">
-                {#if !data.signedIn}<a class="link" href="/login?returnTo=%2Fpolls">Sign in</a> to place your stake points.
+                {#if !data.signedIn}<a class="link" href={`/login?returnTo=${encodeURIComponent(page.url.pathname)}`}>Sign in</a> to place your stake points.
                 {:else if !data.linked}This account is not linked to a driver.
                 {:else}You hold no stake points in this poll. They come from {p.stakeSeason.name}'s stake.{/if}
               </p>

@@ -38,7 +38,6 @@
 
 <div class="account-row">
   {#if me.admin}<a class="btn primary" href="/admin">Admin page</a>{/if}
-  <a class="btn" href="/polls">Polls</a>
   <form method="post" action="/logout"><button class="btn" type="submit">Sign out</button></form>
 </div>
 
@@ -53,7 +52,7 @@
   {#if data.polls.length}
     <section class="open-polls">
       {#each data.polls as poll (poll.slug)}
-        <a class="open-poll" href={`/polls#${poll.slug}`}>
+        <a class="open-poll" href={`/polls/${poll.slug}`}>
           <span class="label">Open poll</span>
           <span class="poll-name">{poll.name}</span>
           <span class="muted">{poll.points ? `${poll.placed} of ${plural(poll.points, 'stake point')} placed` : 'You hold no stake points in this poll'} · closes {fmtDate(poll.closesAt)}</span>

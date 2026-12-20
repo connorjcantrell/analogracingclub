@@ -11,7 +11,6 @@
     { id: 'results', href: '/results', label: 'Results' },
     { id: 'standings', href: '/standings', label: 'Standings' },
     { id: 'stake', href: '/stake', label: 'Stake' },
-    { id: 'polls', href: '/polls', label: 'Polls' },
     { id: 'about', href: '/about', label: 'About' },
   ];
   const ADMIN = [...SITE.filter((l) => ['results', 'standings', 'stake'].includes(l.id)), { id: 'admin', href: '/admin', label: 'Admin' }];

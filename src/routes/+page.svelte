@@ -62,6 +62,20 @@
   <title>Analog Racing Club</title>
 </svelte:head>
 
+<!-- A poll that is running, above everything else. Each has a page of its own. -->
+{#if data.polls?.length}
+  <section class="polls-running">
+    {#each data.polls as p (p.slug)}
+      <a class="poll-running" href={`/polls/${p.slug}`}>
+        <span class="poll-eyebrow">Poll open</span>
+        <strong>{p.name}</strong>
+        <span class="poll-meta">Closes {fmtInstant(p.closesAt)}{#if p.points}{' · '}{p.placed} of {p.points} stake points placed{/if}</span>
+        <span class="poll-go">{p.points ? 'Place your stake points' : 'See the poll'} →</span>
+      </a>
+    {/each}
+  </section>
+{/if}
+
 <!-- The newest race photos, one at a time, the width of the page. -->
 {#if data.media.length}
   <section class="media">
@@ -263,4 +277,13 @@
     .sheet td.drv { width: 100%; white-space: normal; }
     .sheet td.pos, .sheet td.total { white-space: nowrap; }
   }
+  /* A running poll, above everything else on the page. */
+  .polls-running { display: grid; gap: 0.8rem; margin: 0 0 2rem; }
+  .poll-running { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1.5rem; align-items: center; padding: 1rem 1.2rem; border: 1px solid var(--accent); border-radius: 4px; color: inherit; text-decoration: none; }
+  .poll-running:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .poll-eyebrow { grid-column: 1 / -1; color: var(--accent); font-family: var(--display); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; }
+  .poll-running strong { font-family: var(--display); font-weight: 500; font-size: 1.25rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  .poll-go { grid-row: 2 / span 2; grid-column: 2; color: var(--accent); font-family: var(--display); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.85rem; white-space: nowrap; }
+  .poll-meta { color: var(--muted); font-size: 0.95rem; }
+  @media (max-width: 640px) { .poll-running { grid-template-columns: 1fr; } .poll-go { grid-row: auto; grid-column: 1; margin-top: 0.3rem; } }
 </style>

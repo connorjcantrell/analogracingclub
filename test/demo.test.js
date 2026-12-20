@@ -88,3 +88,25 @@ test('a test stack is seeded once: an empty graph gets the test set, and a graph
   assert.deepEqual(championships.map((c) => [c.slug, c.roundsUploaded]), [['fall-2026', 6]]);
   assert.deepEqual(await pollsFor({ admin: true }), []);
 });
+
+test('a running poll is shown at the top of the home page and has a page of its own; there is no page that lists polls', async () => {
+  useDemoStores(); forgetSnapshot(); forgetPolls();
+  await loadPointsFormats();
+  const log = console.log; console.log = () => {};
+  try { await seedDemoClub(); } finally { console.log = log; }
+  const driver = { id: 'a-74088', email: 'nick@demo.test', privileges: [], driverId: 74088 };
+  // Home: the open poll, and for a signed-in driver how many stake points they have placed.
+  const home = await import('../src/routes/+page.server.js');
+  assert.deepEqual((await home.load({ locals: {} })).polls.map((p) => [p.slug, p.name, p.points]), [['winter-car-poll-demo', 'Winter car poll (demo)', null]]);
+  assert.deepEqual((await home.load({ locals: { account: driver } })).polls.map((p) => [p.points, p.placed]), [[20, 0]]);
+  // Its own page, by its address.
+  const one = await import('../src/routes/polls/[slug]/+page.server.js');
+  const data = await one.load({ locals: { account: driver }, params: { slug: 'winter-car-poll-demo' } });
+  assert.deepEqual([data.poll.name, data.polls.length, data.polls[0].status, data.signedIn, data.linked], ['Winter car poll (demo)', 1, 'open', true, true]);
+  await assert.rejects(async () => one.load({ locals: {}, params: { slug: 'no-such-poll' } }), (e) => e.status === 404);
+  // /polls itself lists nothing: it goes to the one open poll.
+  const index = await import('../src/routes/polls/+server.js');
+  await assert.rejects(async () => index.GET({ locals: {} }), (e) => e.status === 303 && e.location === '/polls/winter-car-poll-demo');
+  // And the nav has no Polls entry.
+  assert.doesNotMatch(readFileSync(new URL('../src/lib/Layout.svelte', import.meta.url), 'utf8'), /label: 'Polls'/);
+});
