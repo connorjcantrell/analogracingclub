@@ -319,6 +319,13 @@ arc:sessionType a owl:DatatypeProperty ;
     rdfs:range xsd:integer ;
     dct:subject con:session-type .
 
+arc:gridInverted a owl:DatatypeProperty ;
+    rdfs:label "grid inverted"@en ;
+    rdfs:domain arc:Session ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Set on a qualifying session in the processed graph: whether the race after it started from an inverted grid. Qualifying points are paid only when it is true."@en ;
+    dct:subject con:inverted-grid .
+
 arc:driverName a owl:DatatypeProperty ;
     rdfs:label "driver name"@en ;
     rdfs:range xsd:string ;

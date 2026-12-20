@@ -39,6 +39,9 @@ export function toDocument(ev, { formats = [] } = {}) {
     startTime: ev.startTime,
     simsessions: ev.sessions.map((s) => ({
       number: s.number, type: s.type, name: s.name, kind: VIEW_KIND[s.kind] ?? s.kind,
+      // A qualifying session says whether the race after it started inverted;
+      // without the invert it paid nothing, and the pages show no Fast Four.
+      ...(s.inverted != null ? { inverted: s.inverted } : {}),
       results: s.rows.map((r) => ({
         custId: r.entry.custId,
         displayName: r.entry.name ?? `Driver ${r.entry.custId}`,

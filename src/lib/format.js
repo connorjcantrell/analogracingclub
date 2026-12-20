@@ -6,6 +6,8 @@ export const driverName = (n) => String(n ?? '').replace(/\d+$/, '').trim();
 export const fmtDate = (s) => (s ? new Date(s).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—');
 // iRacing reports "N/A" as the config for tracks with a single layout.
 export const realConfig = (c) => (c && !/^n\/?a$/i.test(c.trim()) ? c : null);
+import { countedCorners } from './stake-rules.js';
+
 export const trackName = (sub) =>
   [sub?.track?.name, realConfig(sub?.track?.config)].filter(Boolean).join(' — ');
 
@@ -80,14 +82,6 @@ export const wallClock = (at, tz = LEAGUE_TZ) => {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 };
 
-// An instant (Date/ISO/ms) on the league's clock with its zone, e.g.
-// "Sun, Dec 27, 8:00 PM PST": when a poll opens or closes.
-export const fmtInstant = (at, tz = LEAGUE_TZ) => {
-  const d = new Date(at);
-  if (at == null || Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
-};
-
 // A schedule round's start ("YYYY-MM-DDTHH:mm", league wall-clock) shown in a
 // given zone with its abbreviation, e.g. "Thu, Sep 17, 7:30 PM PDT". The
 // server renders the league zone; the browser re-renders in the viewer's.
@@ -105,14 +99,29 @@ export const fmtStartTime = (s, tz = LEAGUE_TZ) => {
 // week, else null (too far off, or already started).
 export const countdown = (s, nowMs = Date.now(), tz = LEAGUE_TZ) => {
   const t = startEpoch(s, tz);
-  if (t == null) return null;
-  const diff = t - nowMs;
-  if (diff <= 0) return null;
+  return t == null ? null : untilText(t - nowMs);
+};
+
+// The same for a gap in milliseconds: "in 3 days" within the week, else null.
+export const untilText = (diff) => {
+  if (!(diff > 0)) return null;
   const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
   if (diff < HOUR) { const n = Math.max(1, Math.round(diff / MIN)); return `in ${n} minute${n === 1 ? '' : 's'}`; }
   if (diff < DAY) { const n = Math.max(1, Math.round(diff / HOUR)); return `in ${n} hour${n === 1 ? '' : 's'}`; }
   if (diff < 7 * DAY) { const n = Math.max(1, Math.round(diff / DAY)); return `in ${n} day${n === 1 ? '' : 's'}`; }
   return null;
+};
+
+// An instant (ISO/Date/ms) in a zone with its abbreviation, as fmtStartTime
+// shows a schedule round: "Thu, Sep 17, 7:30 PM PDT". '' when unreadable.
+export const fmtInstant = (at, tz = LEAGUE_TZ) => {
+  const d = new Date(at);
+  if (at == null || Number.isNaN(d.getTime())) return '';
+  try {
+    return d.toLocaleString('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  } catch {
+    return fmtInstant(at, LEAGUE_TZ);
+  }
 };
 
 // 1 → 1st, 2 → 2nd, 3 → 3rd …
@@ -139,8 +148,10 @@ export const cardsOf = (et) => et?.display?.cards ?? [];
 // convention, not something the session itself implies: the ARC standard pays
 // the top four, so those four are worth naming. A format that scores no
 // qualifying places (a single session, say) has none, and `places` of 0 gives
-// an empty list rather than an invented top four.
-export const topQualifiers = (sub, places) => (places > 0
+// an empty list rather than an invented top four. Nor is there one when the
+// round ran without the invert: the session carries `inverted: false` and its
+// qualifiers were paid nothing (rounds stored before the flag count as inverted).
+export const topQualifiers = (sub, places) => (places > 0 && session(sub, 'qualifying')?.inverted !== false
   ? (session(sub, 'qualifying')?.results ?? [])
     .filter((r) => r.finish >= 1 && r.finish <= places)
     .sort((a, b) => a.finish - b.finish)
@@ -202,6 +213,11 @@ const RACE_COLS = [
   // Places made up from this session's grid slot to its finish.
   { head: 'Positions gained', cell: (x) => (x.start && x.finish ? signed(x.start - x.finish) : null) },
   { head: 'Laps led', cell: (x) => (x.lapsLead ? String(x.lapsLead) : null) },
+  // Over the corners the driver took in this session; needs the layout's corner count.
+  { head: 'Inc/corner', title: 'Incidents per corner in this session', cell: (x, rows, sub) => {
+    const cpl = countedCorners(sub?.track);
+    return x.incidents == null || cpl == null || !(x.lapsComplete > 0) ? null : (x.incidents / (x.lapsComplete * cpl)).toFixed(3);
+  } },
   { head: 'Behind', cell: (x, rows) => raceBehind(rows, x) },
   { head: 'Best lap', cell: (x) => lapTime(x.bestLapTime) },
 ];
@@ -222,6 +238,8 @@ export const SESSION_COLS = {
 export const KIND_NAMES = { league: 'Championship Round', single: 'Single Session', special: 'Special Event' };
 // An event's dedicated results page.
 export const resultsLink = (id) => `/results/${encodeURIComponent(id)}`;
+/** A race's photo URLs, the featured one first, each once. */
+export const photosOf = (doc) => [...new Set([doc?.featuredImage, ...(doc?.images ?? []).map((i) => i?.url)].filter(Boolean))];
 // What an event is called: a league round by its round and track, a
 // standalone by its title.
 export const eventTitle = (ev) => (ev.kind === 'league'

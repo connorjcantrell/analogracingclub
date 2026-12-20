@@ -75,7 +75,7 @@
         <p class="muted">{ipc(p.cleanliness.ipc)} incidents per corner{p.cleanliness.cleanest ? ', the cleanest in the club' : ''}</p>
       {:else}
         <p class="big prov">Provisional</p>
-        <p class="muted">{p.cleanliness.races} of {plural(p.cleanliness.needed, 'race')} needed for a rank{p.cleanliness.ipc != null ? `. So far ${ipc(p.cleanliness.ipc)} incidents per corner` : ''}</p>
+        <p class="muted">{p.cleanliness.races} of {plural(p.cleanliness.needed, 'race')} needed for a rank, out of the club’s last {p.cleanliness.window}{p.cleanliness.ipc != null ? `. So far ${ipc(p.cleanliness.ipc)} incidents per corner` : ''}</p>
       {/if}
     </div>
     <div class="tile">
@@ -84,8 +84,8 @@
         <p class="big">{pct(p.stake.stake)}</p>
         <p class="muted">{ordinal(p.stake.rank)} of {p.stake.of} drivers holding stake</p>
       {:else}
-        <p class="big prov">Provisional</p>
-        <p class="muted">{p.stake.entered} of {plural(p.stake.needed, 'race')} needed to hold stake. Projected: {pct(p.stake.wouldBe)}</p>
+        <p class="big prov">{pct(p.stake.stake)}</p>
+        <p class="muted">Provisional: {p.stake.entered} of {plural(p.stake.needed, 'race')} needed, out of the club’s last {p.stake.window}. A stake still provisional when the season closes is removed.</p>
       {/if}
     </div>
   </section>

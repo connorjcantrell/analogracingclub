@@ -237,7 +237,7 @@ test('the driver opens the link, chooses an email and password, and is signed in
   // Their profile: first of twenty on points in Fall 2026.
   const profile = await routes.profile.load({ locals: { account }, url: new URL('http://arc.test/profile?season=fall-2026') });
   assert.deepEqual([profile.me.email, profile.me.admin, profile.driver.displayName, profile.season.slug], ['nick@example.com', false, 'Nick Beaver', 'fall-2026']);
-  assert.deepEqual(profile.view.profile.performance, { rank: 1, of: 20, points: 181 });
+  assert.deepEqual(profile.view.profile.performance, { rank: 1, of: 20, points: 174 });
   // With no season asked for they see the most recent season they raced in: Winter 26/27 is
   // running now, but only Fall 2026 has events here.
   const byDefault = await routes.profile.load({ locals: { account }, url: new URL('http://arc.test/profile') });

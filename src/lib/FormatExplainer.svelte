@@ -41,7 +41,8 @@
   <h4 id="qualifying">Open Qualifying</h4>
   <p>Qualifying is a 10-minute open session. The top eight qualifiers are inverted for the opening race, so
   pole starts 8th. The top four qualifiers, the <strong>Fast Four</strong>, get points for the grid spots the
-  invert costs them.</p>
+  invert costs them. If a round runs without the invert, the grid costs them nothing, so qualifying pays
+  nothing.</p>
   <div class="scroll-x">
     <table class="format-table invert-table">
       <thead><tr><th>Qualified</th><th>Starts</th><th class="num">Points</th><th class="ff-col" aria-hidden="true"></th></tr></thead>

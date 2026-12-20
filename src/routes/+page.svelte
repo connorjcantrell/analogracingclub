@@ -1,163 +1,224 @@
 <script>
-  import MediaStrip from '$lib/MediaStrip.svelte';
-  import { driverName, eventTitle, eventMeta, resultsLink, roundTable } from '$lib/format.js';
-  import { DISCORD_URL, IRACING_URL } from '$lib/links.js';
+  // The homepage: the carousel of the newest photos across the top, the
+  // last uploaded videos in a row beneath it, then the next race as a
+  // banner; then the last race's top eight beside the championship's; then
+  // the club's clean driving figure.
+  import { onMount } from 'svelte';
+  import MediaCarousel from '$lib/MediaCarousel.svelte';
+  import VideoStrip from '$lib/VideoStrip.svelte';
+  import ClubRateChart from '$lib/ClubRateChart.svelte';
+  import InfoTip from '$lib/InfoTip.svelte';
+  import { driverName, resultsLink, fmtInstant, untilText, LEAGUE_TZ } from '$lib/format.js';
+  import { RESULT_CLEAN_TITLE, WINDOW_RACES, ipcText } from '$lib/stake-rules.js';
 
   let { data } = $props();
 
-  // The latest race's top five on points. An unscored race (a single session
-  // uploaded without a points format) is ordered by the deciding race's
-  // finish instead, and the column says so.
+  // The banner, words only: the club's next Discord event when a bot reads
+  // them and one is scheduled: the label over its name on one line, when and
+  // where beneath, and the button to how to apply at the right (the event's
+  // description and cover stay on Discord). Its start renders in
+  // the league's zone from the server and in the viewer's own once the page
+  // is in a browser, with the countdown while it is under a week off. Without
+  // an event the banner is the season as it stands, and the same button.
+  const upcoming = $derived(data.upcoming);
+  let tz = $state(LEAGUE_TZ);
+  let nowMs = $state(0);
+  onMount(() => {
+    tz = Intl.DateTimeFormat().resolvedOptions().timeZone || LEAGUE_TZ;
+    nowMs = Date.now();
+    const t = setInterval(() => (nowMs = Date.now()), 60_000);
+    return () => clearInterval(t);
+  });
+  const upcomingWhen = $derived(upcoming ? fmtInstant(upcoming.startsAt, tz) : '');
+  const upcomingIn = $derived(upcoming && nowMs ? untilText(new Date(upcoming.startsAt).getTime() - nowMs) : null);
   const latest = $derived(data.latest);
-  const latestRows = $derived(latest ? roundTable(latest.sub).slice(0, data.top) : []);
-  const scored = $derived(latestRows.some((r) => r.total !== 0));
-  const finish = (r) => (r.feature?.finish ? `P${r.feature.finish}` : '—');
-  // The race's cleanest driver (fewest incidents per lap, having completed
-  // the race), named in the line under the sheet.
-  const cleanest = $derived(data.cleanest);
-  const incidentsText = (n) => `${n} ${n === 1 ? 'incident' : 'incidents'}`;
-
   const champ = $derived(data.championship);
   const standingsLink = $derived(champ ? `/standings?series=${encodeURIComponent(champ.series.slug)}` : '/standings');
+  const roundsText = (n) => `${n} ${n === 1 ? 'round' : 'rounds'}`;
 
-  // The stake's top five this season, as the stake page orders them.
-  const stake = $derived(data.stake);
-  const stakeLink = $derived(stake ? `/stake?season=${encodeURIComponent(stake.season.slug)}` : '/stake');
-  const pctText = (v) => `${v.toFixed(1)}%`;
-  const racesText = (n) => `${n} ${n === 1 ? 'race' : 'races'}`;
+  // The club's incidents per corner over its last WINDOW_RACES races: the
+  // figure after the latest race and its move since the race before, the
+  // chart beneath. Down is cleaner, so a fall is green.
+  const clubRate = $derived(data.clubRate ?? []);
+  const clubNow = $derived(clubRate.at(-1) ?? null);
+  const clubMove = $derived.by(() => {
+    const prev = clubRate.at(-2);
+    if (!clubNow || !prev) return null;
+    const r = Math.round((clubNow.value - prev.value) * 1000) / 1000;
+    return r === 0 ? { dir: 'flat', text: 'No change' } : { dir: r < 0 ? 'down' : 'up', text: `${r < 0 ? '▼' : '▲'}${Math.abs(r).toFixed(3)}` };
+  });
+
+  // The two tables. A driver cleaner than the median sits on green (see
+  // app.css tr.clean), each table to its own scope: the race against its own
+  // field, the championship over its rounds, as the results and standings
+  // pages paint them.
   const arrow = (v) => (v > 0 ? '▲' : '▼');
+  const finish = (r) => (r.finish ? `P${r.finish}` : '—');
+  const rowAttrs = (lv, title) => ({ class: lv > 0 ? 'clean' : undefined, style: lv > 0 ? `--clean:${lv}` : undefined, title: lv > 0 ? title : undefined });
+  const CHAMP_CLEAN_TITLE = 'Cleaner than the field\'s median in this championship';
 </script>
 
 <svelte:head>
   <title>Analog Racing Club</title>
 </svelte:head>
 
-<div class="home-grid">
-  <!-- The latest race: its top five, its cleanest driver named beneath, and the link to the rest. -->
-  <section class="home-card">
-    <p class="sched-round">Latest result</p>
+<!-- The newest race photos, one at a time, the width of the page. -->
+{#if data.media.length}
+  <section class="media">
+    <div class="block-head">
+      <p class="sched-round">From the track</p>
+    </div>
+    <MediaCarousel items={data.media} />
+  </section>
+{/if}
+
+<!-- The last uploaded videos, one row of thumbnails. -->
+{#if data.videos.length}
+  <section class={['home-section', 'home-videos', { first: !data.media.length }]}>
+    <div class="block-head">
+      <p class="sched-round">Latest videos</p>
+    </div>
+    <VideoStrip videos={data.videos} />
+    <p class="block-foot"><a class="link" href="/videos">All videos →</a></p>
+  </section>
+{/if}
+
+<!-- The banner: the next race. -->
+<section class={['home-section', 'hero', { first: !data.media.length && !data.videos.length }]}>
+  {#if upcoming}
+    <p class="sched-round hero-label">{upcoming.live ? 'Happening now' : 'Next race'}{#if upcomingIn && !upcoming.live}{' '}<span class="hero-in">· {upcomingIn}</span>{/if}</p>
+    <h1 class="hero-title" title={upcoming.name}><a href={upcoming.link} target="_blank" rel="noopener">{upcoming.name}</a></h1>
+    <p class="hero-meta"><time datetime={upcoming.startsAt}>{upcomingWhen}</time>{#if upcoming.location}{' · '}{upcoming.location}{/if}</p>
+    <p class="hero-actions"><a class="btn" href="/about#apply">How to apply</a></p>
+  {:else if champ}
+    <p class="sched-round hero-label">{champ.seasonName ?? 'This season'}</p>
+    <h1 class="hero-title"><a href={standingsLink}>{champ.series.name}</a></h1>
+    <p class="hero-meta">{champ.roundsRun} of {roundsText(champ.roundsTotal)} run{#if champ.lastRound?.track}{', the last at '}<a class="round-link" href={resultsLink(champ.lastRound.id)}>{champ.lastRound.track}</a>{/if}</p>
+    <p class="hero-blurb">Nothing on the calendar yet. The next race is announced on the club's Discord.</p>
+    <p class="hero-actions"><a class="btn" href="/about#apply">How to apply</a></p>
+  {:else}
+    <p class="sched-round hero-label">iRacing league</p>
+    <h1 class="hero-title">Analog Racing Club</h1>
+    <p class="hero-blurb">Races are announced on the Discord; results, standings and stake appear here as they run.</p>
+    <p class="hero-actions"><a class="btn" href="/about#apply">How to apply</a></p>
+  {/if}
+</section>
+
+<!-- The last race's top eight beside the championship's. -->
+{#if latest || champ}
+  <section class="home-section pair">
     {#if latest}
-      <h2 class="card-title"><a href={resultsLink(latest.id)}>{eventTitle(latest)}</a></h2>
-      <p class="card-sub">{eventMeta(latest)}</p>
-      <div class="card-body">
+      <div class="block">
+        <div class="block-head">
+          <p class="sched-round">Latest result</p>
+        </div>
+        <h2 class="block-title"><a href={resultsLink(latest.id)}>{latest.title}</a></h2>
+        <p class="block-sub">{latest.meta}</p>
         <table class="sheet">
-          <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num">{scored ? 'Points' : 'Finish'}</th></tr></thead>
+          <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num" title="Incidents per corner in this race">Inc/corner</th><th class="num">{latest.scored ? 'Points' : 'Finish'}</th></tr></thead>
           <tbody>
-            {#each latestRows as r, i (r.custId)}
-              <tr><td class="pos">{i + 1}</td><td class="drv">{driverName(r.name)}</td><td class="num total">{scored ? r.total : finish(r)}</td></tr>
+            {#each latest.rows as r, i (r.custId)}
+              <tr {...rowAttrs(r.clean, RESULT_CLEAN_TITLE)}><td class="pos">{i + 1}</td><td class="drv">{driverName(r.name)}</td><td class="num inc">{ipcText(r.ipc)}</td><td class="num total">{latest.scored ? r.total : finish(r)}</td></tr>
             {/each}
           </tbody>
         </table>
-        {#if cleanest}
-          <p class="card-note"><span class="note-label">Cleanest</span> {driverName(cleanest.name)} · {incidentsText(cleanest.incidents)}</p>
-        {/if}
-        <p class="card-more"><a class="link" href={resultsLink(latest.id)}>Full results →</a></p>
+        <p class="block-foot"><a class="link" href={resultsLink(latest.id)}>Full results →</a></p>
       </div>
-    {:else}
-      <p class="empty">No races run yet. Results appear after the first round.</p>
     {/if}
-  </section>
-
-  <!-- The championship: the current season's once it has raced, else the
-       season before's; its top five after the rounds run so far. -->
-  <section class="home-card">
-    <p class="sched-round">Championship</p>
     {#if champ}
-      <h2 class="card-title"><a href={standingsLink}>{champ.series.name}</a></h2>
-      <p class="card-sub">After Round {champ.roundsRun} of {champ.roundsTotal}{champ.seasonName ? ` · ${champ.seasonName}` : ''}</p>
-      <div class="card-body">
+      <div class="block">
+        <div class="block-head">
+          <p class="sched-round">Championship</p>
+        </div>
+        <h2 class="block-title"><a href={standingsLink}>{champ.series.name}</a></h2>
+        <p class="block-sub">After Round {champ.roundsRun} of {champ.roundsTotal}{#if champ.lastRound?.track}{' at '}<a class="round-link" href={resultsLink(champ.lastRound.id)} title="Round {champ.lastRound.round ?? champ.roundsRun} results">{champ.lastRound.track}</a>{/if}</p>
         <table class="sheet">
-          <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num">Total</th></tr></thead>
+          <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num" title="Incidents per corner across the championship's races">Inc/corner</th><th class="num">Points</th></tr></thead>
           <tbody>
             {#each champ.standings as x, i (x.custId)}
-              <tr>
-                <td class="pos">{i + 1}{#if x.change}<span class={['chg', x.change > 0 ? 'chg-up' : 'chg-down']}>{x.change > 0 ? '▲' : '▼'}{Math.abs(x.change)}</span>{/if}</td>
+              <tr {...rowAttrs(champ.clean?.[x.custId] ?? 0, CHAMP_CLEAN_TITLE)}>
+                <td class="pos">{i + 1}{#if x.change}<span class={['chg', x.change > 0 ? 'chg-up' : 'chg-down']}>{arrow(x.change)}{Math.abs(x.change)}</span>{/if}</td>
                 <td class="drv">{driverName(x.displayName)}</td>
+                <td class="num inc">{ipcText(x.ipc)}</td>
                 <td class="num total">{x.total}</td>
               </tr>
             {/each}
           </tbody>
         </table>
-        <p class="card-more"><a class="link" href={standingsLink}>Full standings →</a></p>
+        <p class="block-foot"><a class="link" href={standingsLink}>Full standings →</a></p>
       </div>
-    {:else}
-      <p class="empty">No championship standings yet. They appear after the first round.</p>
     {/if}
-  </section>
-
-  <!-- Stake: the season's top five on steering weight, with the move since
-       the last session. Drivers under the race minimum hold none. -->
-  <section class="home-card">
-    <p class="sched-round">Stake</p>
-    {#if stake}
-      <h2 class="card-title"><a href={stakeLink}>{stake.season.name}</a></h2>
-      <p class="card-sub">After {racesText(stake.races)}</p>
-      <div class="card-body">
-        {#if stake.drivers.length}
-          <table class="sheet">
-            <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num">Stake</th></tr></thead>
-            <tbody>
-              {#each stake.drivers as x, i (x.custId)}
-                <tr>
-                  <td class="pos">{i + 1}{#if x.posChange}<span class={['chg', x.posChange > 0 ? 'chg-up' : 'chg-down']}>{arrow(x.posChange)}{Math.abs(x.posChange)}</span>{/if}</td>
-                  <td class="drv">{driverName(x.displayName)}</td>
-                  <td class="num total">{pctText(x.stake)}{#if x.change}<span class={['chg', x.change > 0 ? 'chg-up' : 'chg-down']}>{arrow(x.change)}{Math.abs(x.change).toFixed(1)}</span>{/if}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        {:else}
-          <p class="empty">No one holds stake yet. It takes a few races to earn.</p>
-        {/if}
-        <p class="card-more"><a class="link" href={stakeLink}>Full stake →</a></p>
-      </div>
-    {:else}
-      <p class="empty">No stake yet. It appears after the season's first race.</p>
-    {/if}
-  </section>
-</div>
-
-<!-- The newest race photos and videos, newest on the left. -->
-{#if data.media.length}
-  <section class="home-media">
-    <div class="media-head">
-      <p class="sched-round">From the track</p>
-    </div>
-    <MediaStrip items={data.media} />
   </section>
 {/if}
 
-<!-- Where the club lives: the Discord, and iRacing itself. -->
-<div class="home-links">
-  <a class="btn mark-btn" href={DISCORD_URL} target="_blank" rel="noopener">
-    <img class="on-dark" src="/assets/Discord-Symbol-White.svg" alt=""><img class="on-light" src="/assets/Discord-Symbol-Black.svg" alt="">
-    <span>Join us on Discord</span>
-  </a>
-  <a class="btn mark-btn" href={IRACING_URL} target="_blank" rel="noopener">
-    <img class="mark-mono" src="/assets/iracing.png" alt="">
-    <span>Join iRacing</span>
-  </a>
-</div>
+<!-- The club's clean driving, race by race, at the foot. -->
+{#if clubNow}
+  <section class="home-section club-rate">
+    <div class="block-head">
+      <p class="sched-round">Club incidents per corner<InfoTip label="How the club rate is worked out">
+        <p>Every incident the field picked up over every corner it took, laps times the layout’s corners per lap, across the club’s last {WINDOW_RACES} races. The chart shows the figure as it stood after each race; hover a point for that race on its own.</p>
+      </InfoTip></p>
+    </div>
+    <p class="club-now"><span class="club-figure">{ipcText(clubNow.value)}</span>{#if clubMove}<span class={['club-move', { 'chg-up': clubMove.dir === 'down', 'chg-down': clubMove.dir === 'up' }]}>{clubMove.text}</span>{/if}</p>
+    <ClubRateChart points={clubRate} initial={WINDOW_RACES} allLabel="All races" height={170} />
+  </section>
+{/if}
 
 <style>
-  /* Three cards in a row on a wide screen, stacked on a phone. Each is a
-     label, a title, a line beneath, and a three-column sheet with a link on.
-     The cards share the grid's rows (subgrid), so the sheets start on the
-     same line whatever the titles above them wrap to. */
-  .home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2.5rem; }
-  .home-card { min-width: 0; display: grid; grid-template-rows: subgrid; grid-row: span 4; align-content: start; }
-  .card-body { align-self: start; }
-  .card-title { margin: 0.35rem 0 0.3rem; font-size: clamp(1.3rem, 2.4vw, 1.6rem); color: var(--text); line-height: 1.15; }
-  .card-title a { color: inherit; text-decoration: none; }
-  .card-title a:hover { color: var(--accent-ink); }
-  .card-sub { margin: 0 0 1rem; color: var(--muted); font-size: 0.98rem; line-height: 1.5; }
-  .card-more { margin: 1rem 0 0; font-size: 0.95rem; }
-  /* The cleanest driver, under the sheet: their name and their count. */
-  .card-note { margin: 0.7rem 0 0; color: var(--muted); font-size: 0.86rem; line-height: 1.45; }
-  .note-label { font-family: var(--display); font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.72rem; margin-right: 0.15rem; }
-  /* The media strip under the cards: its label and the link to every video on one line. */
-  .home-media { padding: 3rem 0 0; }
-  .media-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 0 0 1rem; }
+  /* Every section after the first opens with a hairline and the same air. */
+  .home-section { margin: 3rem 0 0; padding: 2.75rem 0 0; border-top: var(--rule); }
+  .home-section.first { margin-top: 0; padding-top: 0; border-top: 0; }
+
+  /* The banner: the label, the title and the time and place (and any blurb)
+     stacked on the left, the button centred on them at the right. */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.5rem; align-items: center; min-width: 0; }
+  .hero-label { grid-column: 1; margin: 0 0 0.5rem; }
+  .hero-title, .hero-meta, .hero-blurb { grid-column: 1; }
+  .hero-actions { grid-column: 2; grid-row: 1 / 5; align-self: center; margin: 0; }
+  .hero-in { color: var(--accent-ink); letter-spacing: 0.08em; }
+  /* The title keeps to one line; a long event name is cut with an ellipsis
+     and carried whole in the heading's tooltip. */
+  .hero-title {
+    margin: 0; font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.01em;
+    font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.1; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hero-title a { color: inherit; text-decoration: none; }
+  .hero-title a:hover { color: var(--accent-ink); }
+  .hero-meta { margin: 0.35rem 0 0; color: var(--muted); font-size: 1rem; line-height: 1.5; }
+  /* A line of prose under the season or the club, when there is no event. */
+  .hero-blurb { margin: 0.35rem 0 0; color: var(--text); font-size: 1rem; line-height: 1.55; max-width: 52ch; }
+  /* The last round's track in a line of prose, leading to its results. */
+  .round-link { color: var(--text); text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 0.2em; }
+  .round-link:hover { color: var(--accent-ink); text-decoration-color: currentColor; }
+
+  /* The club rate at the foot: its label, the figure and its move, the chart beneath. */
+  .club-now { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.9rem; white-space: nowrap; }
+  .club-figure { font-family: var(--display); font-weight: 600; font-size: clamp(1.2rem, 2vw, 1.45rem); line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .club-move { font-family: var(--display); font-weight: 500; font-size: 0.9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .club-move.chg-up { color: var(--green); }
+  .club-move.chg-down { color: var(--red); }
+  .club-rate :global(.rate-chart) { min-width: 0; }
+
+  /* The two tables side by side, each under its label with its link on the
+     same line, then its title and the line beneath. */
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 3.5rem; align-items: start; }
+  /* The two share the grid's rows (subgrid), so the sheets start on the
+     same line whatever the lines above them wrap to. */
+  .pair .block { display: grid; grid-template-rows: subgrid; grid-row: span 5; align-content: start; }
+  .block { min-width: 0; }
+  .block-head { margin: 0 0 0.5rem; }
+  .block-head .sched-round { margin: 0; }
+  /* The link to the full page, under what the block shows of it. */
+  .block-foot { margin: 1rem 0 0; font-size: 0.95rem; }
+  .block-title { margin: 0; font-size: clamp(1.2rem, 2vw, 1.45rem); color: var(--text); line-height: 1.15; }
+  .block-title a { color: inherit; text-decoration: none; }
+  .block-title a:hover { color: var(--accent-ink); }
+  .block-sub { margin: 0.2rem 0 1rem; color: var(--muted); font-size: 0.98rem; line-height: 1.5; }
+  .media .block-head, .home-videos .block-head { margin-bottom: 1rem; }
+  /* The videos: one row of four, whatever the width; on a phone the row
+     scrolls sideways, each thumbnail most of the screen wide. */
+  .home-videos :global(.videos) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
   /* The sheet: the standings page's timing-sheet look at a smaller size. */
   .sheet { width: 100%; border-collapse: collapse; border-top: 1px solid var(--accent); }
@@ -168,40 +229,38 @@
   }
   .sheet td { padding: 0.5rem 0.6rem; border-bottom: var(--rule); color: var(--text); font-variant-numeric: tabular-nums; }
   .sheet tbody tr:last-child td { border-bottom: 0; }
-  .sheet tbody tr:hover td { background: var(--hover); }
   .sheet .num { text-align: right; }
   .sheet th.pos, .sheet td.pos { width: 3rem; white-space: nowrap; }
   .sheet td.pos { font-family: var(--display); font-weight: 500; color: var(--muted); }
   .sheet td.drv { font-family: var(--display); font-weight: 500; letter-spacing: 0.02em; font-size: 1.05rem; }
   .sheet td.total { font-family: var(--display); font-weight: 600; font-size: 1.05rem; }
+  .sheet td.inc { font-family: var(--display); font-weight: 500; color: var(--muted); white-space: nowrap; }
   .chg { margin-left: 0.4rem; font-size: 0.72rem; letter-spacing: 0.02em; font-weight: 500; }
   .chg-up { color: var(--green); }
   .chg-down { color: var(--red); }
 
-  /* The two marks as buttons under the cards; each mark in the ground's colour. */
-  .home-links { display: flex; flex-wrap: wrap; gap: 0.8rem; padding: 2.5rem 0 0; }
-  .mark-btn { display: inline-flex; align-items: center; gap: 0.7rem; padding: 0.7rem 1.3rem 0.7rem 1.1rem; }
-  .mark-btn img { height: 18px; width: auto; display: block; }
-  .mark-btn img.on-dark { display: var(--on-dark); }
-  .mark-btn img.on-light { display: var(--on-light); }
-  .mark-btn img.mark-mono { filter: invert(var(--invert-on-light)); }
-
-  /* A tablet fits two across; the third card takes the row beneath. */
-  @media (max-width: 960px) {
-    .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem; }
-    .home-card { grid-template-rows: auto; grid-row: auto; }
+  /* A tablet: the banner stacks, the title may wrap, the tables one under the other. */
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: minmax(0, 1fr); }
+    .hero-actions { grid-column: 1; grid-row: auto; margin-top: 1rem; justify-self: start; }
+    .hero-title { white-space: normal; text-wrap: balance; }
+    .pair { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+    .pair .block { grid-template-rows: auto; grid-row: auto; }
   }
   @media (max-width: 640px) {
-    .home-grid { grid-template-columns: 1fr; }
-    /* The site's phone rule makes tables scrollable blocks; three columns
-       fit, so the sheets stay real tables at full width, like the standings
-       and stake pages. The driver column takes the slack and wraps a long name. */
+    .home-section { margin-top: 2.5rem; padding-top: 2rem; }
+    .home-section.first { margin-top: 0; padding-top: 0; }
+    .home-videos :global(.videos) {
+      grid-template-columns: repeat(4, 72%); grid-auto-flow: column; overflow-x: auto; scroll-snap-type: x mandatory;
+      margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); scrollbar-width: none;
+    }
+    .home-videos :global(.video) { scroll-snap-align: start; }
+    /* The site's phone rule makes tables scrollable blocks; four columns
+       fit, so the sheets stay real tables at full width. The driver column
+       takes the slack and wraps a long name. */
     .sheet { display: table; width: 100%; }
     .sheet th, .sheet td { padding: 0.6rem 0.75rem; }
     .sheet td.drv { width: 100%; white-space: normal; }
-    .sheet td.pos { white-space: nowrap; }
-    .sheet td.total { white-space: nowrap; }
-    .home-links { padding-top: 2rem; }
-    .mark-btn { flex: 1 1 100%; justify-content: center; }
+    .sheet td.pos, .sheet td.total { white-space: nowrap; }
   }
 </style>

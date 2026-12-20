@@ -38,6 +38,29 @@ export const uploadLongBeach = (extra = {}) => uploadEvent(eventFile(LONG_BEACH)
 export const liveStandings = () => readFileSync(new URL('../fixtures/fall-2026-standings.txt', import.meta.url), 'utf8')
   .split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split('|').map((c) => c.trim()));
 
+/**
+ * One difference from the live site, and it is the rule that qualifying pays
+ * only on an invert. Round 5 at Road America had no heat and its feature
+ * started in qualifying order, so its qualifying pays nothing when the round
+ * is uploaded now. The live site stored that round before the rule, with
+ * 7-5-3-1 for its four quickest qualifiers. What that changes, per driver:
+ * column 2 is the total, 3 the round points, 4 the dropped rounds and 5 the
+ * qualifying points (see standingsRow).
+ */
+export const ROUND_5_WITHOUT_QUALIFYING_POINTS = {
+  74088: { 2: '153', 3: '1:23 2:26 3:26 4:26 5:21 6:52', 4: '[5]', 5: '29' },   // Nick Beaver, pole: 7 fewer, and round 5 is now his drop
+  602318: { 2: '19', 3: '5:19', 5: '0' },                                        // William Hammesfahr Jr, 2nd: 5 fewer
+  37498: { 2: '132', 3: '2:15 3:26 4:26 5:13 6:52', 5: '26' },                   // Connor Cantrell, 3rd: 3 fewer
+  521647: { 2: '49', 3: '1:19 2:12 3:5 4:4 5:9 6:0', 5: '6' },                   // Bryce Dickman, 4th: 1 fewer
+};
+
+/** The live site's table as an upload made today gives it: the live rows, less what Round 5's qualifying paid. */
+export const standingsAsUploadedNow = () => liveStandings().map((row) => {
+  const want = [...row];
+  for (const [column, value] of Object.entries(ROUND_5_WITHOUT_QUALIFYING_POINTS[row[0]] ?? {})) want[column] = value;
+  return want;
+});
+
 /** One row of our standings, in the same columns. */
 export const standingsRow = (r) => [
   r.custId, r.displayName, r.total, Object.entries(r.rounds).map(([k, v]) => `${k}:${v}`).join(' '), `[${r.dropped.join(',')}]`,

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { lift } from '../src/lib/server/lift/index.js';
 import { fromNTriples, toNTriples, arc, con, index } from '../src/lib/server/graph/terms.js';
-import { sessionKind, readRawEvent, classify, processEvent, readProcessedEvent, positionPoints } from '../src/lib/server/process/event.js';
+import { sessionKind, readRawEvent, classify, processEvent, readProcessedEvent, positionPoints, gridInverted } from '../src/lib/server/process/event.js';
 import { formatTriples, readFormats, qualifyingPlaces } from '../src/lib/server/points/index.js';
 import { POINTS_FORMATS } from '../src/lib/server/points/formats.js';
 
@@ -99,20 +99,46 @@ test('Fast Four v1 on a round with a heat: qualifying, feature and one lap-led b
   assert.equal(paid(out.sessions), 154);
 });
 
-test('an event with no heat: the one race is the feature, and the format pays as usual', async () => {
+test('an event with no heat: the one race is the feature; it started in qualifying order, so qualifying pays nothing', async () => {
   const { raw } = await rawOf(89399910);   // Round 5, Road America
   const out = processEvent(raw, { format: format('fast-four/v1') });
   assert.deepEqual(kinds(out.sessions), ['practice', 'qualifying', 'feature']);
   assert.ok(!out.sessions.some((s) => s.kind === 'heat'));
-  assert.deepEqual(out.sessions[1].rows.slice(0, 4).map((r) => r.points), [7, 5, 3, 1]);
+  // The feature gridded in qualifying order: no invert took a place from anyone.
+  assert.equal(out.sessions[1].inverted, false);
+  assert.deepEqual(out.sessions[1].rows.slice(0, 4).map((r) => r.points), [0, 0, 0, 0]);
   const feature = out.sessions[2];
   assert.equal(feature.rows.length, 13);
   assert.equal(feature.rows[0].points - feature.rows[0].lapLedBonus, 20);
-  assert.equal(paid(out.sessions), 159);
+  assert.equal(paid(out.sessions), 143);
+});
+
+test('qualifying points are paid only when the race after qualifying starts from an inverted grid', async () => {
+  // A round with a heat: the heat started inverted, so the Fast Four are paid.
+  const { raw, triples } = await rawOf(88714493);
+  const out = processEvent(raw, { format: format('fast-four/v1') });
+  const qualifying = out.sessions.find((s) => s.kind === 'qualifying');
+  assert.equal(qualifying.inverted, true);
+  assert.deepEqual(qualifying.rows.slice(0, 5).map((r) => r.points), [7, 5, 3, 1, 0]);
+  // Only a qualifying session says so, and the processed graph carries it.
+  assert.deepEqual(out.sessions.filter((s) => s.inverted != null).map((s) => s.kind), ['qualifying']);
+  const back = readProcessedEvent(triples, out.triples);
+  assert.deepEqual(back.sessions.map((s) => s.inverted), out.sessions.map((s) => s.inverted ?? null));
+
+  // The rule itself, on rows: the drivers who ran both sessions, in qualifying order.
+  const row = (custId, finish, start) => ({ entry: { custId }, finish, start });
+  const qual = [row(1, 1), row(2, 2), row(3, 3), row(4, 4)];
+  assert.equal(gridInverted(qual, [row(1, 1, 1), row(2, 2, 2), row(3, 3, 3), row(4, 4, 4)]), false);
+  assert.equal(gridInverted(qual, [row(1, 1, 4), row(2, 2, 3), row(3, 3, 2), row(4, 4, 1)]), true);
+  // A pole-sitter who missed the race does not read as an invert, and no race is no invert.
+  assert.equal(gridInverted(qual, [row(2, 1, 1), row(3, 2, 2), row(4, 3, 3)]), false);
+  assert.equal(gridInverted(qual, []), false);
+  // A driver who did not qualify and starts last changes nothing.
+  assert.equal(gridInverted(qual, [row(1, 1, 1), row(2, 2, 2), row(9, 5, 5), row(3, 3, 3), row(4, 4, 4)]), false);
 });
 
 test('what each event pays under Fast Four v1', async () => {
-  const want = { 86498933: 109, 88714493: 154, 88888269: 146, 89058005: 162, 89227314: 163, 89399910: 159, 89569309: 155 };
+  const want = { 86498933: 109, 88714493: 154, 88888269: 146, 89058005: 162, 89227314: 163, 89399910: 143, 89569309: 155 };
   for (const [id, total] of Object.entries(want)) {
     const { raw } = await rawOf(id);
     assert.equal(paid(processEvent(raw, { format: format('fast-four/v1') }).sessions), total, `event ${id}`);

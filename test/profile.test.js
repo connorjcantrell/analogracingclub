@@ -10,16 +10,16 @@ import { computeStandings } from '../src/lib/server/standings/index.js';
 import { driverProfile, profileOf, standingOf } from '../src/lib/server/profile/index.js';
 import { setUpClub, uploadRound, uploadLongBeach } from './helpers/club.js';
 
-const NB = 74088, CT = 118581, CC = 37498, RK = 249349, SAGE = 1104294;
+const NB = 74088, CT = 118581, CC = 37498, DM = 1278997, WH = 602318;
 
 test('ranks from a small season: most points first, lowest incidents per corner first, ties share a place', () => {
   const d = (custId, points, ipc, extra = {}) => ({
-    custId, displayName: `Driver ${custId}`, points, ipc, multiplier: 1, fixed: false, eligible: true, wouldBe: null, stake: points, cleanest: false,
+    custId, displayName: `Driver ${custId}`, points, ipc, multiplier: 1, fixed: false, eligible: true, stake: points, cleanest: false,
     races: 2, history: 5, entered: 5, path: [{ id: 'e1', finish: 1, earned: points, stake: points }, { id: 'e2', finish: null, earned: 0, stake: points }], ...extra,
   });
   const stake = {
     steps: [{ id: 'e1', round: 1, title: null, track: 'Lime Rock', date: '2026-09-18T02:00:00.000Z' }, { id: 'e2', round: null, title: 'Night race', track: 'Sebring', date: '2026-09-25T02:00:00.000Z' }],
-    drivers: [d(1, 50, 0.03), d(2, 50, 0.01, { cleanest: true }), d(3, 20, 0.03), d(4, 10, 0.02, { fixed: true, eligible: false, stake: 0, wouldBe: 7.5, history: 2, entered: 2 })],
+    drivers: [d(1, 50, 0.03), d(2, 50, 0.01, { cleanest: true }), d(3, 20, 0.03), d(4, 10, 0.02, { fixed: true, eligible: false, stake: 7.5, history: 1, entered: 1 })],
   };
   const one = profileOf(stake, 1);
   // Level on 50 points with driver 2: both are first, and the next driver is third.
@@ -30,8 +30,9 @@ test('ranks from a small season: most points first, lowest incidents per corner 
   assert.deepEqual(profileOf(stake, 2).cleanliness, { rank: 1, of: 3, ipc: 0.01, cleanest: true });
   assert.deepEqual([one.cleanliness.rank, profileOf(stake, 3).cleanliness.rank], [2, 2]);
   const four = profileOf(stake, 4);
-  assert.deepEqual(four.cleanliness, { rank: null, of: 3, ipc: 0.02, races: 2, needed: 3 });
-  assert.deepEqual(four.stake, { stake: 0, eligible: false, wouldBe: 7.5, rank: null, of: 3, entered: 2, needed: 3 });
+  assert.deepEqual(four.cleanliness, { rank: null, of: 3, ipc: 0.02, races: 1, needed: 2, window: 8 });
+  // A provisional stake is calculated like any other, but holds no rank until it is firm.
+  assert.deepEqual(four.stake, { stake: 7.5, eligible: false, rank: null, of: 3, entered: 1, needed: 2, window: 8 });
   assert.equal(four.performance.rank, 4);
   // The record counts the events raced; the list is newest first and names each event.
   assert.deepEqual(one.record, { events: 2, wins: 1, top5: 1, top10: 1, best: 1 });
@@ -54,21 +55,21 @@ test('a driver\'s profile for Fall 2026 agrees with the stake and standings page
   assert.deepEqual([season.slug, drivers], ['fall-2026', 20]);
   assert.equal(profile.displayName, 'Nick Beaver');
   // Most points paid in the season: first of twenty.
-  assert.deepEqual(profile.performance, { rank: 1, of: 20, points: 181 });
-  // Fourteen drivers have a calculated rate, and his is the fourth lowest.
+  assert.deepEqual(profile.performance, { rank: 1, of: 20, points: 174 });
+  // Sixteen drivers have a calculated rate, and his is the fourth lowest.
   const rated = stake.drivers.filter((d) => !d.fixed && d.ipc != null);
   const mine = stake.drivers.find((d) => d.custId === NB);
-  assert.equal(rated.length, 14);
-  assert.deepEqual([profile.cleanliness.rank, profile.cleanliness.of], [1 + rated.filter((d) => d.ipc < mine.ipc).length, 14]);
+  assert.equal(rated.length, 16);
+  assert.deepEqual([profile.cleanliness.rank, profile.cleanliness.of], [1 + rated.filter((d) => d.ipc < mine.ipc).length, 16]);
   assert.equal(profile.cleanliness.rank, 4);
   assert.equal(profile.cleanliness.ipc, mine.ipc);
   // The largest stake in the season, as the stake page has it.
-  assert.deepEqual([profile.stake.stake, profile.stake.rank, profile.stake.of, profile.stake.eligible], [stake.drivers[0].stake, 1, 14, true]);
+  assert.deepEqual([profile.stake.stake, profile.stake.rank, profile.stake.of, profile.stake.eligible], [stake.drivers[0].stake, 1, 16, true]);
   assert.equal(stake.drivers[0].custId, NB);
   // Six events, newest first, each with what it paid; they add up to his points.
   assert.equal(profile.events.length, 6);
   assert.deepEqual(profile.events.map((e) => e.round), [6, 5, 4, 3, 2, 1]);
-  assert.equal(profile.events.reduce((a, e) => a + e.earned, 0), 181);
+  assert.equal(profile.events.reduce((a, e) => a + e.earned, 0), 174);
   assert.equal(profile.record.events, 6);
   // His place in the championship is his row in the standings.
   const standings = await computeStandings({ seriesSlug: 'fall-2026' });
@@ -80,20 +81,20 @@ test('a driver\'s profile for Fall 2026 agrees with the stake and standings page
 
 test('the cleanest and the roughest driver, and one who is still provisional', async () => {
   const clean = (await driverProfile({ custId: CT, seasonSlug: 'fall-2026' })).profile;
-  assert.deepEqual([clean.cleanliness.rank, clean.cleanliness.of, clean.cleanliness.cleanest], [1, 14, true]);
-  const rough = (await driverProfile({ custId: RK, seasonSlug: 'fall-2026' })).profile;
-  assert.deepEqual([rough.cleanliness.rank, rough.cleanliness.cleanest], [14, false]);
+  assert.deepEqual([clean.cleanliness.rank, clean.cleanliness.of, clean.cleanliness.cleanest], [1, 16, true]);
+  const rough = (await driverProfile({ custId: DM, seasonSlug: 'fall-2026' })).profile;
+  assert.deepEqual([rough.cleanliness.rank, rough.cleanliness.cleanest], [16, false]);
   // Second on points, but fourth on stake: his stake is scaled down by his incidents.
   const cc = (await driverProfile({ custId: CC, seasonSlug: 'fall-2026' })).profile;
-  assert.deepEqual([cc.performance.rank, cc.performance.points, cc.stake.rank], [2, 135, 4]);
+  assert.deepEqual([cc.performance.rank, cc.performance.points, cc.stake.rank], [2, 132, 4]);
 
-  const sage = (await driverProfile({ custId: SAGE, seasonSlug: 'fall-2026' })).profile;
-  assert.equal(sage.cleanliness.rank, null);
-  assert.equal(sage.cleanliness.needed, 3);
-  assert.ok(sage.cleanliness.races < 3);
-  assert.deepEqual([sage.stake.eligible, sage.stake.stake, sage.stake.rank], [false, 0, null]);
-  assert.ok(sage.stake.wouldBe > 0);
-  assert.equal(sage.performance.of, 20);
+  // One race of the club's last eight: his stake is calculated and shown, but it is provisional.
+  const one = (await driverProfile({ custId: WH, seasonSlug: 'fall-2026' })).profile;
+  assert.equal(one.cleanliness.rank, null);
+  assert.deepEqual([one.cleanliness.needed, one.cleanliness.races, one.cleanliness.window], [2, 1, 8]);
+  assert.deepEqual([one.stake.eligible, one.stake.rank, one.stake.entered], [false, null, 1]);
+  assert.ok(one.stake.stake > 0);
+  assert.equal(one.performance.of, 20);
 });
 
 test('each season has its own profile, and a season the driver missed has none', async () => {

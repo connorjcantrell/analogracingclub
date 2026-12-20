@@ -16,7 +16,7 @@ import { championship as championshipCard, latestResult } from '../src/lib/serve
 import { uploadEvent, removeEvent, originalFile, reprocessAll } from '../src/lib/server/upload/index.js';
 import { updateChampionship, deleteChampionship } from '../src/lib/server/club/championships.js';
 import { deleteSeason, updateSeason, seasonDate } from '../src/lib/server/season.js';
-import { setUpClub, uploadRound, uploadLongBeach, eventFile, ROUNDS, NO_HEAT_ROUND, LONG_BEACH, liveStandings, standingsRow } from './helpers/club.js';
+import { setUpClub, uploadRound, uploadLongBeach, eventFile, ROUNDS, NO_HEAT_ROUND, LONG_BEACH, liveStandings, standingsAsUploadedNow, ROUND_5_WITHOUT_QUALIFYING_POINTS, standingsRow } from './helpers/club.js';
 
 // Every test starts from an empty graph and an empty file store.
 async function fresh() {
@@ -81,28 +81,38 @@ test('three of six: the standings after rounds 1 to 3', async () => {
   assert.equal(standings[0].custId, NICK);
 });
 
-test('six of six: the standings match the live site, row for row and column for column', async () => {
+test('six of six: the standings match the live site column for column, but for the qualifying points Round 5 paid before the invert rule', async () => {
   await fresh();
   for (let round = 1; round <= 6; round += 1) await uploadRound(round);
   const st = await computeStandings({ seriesSlug: 'fall-2026' });
   const live = liveStandings();
   assert.equal(st.standings.length, 20);
   assert.equal(live.length, 20);
-  st.standings.forEach((row, i) => assert.deepEqual(standingsRow(row), live[i], `place ${i + 1}`));
+  // See ROUND_5_WITHOUT_QUALIFYING_POINTS in helpers/club.js for the one difference and why.
+  const want = standingsAsUploadedNow();
+  st.standings.forEach((row, i) => assert.deepEqual(standingsRow(row), want[i], `place ${i + 1}`));
+  assert.equal(want.filter((row, i) => row.join() !== live[i].join()).length, 4);
+  // The four differences are exactly the Fast Four's 7, 5, 3 and 1, and nobody changes place.
+  const fewer = Object.entries(ROUND_5_WITHOUT_QUALIFYING_POINTS).map(([custId, now]) => Number(live.find((l) => l[0] === custId)[5]) - Number(now[5]));
+  assert.deepEqual(fewer.sort((a, b) => b - a), [7, 5, 3, 1]);
+  assert.deepEqual(st.standings.map((r) => String(r.custId)), live.map((l) => l[0]));
   // The finale pays double: Nick's 26 at Knockhill counts 52.
   assert.equal(by(st.standings, NICK).rounds[6], 52);
 });
 
-test('a round with no heat is scored and shown like any other round', async () => {
+test('a round with no heat is scored and shown like any other round, and without an invert its qualifying pays nothing', async () => {
   await fresh();
   const summary = await uploadRound(NO_HEAT_ROUND);
   assert.equal(summary.track, 'Road America');
   const ev = await resultEvent(ROUNDS[NO_HEAT_ROUND - 1]);
   assert.deepEqual(ev.sub.simsessions.map((s) => s.kind), ['practice', 'qualifying', 'feature']);
   const { standings } = await computeStandings({ seriesSlug: 'fall-2026' });
-  // Nick at Road America: pole (7), the win (20) and a lap led (1).
+  // Nick at Road America: the win (20) and a lap led (1). He took pole, but the feature started in
+  // qualifying order, so the invert cost him nothing and qualifying paid nothing.
+  assert.equal(ev.sub.simsessions[1].inverted, false);
   const nick = by(standings, NICK);
-  assert.equal(nick.rounds[5], 28);
+  assert.equal(nick.rounds[5], 21);
+  assert.equal(nick.qualifying, 0);
   assert.equal(nick.poles, 1);
   assert.equal(nick.featureWins, 1);
   assert.equal(nick.sprintWins, 0);
@@ -203,9 +213,12 @@ test('the Long Beach single session under Incremental: 45 points into the Winter
   const st = await computeStake({ seasonSlug: 'winter-26-27' });
   assert.equal(st.steps.length, 1);
   assert.equal(st.pool, 45);
-  // With nothing else on file every driver has one race: under three, so provisional, holding no stake.
-  assert.ok(st.drivers.every((d) => !d.eligible && d.stake === 0 && d.multiplier === 1));
+  // With nothing else on file every driver has run one race: under two of the club's last eight, so
+  // provisional. A provisional stake is calculated like any other, at a multiplier fixed at 1.
+  assert.ok(st.drivers.every((d) => !d.eligible && d.multiplier === 1));
   assert.equal(by(st.drivers, CONNOR).points, 9);
+  assert.equal(by(st.drivers, CONNOR).stake, 20);
+  assert.ok(Math.abs(st.drivers.reduce((a, d) => a + d.stake, 0) - 100) < 0.5);
   // A single session is in no championship.
   assert.deepEqual(await status(), [0, 6, false, 'active']);
 });
@@ -218,39 +231,42 @@ test('stake: a season\'s events pay the pool, and every race on file feeds the c
   // Fall 2026: six rounds, the finale doubled.
   const fall = await computeStake({ seasonSlug: 'fall-2026' });
   assert.equal(fall.steps.length, 6);
-  assert.equal(fall.pool, 1094);
+  assert.equal(fall.pool, 1078);
   assert.deepEqual(fall.steps.map((s) => s.round), [1, 2, 3, 4, 5, 6]);
-  // Stake counts every point paid: nothing is dropped, so Nick holds 181 here against 158 in the standings.
-  assert.equal(by(fall.drivers, NICK).points, 181);
-  assert.equal(by(fall.drivers, NICK).stake, 20.9);
-  assert.equal(by(fall.drivers, CONNOR).stake, 9.6);
+  // Stake counts every point paid: nothing is dropped, so Nick holds 174 here against 153 in the standings.
+  assert.equal(by(fall.drivers, NICK).points, 174);
+  assert.equal(by(fall.drivers, NICK).stake, 19);
+  assert.equal(by(fall.drivers, CONNOR).stake, 9.1);
   // The cleanest driver sits at the top of the multiplier range, and nobody is outside it.
   assert.equal(Math.max(...fall.drivers.map((d) => d.multiplier)), 1.5);
   assert.ok(fall.drivers.every((d) => d.multiplier >= 0.5 && d.multiplier <= 1.5));
   assert.deepEqual(fall.drivers.filter((d) => d.cleanest).map((d) => d.displayName), ['Colton Tindle']);
-  // Six drivers raced fewer than three times: provisional, no stake, multiplier fixed at 1.
+  // Four drivers ran one race of the season: under two of the club's last eight, so provisional. Their
+  // stake is calculated and in the share like anyone's, at a multiplier fixed at 1.
   const provisional = fall.drivers.filter((d) => !d.eligible);
-  assert.equal(provisional.length, 6);
-  assert.ok(provisional.every((d) => d.stake === 0 && d.multiplier === 1));
-  // The stakes of the rest are shares of one whole (each is rounded to a tenth).
+  assert.deepEqual(provisional.map((d) => d.displayName).sort(), ['Alexander Stoker', 'Grant Hughes4', 'Ryan Long3', 'William Hammesfahr Jr']);
+  assert.ok(provisional.every((d) => d.stake > 0 && d.multiplier === 1 && d.races === 1));
+  // The whole field's stakes are shares of one whole (each is rounded to a tenth).
   assert.ok(Math.abs(fall.drivers.reduce((a, d) => a + d.stake, 0) - 100) < 0.5);
 
   // Winter 26/27: Long Beach alone pays, and the Fall rounds are each driver's history.
   const winter = await computeStake({ seasonSlug: 'winter-26-27' });
   assert.equal(winter.pool, 45);
   assert.deepEqual(winter.drivers.map((d) => [d.displayName, d.points, d.stake, d.eligible]), [
-    ['Andrew Bowman4', 6, 29.1, true],
-    ['Chad Bremer', 7, 28.6, true],
-    ['Connor Cantrell', 9, 24, true],
-    ['Warren Rohloff', 4, 11.6, true],
-    ['Bryce Dickman', 1, 3.5, true],
-    ['Drake Mason', 2, 3.2, true],
-    ['Grant Hughes4', 8, 0, false],
-    ['Clint Dizney', 5, 0, false],
-    ['Lukas Bremer', 3, 0, false],
+    ['Connor Cantrell', 9, 26.6, true],
+    ['Chad Bremer', 7, 20.7, true],
+    ['Grant Hughes4', 8, 15.8, true],
+    ['Andrew Bowman4', 6, 10, true],
+    ['Clint Dizney', 5, 9.9, false],
+    ['Warren Rohloff', 4, 7.9, true],
+    ['Lukas Bremer', 3, 5.9, false],
+    ['Drake Mason', 2, 2, true],
+    ['Bryce Dickman', 1, 1.3, true],
   ]);
-  // Connor won Long Beach, but a rougher record than the field's median costs him: 9 points at 0.83x.
-  assert.equal(by(winter.drivers, CONNOR).multiplier.toFixed(2), '0.83');
+  // The Fall rounds open the gate (a firm stake from the season's first race) but carry no rate into
+  // the new season: Connor won Long Beach without an incident, so his 9 points count at 1.5x.
+  assert.equal(by(winter.drivers, CONNOR).multiplier.toFixed(2), '1.50');
+  assert.equal(by(winter.drivers, CONNOR).ipc, 0);
 });
 
 test('an event left out of stake pays no pool, and still counts for the standings', async () => {

@@ -1,4 +1,5 @@
 import { getSeries, listSubsessionsFull } from '../api/queries.js';
+import { countedCorners, levelsBelowMedian } from '../../stake-rules.js';
 
 // How a driver's counted total is derived from their per-round points. By
 // default every round counts; a championship that allows dropped rounds discards each
@@ -25,7 +26,13 @@ export function standingsRuleFor({ dropCount = 0 } = {}) {
 // per-round breakdown. Sorted by total, then feature wins, heat wins, poles.
 // `starts` counts the rounds a driver appeared in; wins/top5/top10 are on each
 // round's overall order. Round parameters (double points) and dropped rounds
-// are applied here, on top of what each session paid.
+// are applied here, on top of what each session paid. `incidents` is the
+// driver's count across the championship's races, and `ipc` that over the
+// corners they took (null without a corner count on file). `clean` is the
+// championship's own clean-driving highlight: each driver's `ipc` against the
+// field's median, as a results page paints a race (see levelsBelowMedian).
+// Only the championship's races count, and nothing of stake (no window, no
+// minimum).
 export async function computeStandings({ seriesSlug }) {
   const s = await getSeries(seriesSlug);
   const docs = await listSubsessionsFull({ seriesSlug });
@@ -72,6 +79,7 @@ export function foldStandings(docs, { eventType, multipliers = {}, dropCount = 0
     const round = d.round ?? d._id;
     rounds.add(round);
     const mult = multipliers[round] ?? 1;
+    const cpl = countedCorners(d.track);
     // Per-round grid/finish, to derive positions gained (heat start → feature
     // finish) once both sessions of the round are seen, and the round's raw
     // points per driver for its overall order.
@@ -89,6 +97,7 @@ export function foldStandings(docs, { eventType, multipliers = {}, dropCount = 0
             // Round results on the round's overall order (points across the
             // round's sessions, the results page's Overall tab).
             wins: 0, top5: 0, top10: 0,
+            incidents: 0, ratedIncidents: 0, corners: 0,
           };
           byDriver.set(r.custId, row);
         }
@@ -107,6 +116,12 @@ export function foldStandings(docs, { eventType, multipliers = {}, dropCount = 0
         }
         if (s.kind === 'sprint') { row.sprint += pts; if (r.finish === 1) row.sprintWins += 1; row.lapsLed += r.lapsLead ?? 0; info.sprintStart = r.start; }
         if (s.kind === 'feature') { row.feature += pts; if (r.finish === 1) row.featureWins += 1; row.lapsLed += r.lapsLead ?? 0; info.featureStart = r.start; info.featureFinish = r.finish; }
+        // Every incident counts; the rate takes only those from rounds with
+        // a corner count, over the corners taken there (as the stake rule does).
+        if (s.kind === 'sprint' || s.kind === 'feature') {
+          row.incidents += r.incidents ?? 0;
+          if (cpl != null) { row.ratedIncidents += r.incidents ?? 0; row.corners += (r.lapsComplete ?? 0) * cpl; }
+        }
         roundInfo.set(r.custId, info);
       }
     }
@@ -138,9 +153,12 @@ export function foldStandings(docs, { eventType, multipliers = {}, dropCount = 0
     const { total, dropped } = rule.apply(entries);
     row.total = total;
     row.dropped = dropped;
+    row.ipc = row.corners > 0 ? row.ratedIncidents / row.corners : null;
   }
   const standings = [...byDriver.values()].sort((a, b) =>
     b.total - a.total || b.featureWins - a.featureWins || b.sprintWins - a.sprintWins ||
     b.poles - a.poles || a.displayName.localeCompare(b.displayName));
-  return { rounds: [...rounds].sort((a, b) => a - b), standings };
+  // Cleaner than the field's median over the championship's races: custId → level in (0, 1].
+  const clean = levelsBelowMedian(new Map(standings.filter((r) => r.ipc != null).map((r) => [r.custId, r.ipc])));
+  return { rounds: [...rounds].sort((a, b) => a - b), standings, clean };
 }

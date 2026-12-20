@@ -85,8 +85,20 @@ answer is never shown, cached or written back (`src/lib/server/graph/index.js`).
 
 ## Rules worth knowing
 
-- **Events without a heat.** An event's one race is its feature. The format pays as usual, and
-  the pages list a heat only for an event that ran one.
+- **Events without a heat.** An event's one race is its feature, and the pages list a heat only
+  for an event that ran one.
+- **Qualifying points need an invert.** The Fast Four bank points for the grid places the invert
+  takes from them, so qualifying pays only when the race after it started from an inverted grid:
+  the drivers who ran both sessions do not start in qualifying order. The processed graph records
+  which on the qualifying session (`arc:gridInverted`). Round 5 of Fall 2026 (Road America, no
+  heat) started in qualifying order, so uploaded now it pays no qualifying points. The live site
+  stored that round before the rule, which is the one place its standings differ from an upload
+  made today.
+- **Stake** follows `src/lib/stake-rules.js`: the clean-driving multiplier is taken from a
+  driver's incidents per corner over the season's own races among the club's last 8, every corner
+  counting in full. A driver who has run fewer than 2 of those 8 holds their stake provisionally:
+  it is calculated and shown, at a multiplier of 1, and a provisional driver is given no stake
+  points when a poll takes them.
 - **Championship status** is never set by hand. A championship is complete when every round on
   its schedule has an uploaded event.
 - **What the admin decides is allowed.** An event can be uploaded as a round that is not on the
@@ -195,7 +207,9 @@ npm run test:stack       # the same pipeline against a running Fluree and file s
 
 `npm test` needs no server. `test/rebuild.test.js` uploads the test set and checks championship
 status at every stage from 0 to 6 rounds, events without a heat, and stake. Its standings check
-compares the Fall 2026 table with the one the live site showed on 20 December 2026, row for row.
+compares the Fall 2026 table with the one the live site showed on 20 December 2026, column for
+column; the only differences are the qualifying points Round 5 paid before the invert rule,
+which `test/helpers/club.js` lists driver by driver.
 `npm run test:stack` needs `fluree` and `store` running with their ports published (the
 development command above) and writes to a ledger of its own.
 
@@ -262,8 +276,12 @@ the list once an event they raced in has been uploaded.
 
 These parts of the old site are not in this branch. Their code is on `main`.
 
-- Race photos and the featured photo, and the photo strip on the home page.
-- Race videos and the followed YouTube channels.
+- Race photos and the featured photo: the home page's photo carousel and the thumbnails on the
+  results list are in place and show nothing until photos are.
+- Race videos and the followed YouTube channels: likewise the home page's video row.
+- Discord: the result pictures posted to the club's channel after an upload, and the club's
+  scheduled events behind the home page's "Next race" banner. Both keep their state in MongoDB
+  on `main`, so the banner here shows the season as it stands.
 - Schedule posts and the power rankings API.
 - Track selection by picking drivers (each round's track chosen by a named driver). Polls,
   schedule polls included, are on the new stack; the picks are not.

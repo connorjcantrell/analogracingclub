@@ -80,6 +80,8 @@
         arc:clean-driving-multiplier ,
         arc:incidents-per-corner ,
         arc:provisional ,
+        arc:clean-driving-highlight ,
+        arc:club-rate ,
         arc:cleanest-driver ,
         arc:stake-exclusion ,
         arc:poll ,
@@ -294,7 +296,7 @@ arc:cleanliness-rank
     skos:example "2nd of 15."@en ;
     skos:related arc:profile, arc:season, arc:incidents-per-corner, arc:provisional, arc:cleanest-driver ;
     dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
-    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: cleanliness uses the same incidents per corner as stake (a driver's last five events raced), and leaves provisional drivers unranked."@en ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: cleanliness uses the same incidents per corner as stake (the season's own races among the club's last eight), and leaves provisional drivers unranked."@en ;
     skos:inScheme <https://analogracingclub.com/concept> ;
     skos:topConceptOf <https://analogracingclub.com/concept> .
 
@@ -851,11 +853,12 @@ arc:fast-four-format
 arc:fast-four
     a skos:Concept ;
     skos:prefLabel "Fast Four"@en ;
-    skos:definition "The four quickest qualifiers of a round, who bank points for the grid places the invert takes from them. They are paid in an event with no heat too."@en ;
+    skos:definition "The four quickest qualifiers of a round, who bank points for the grid places the invert takes from them. When the race after qualifying starts in qualifying order, the invert took nothing from them and they are paid nothing."@en ;
     skos:example "Qualifying 1st to 4th pays 7, 5, 3 and 1."@en ;
     skos:related arc:qualifying, arc:fast-four-format, arc:inverted-grid, arc:qualifying-points ;
     dct:source "src/lib/FormatExplainer.svelte" ;
-    dct:source "analogracingclub.com, as read on 20 December 2026" ;
+    dct:source "main branch as merged into kg on 20 December 2026 (its commits of 5 and 20 December)" ;
+    skos:editorialNote "For review. Changed 20 December 2026 when main was merged into kg: main's rules had moved on since this was written. It said the Fast Four are paid in an event with no heat too. Under main's rule, Round 5 of Fall 2026 at Road America (no heat, and its feature started in qualifying order) pays no qualifying points when it is uploaded again: 16 points fewer than the result the live site has stored."@en ;
     skos:inScheme <https://analogracingclub.com/concept> ;
     skos:topConceptOf <https://analogracingclub.com/concept> .
 
@@ -863,9 +866,11 @@ arc:inverted-grid
     a skos:Concept ;
     skos:prefLabel "Inverted grid"@en ;
     skos:altLabel "invert"@en ;
-    skos:definition "The starting order of the heat, with the top eight qualifiers reversed so that pole starts eighth. An event with no heat has none."@en ;
-    skos:related arc:qualifying, arc:heat, arc:starting-position, arc:pole, arc:fast-four-format, arc:fast-four ;
+    skos:definition "The starting order of the race after qualifying, with the top eight qualifiers reversed so that pole starts eighth: the heat, or the feature of an event with no heat. An event is read as inverted when the drivers who ran both sessions do not start the race in qualifying order."@en ;
+    skos:related arc:qualifying, arc:heat, arc:starting-position, arc:pole, arc:fast-four-format, arc:fast-four, arc:qualifying-points ;
     dct:source "src/lib/FormatExplainer.svelte" ;
+    dct:source "main branch as merged into kg on 20 December 2026 (its commits of 5 and 20 December)" ;
+    skos:editorialNote "For review. Changed 20 December 2026 when main was merged into kg: main's rules had moved on since this was written. It said an event with no heat has none. Check: main's format page says a feature with no heat starts from the inverted grid, and main reads the invert from the starting order itself, leaving out drivers who missed either session."@en ;
     skos:inScheme <https://analogracingclub.com/concept> ;
     skos:topConceptOf <https://analogracingclub.com/concept> .
 
@@ -959,12 +964,14 @@ arc:field-size-scale
 arc:qualifying-points
     a skos:Concept ;
     skos:prefLabel "Qualifying points"@en ;
-    skos:definition "Points paid for qualifying position."@en ;
+    skos:definition "Points paid for qualifying position, only when the race after qualifying starts from an inverted grid."@en ;
     skos:example "7, 5, 3 and 1 for the top four under the Fast Four format."@en ;
     skos:broader arc:points ;
-    skos:related arc:qualifying, arc:fast-four ;
+    skos:related arc:qualifying, arc:fast-four, arc:inverted-grid ;
     dct:source "src/lib/FormatExplainer.svelte" ;
     dct:source "src/lib/server/scoring/formats.js" ;
+    dct:source "main branch as merged into kg on 20 December 2026 (its commits of 5 and 20 December)" ;
+    skos:editorialNote "For review. Changed 20 December 2026 when main was merged into kg: main's rules had moved on since this was written. The condition is new. Check: it applies to every points format and every version, as it does on main, and is not a new version of Fast Four."@en ;
     skos:inScheme <https://analogracingclub.com/concept> .
 
 arc:feature-points
@@ -1021,6 +1028,8 @@ arc:collection-stake
         arc:clean-driving-multiplier ,
         arc:incidents-per-corner ,
         arc:provisional ,
+        arc:clean-driving-highlight ,
+        arc:club-rate ,
         arc:cleanest-driver ,
         arc:stake-exclusion .
 
@@ -1041,10 +1050,10 @@ arc:stake-points
     skos:prefLabel "Stake points"@en ;
     skos:definition "Whole points given to drivers in proportion to their stake, which they place on options in polls. A poll takes them from one season's stake when it is created, and they add up to the total the admin set for that poll."@en ;
     skos:example "With 100 stake points to distribute, a driver holding a quarter of the season's stake receives 25."@en ;
-    skos:related arc:stake, arc:poll, arc:allocation ;
+    skos:related arc:stake, arc:provisional, arc:poll, arc:allocation ;
     dct:source "Conversation with Connor, December 2026" ;
     dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
-    skos:editorialNote "For review. Changed 20 December 2026 for accounts, profiles and polls. The second sentence is new. Check: stake points are fixed when the poll is created (the admin can take them again from the season's stake until the poll closes), shares are rounded by largest remainder so they add up exactly, and a driver whose share rounds to 0 holds none."@en ;
+    skos:editorialNote "For review. Changed 20 December 2026 for accounts, profiles and polls. The second sentence is new. Check: stake points are fixed when the poll is created (the admin can take them again from the season's stake until the poll closes), shares are rounded by largest remainder so they add up exactly, a driver whose share rounds to 0 holds none, and a driver whose stake is provisional is given none."@en ;
     skos:inScheme <https://analogracingclub.com/concept> ;
     skos:topConceptOf <https://analogracingclub.com/concept> .
 
@@ -1063,7 +1072,7 @@ arc:clean-driving-multiplier
     skos:prefLabel "Clean-driving multiplier"@en ;
     skos:definition "The factor between 0.5 and 1.5 applied to a driver's points when stake is calculated, set by where their incidents per corner sits against the field's median."@en ;
     skos:example "A driver at the median rate is 1.0."@en ;
-    skos:related arc:points, arc:stake, arc:incidents-per-corner, arc:provisional, arc:cleanest-driver ;
+    skos:related arc:points, arc:stake, arc:incidents-per-corner, arc:provisional, arc:clean-driving-highlight, arc:cleanest-driver ;
     dct:source "src/lib/server/stake/index.js" ;
     dct:source "src/lib/stake-rules.js" ;
     skos:inScheme <https://analogracingclub.com/concept> ;
@@ -1073,21 +1082,51 @@ arc:incidents-per-corner
     a skos:Concept ;
     skos:prefLabel "Incidents per corner"@en ;
     skos:altLabel "IPC"@en ;
-    skos:definition "A driver's race incidents divided by the corners they drove, measured over their last five events raced."@en ;
-    skos:example "12 incidents over 400 corners is 0.030; an oval's corners count as half."@en ;
-    skos:related arc:cleanliness-rank, arc:laps-completed, arc:incident, arc:clean-driving-multiplier, arc:cleanest-driver, arc:layout, arc:corners-per-lap, arc:track-category ;
+    skos:definition "A driver's race incidents divided by the corners they drove. Stake measures it over the season's own races among the club's last eight; a championship's standings and a single result each measure it over their own races."@en ;
+    skos:example "12 incidents over 400 corners is 0.030."@en ;
+    skos:related arc:cleanliness-rank, arc:laps-completed, arc:incident, arc:clean-driving-multiplier, arc:clean-driving-highlight, arc:club-rate, arc:cleanest-driver, arc:layout, arc:corners-per-lap ;
     dct:source "src/lib/server/stake/index.js" ;
     dct:source "src/lib/stake-rules.js" ;
+    dct:source "main branch as merged into kg on 20 December 2026 (its commits of 5 and 20 December)" ;
+    skos:editorialNote "For review. Changed 20 December 2026 when main was merged into kg: main's rules had moved on since this was written. It said a driver's last five events raced, with an oval's corners counting as half. Main measures it over the club's last 8 races (for stake, the season's own among them) and counts every corner in full."@en ;
     skos:inScheme <https://analogracingclub.com/concept> ;
     skos:topConceptOf <https://analogracingclub.com/concept> .
 
 arc:provisional
     a skos:Concept ;
     skos:prefLabel "Provisional"@en ;
-    skos:definition "The status of a driver with fewer than three events raced: they hold no stake yet and their multiplier stays at 1."@en ;
-    skos:related arc:cleanliness-rank, arc:stake, arc:clean-driving-multiplier ;
+    skos:definition "The status of a driver who has run fewer than two of the club's last eight races. Their stake is calculated and shown like any other and their multiplier stays at 1, but a stake still provisional when the season closes is removed before it is spent."@en ;
+    skos:related arc:cleanliness-rank, arc:stake, arc:stake-points, arc:clean-driving-multiplier ;
     dct:source "src/lib/stake-rules.js" ;
+    dct:source "src/lib/server/stake/index.js" ;
     dct:source "src/routes/stake/+page.svelte" ;
+    dct:source "main branch as merged into kg on 20 December 2026 (its commits of 5 and 20 December)" ;
+    skos:editorialNote "For review. Changed 20 December 2026 when main was merged into kg: main's rules had moved on since this was written. It said fewer than three events raced, holding no stake yet. Check: here a provisional driver is given no stake points when a poll takes them, which is how 'removed before it is spent' is carried out."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:clean-driving-highlight
+    a skos:Concept ;
+    skos:prefLabel "Clean-driving highlight"@en ;
+    skos:altLabel "clean row"@en ;
+    skos:definition "The green shading on the row of a driver whose incidents per corner is under the field's median, deepest at the cleanest: on a result over that event's races, in the standings over the championship's races, and on the stake page over the season's."@en ;
+    skos:related arc:clean-driving-multiplier, arc:incidents-per-corner, arc:cleanest-driver ;
+    dct:source "src/lib/stake-rules.js" ;
+    dct:source "main branch as merged into kg on 20 December 2026 (its commits of 5 and 20 December)" ;
+    skos:editorialNote "For review. Added 20 December 2026 when main was merged into kg: main's pages show this and the scheme had no word for it. Check the wording; nothing is stored for it, the pages work it out."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:club-rate
+    a skos:Concept ;
+    skos:prefLabel "Club rate"@en ;
+    skos:definition "The club's incidents per corner after each race: every incident the field picked up over every corner it took, across the club's last eight races."@en ;
+    skos:example "The chart on the home page, one point per race."@en ;
+    skos:related arc:incidents-per-corner ;
+    dct:source "src/lib/server/home.js" ;
+    dct:source "src/lib/ClubRateChart.svelte" ;
+    dct:source "main branch as merged into kg on 20 December 2026 (its commits of 5 and 20 December)" ;
+    skos:editorialNote "For review. Added 20 December 2026 when main was merged into kg: main's pages show this and the scheme had no word for it. Check the name: the code calls it the club rate, the chart is headed by incidents per corner."@en ;
     skos:inScheme <https://analogracingclub.com/concept> ;
     skos:topConceptOf <https://analogracingclub.com/concept> .
 
@@ -1095,7 +1134,7 @@ arc:cleanest-driver
     a skos:Concept ;
     skos:prefLabel "Cleanest driver"@en ;
     skos:definition "The driver with the lowest incidents per corner in the field, provided it beats the median."@en ;
-    skos:related arc:cleanliness-rank, arc:clean-driving-multiplier, arc:incidents-per-corner ;
+    skos:related arc:cleanliness-rank, arc:clean-driving-multiplier, arc:incidents-per-corner, arc:clean-driving-highlight ;
     dct:source "src/lib/server/stake/index.js" ;
     skos:inScheme <https://analogracingclub.com/concept> ;
     skos:topConceptOf <https://analogracingclub.com/concept> .
@@ -1428,11 +1467,11 @@ arc:track-category
     skos:prefLabel "Track category"@en ;
     skos:hiddenLabel "category"@en ;
     skos:definition "iRacing's own grouping of the layout an event ran on, reported with the event and kept apart from track type, which comes from the track catalog."@en ;
-    skos:example "Road, for Portland International Raceway, Full Circuit; an oval's corners count as half toward incidents per corner."@en ;
-    skos:related arc:incidents-per-corner, arc:layout, arc:track-type ;
+    skos:example "Road, for Portland International Raceway, Full Circuit."@en ;
+    skos:related arc:layout, arc:track-type ;
     dct:source "data/eventresult-86498933.json" ;
-    dct:source "src/lib/stake-rules.js" ;
     dct:source "src/lib/server/import/build-document.js" ;
+    skos:editorialNote "For review. Changed 20 December 2026 when main was merged into kg: main's rules had moved on since this was written. The example said an oval's corners count as half toward incidents per corner. Main counts every corner in full, so the category no longer bears on the rate."@en ;
     skos:inScheme <https://analogracingclub.com/concept> ;
     skos:topConceptOf <https://analogracingclub.com/concept> .
 
@@ -1720,10 +1759,18 @@ arc:collection-for-review
         arc:performance-rank ,
         arc:cleanliness-rank ,
         arc:round-count ,
+        arc:fast-four ,
+        arc:inverted-grid ,
+        arc:qualifying-points ,
         arc:stake-points ,
+        arc:incidents-per-corner ,
+        arc:provisional ,
+        arc:clean-driving-highlight ,
+        arc:club-rate ,
         arc:poll-winner ,
         arc:tie-break ,
         arc:stage ,
         arc:poll-status ,
         arc:schedule-poll ,
-        arc:no-repeat-rule .
+        arc:no-repeat-rule ,
+        arc:track-category .

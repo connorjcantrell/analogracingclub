@@ -4,7 +4,7 @@
 // plain objects; processEvent() classifies each session, names its kind,
 // applies the event's points format and returns the triples of the processed
 // graph. Nothing in the raw graph is changed.
-import { arc, con, index, triple, ref, int, tail } from '../graph/terms.js';
+import { arc, con, index, triple, ref, int, bool, tail } from '../graph/terms.js';
 import { RACE_KINDS } from '../points/index.js';
 
 /**
@@ -93,12 +93,30 @@ export function positionPoints(format, kind, finish, field) {
 }
 
 /**
+ * Whether a race's grid was inverted from qualifying: the drivers who ran both
+ * sessions, taken in qualifying order, do not start the race in that order.
+ * Drivers who sat out either session are ignored, so a missing pole-sitter
+ * does not read as an invert, and a race nobody qualified for (or no race at
+ * all) is no invert. Both arguments are classified rows.
+ */
+export function gridInverted(qualifying, race) {
+  const start = new Map(race.filter((r) => r.start != null).map((r) => [r.entry.custId, r.start]));
+  const starts = qualifying
+    .filter((r) => r.finish != null && start.has(r.entry.custId))
+    .sort((a, b) => a.finish - b.finish)
+    .map((r) => start.get(r.entry.custId));
+  return starts.some((s, i) => i > 0 && s < starts[i - 1]);
+}
+
+/**
  * Process one event. `raw` is readRawEvent()'s result, `format` the event's
  * points format (see ../points), `season` the IRI of the season its start time
  * falls in, or null.
  * Returns { sessions, triples }: per session its kind and classified rows
  * with `points` (everything the session paid the driver) and `lapLedBonus`
- * (the part of it that is the bonus), and the processed graph's triples.
+ * (the part of it that is the bonus), and the processed graph's triples. A
+ * qualifying session also carries `inverted`: whether the race after it
+ * started from an inverted grid.
  */
 export function processEvent(raw, { format, season = null }) {
   const sessions = raw.sessions.map((s) => {
@@ -107,6 +125,16 @@ export function processEvent(raw, { format, season = null }) {
     const field = rows.filter((r) => r.finish != null).length;
     for (const r of rows) { r.points = positionPoints(format, kind, r.finish, field); r.lapLedBonus = 0; }
     return { ...s, kind, rows };
+  });
+  // Qualifying points make up for the invert: the Fast Four bank points for the
+  // grid places the inverted start takes from them. When the race after
+  // qualifying grids in qualifying order (or there is no race), nothing was
+  // taken, so qualifying pays nothing. The session records which.
+  sessions.forEach((s, i) => {
+    if (s.kind !== 'qualifying') return;
+    const next = sessions.slice(i + 1).find((x) => RACE_KINDS.includes(x.kind));
+    s.inverted = gridInverted(s.rows, next?.rows ?? []);
+    if (!s.inverted) for (const r of s.rows) r.points = 0;
   });
   // The lap-led bonus is paid once per event: in the earliest race the driver led.
   if (format.lapLedBonus) {
@@ -125,6 +153,7 @@ export function processEvent(raw, { format, season = null }) {
   if (season) triples.push(triple(raw.iri, arc('season'), ref(season)));
   for (const s of sessions) {
     triples.push(triple(s.iri, arc('sessionKind'), ref(con(s.kind))));
+    if (s.inverted != null) triples.push(triple(s.iri, arc('gridInverted'), bool(s.inverted)));
     for (const r of s.rows) {
       triples.push(triple(r.entry.iri, arc('points'), int(r.points)));
       if (r.finish != null) triples.push(triple(r.entry.iri, arc('classifiedFinish'), int(r.finish)));
@@ -155,6 +184,8 @@ export function readProcessedEvent(rawTriples, processedTriples) {
   const sessions = raw.sessions.map((s) => ({
     ...s,
     kind: tail(p.link(s.iri, arc('sessionKind'))) || null,
+    // On a qualifying session: whether the race after it started inverted (null on any other session).
+    inverted: p.flag(s.iri, arc('gridInverted')),
     rows: s.entries.filter((e) => p.number(e.iri, arc('points')) != null).map((e) => ({
       entry: e,
       finish: p.number(e.iri, arc('classifiedFinish')),

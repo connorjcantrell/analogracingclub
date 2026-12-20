@@ -5,6 +5,11 @@
   import SeriesPicker, { hasChoices } from '$lib/SeriesPicker.svelte';
   import PageTitle from '$lib/PageTitle.svelte';
   import { driverName, trackName, resultsLink } from '$lib/format.js';
+  import { ipcText } from '$lib/stake-rules.js';
+  // The green here is the championship's own: each driver's rate in the Inc
+  // column against the field's median, over this championship's races alone.
+  const CHAMP_CLEAN_TITLE = 'Cleaner than the field\'s median in this championship';
+  const hasIpc = $derived(!!d?.standings.some((x) => x.ipc != null));
 
   let { data } = $props();
   // Term summaries come from the concept graph (see $lib/concepts.js).
@@ -32,7 +37,7 @@
   const afterTrack = $derived(trackName({ track: d?.latest?.track }) || 'the latest round');
   const EMPTY = 'No results yet. Standings appear after the first round.';
 
-  // On a phone the sheet shows position, driver and total; tapping a row
+  // On a phone the sheet shows position, driver, incidents per corner and total; tapping a row
   // opens the rest of its columns beneath it. Wide screens show every column
   // and ignore the toggle.
   let open = $state(new Set());
@@ -81,6 +86,7 @@
             <th class="num more" title="Rounds finished in the overall top 5">Top 5</th>
             <th class="num more" title="Rounds won on the overall order">Wins</th>
             <th class="num more" title={define('lap-led')}>Laps Led</th>
+            {#if hasIpc}<th class="num" title="Incidents per corner across the championship's races">Inc/corner</th>{/if}
             <th class="num pts" title={define('standings')}>Total</th>
           </tr>
         </thead>
@@ -88,7 +94,8 @@
           {#each d.standings as x, i (rowId(x))}
             {@const isOpen = open.has(rowId(x))}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-            <tr class={['sheet-row', { open: isOpen }]} onclick={() => toggle(rowId(x))}>
+            {@const level = d.clean?.[x.custId]}
+            <tr class={['sheet-row', { open: isOpen, clean: level > 0 }]} style:--clean={level > 0 ? level : undefined} title={level > 0 ? CHAMP_CLEAN_TITLE : undefined} onclick={() => toggle(rowId(x))}>
               <td class="pos"><span class="pos-box">{i + 1}</span>{#if x.change}<span class={['chg', x.change > 0 ? 'chg-up' : 'chg-down']}>{x.change > 0 ? '▲' : '▼'}{Math.abs(x.change)}</span>{/if}</td>
               <td class="drv">{driverName(x.displayName)}</td>
               <td class="num more">{x.starts ?? 0}</td>
@@ -97,6 +104,7 @@
               <td class="num more">{x.top5 ?? 0}</td>
               <td class="num more">{x.wins ?? 0}</td>
               <td class="num more">{x.lapsLed ?? 0}</td>
+              {#if hasIpc}<td class={['num', 'inc', { muted: x.ipc == null }]}>{ipcText(x.ipc)}</td>{/if}
               <td class="num total">{x.total}</td>
             </tr>
             {#if isOpen}
@@ -156,7 +164,6 @@
     font-family: var(--display); font-weight: 500; letter-spacing: 0.02em;
     font-size: 1.1rem;
   }
-  table.tower tbody tr:hover td { background: var(--hover); }
 
   td.pos { width: 3rem; }
   .pos-box {
@@ -166,11 +173,14 @@
   }
   tbody tr:hover .pos-box { color: var(--text); }
 
-  /* The points figure in plain text colour, like the stake page. */
-  td.total {
+  /* The points figure in Analog amber, like the stake page (selector matched
+     to table.tower td above, which would otherwise win with the plain colour). */
+  table.tower td.total {
     font-family: var(--display); font-weight: 600;
-    color: var(--text); font-size: 1.1rem;
+    color: var(--accent-ink); font-size: 1.1rem;
   }
+  /* Clean driving beside the result: the rate in the muted ink, the total in full. */
+  td.inc { font-family: var(--display); font-weight: 500; color: var(--muted); }
   td.dropped { color: var(--muted); text-decoration: line-through; }
   td.muted { color: var(--muted); }
 
@@ -187,8 +197,11 @@
     table.tower .more { display: none; }
     table.tower td.drv { width: 100%; white-space: normal; }
     tr.sheet-row { cursor: pointer; }
-    tr.sheet-row:hover td { background: none; }
-    tr.sheet-row.open td { border-bottom: 0; }
+    /* A tap leaves a touch screen's row in :hover, so the site's hover lift
+       is cancelled here; the open row holds the lift instead, and a clean
+       row keeps its green either way. */
+    tr.sheet-row:hover td { background-image: none; }
+    tr.sheet-row.open td { border-bottom: 0; background-image: linear-gradient(var(--hover), var(--hover)); }
     tr.detail { display: table-row; }
     tr.detail td { padding: 0 0.75rem 0.9rem; }
     tr.detail dl {

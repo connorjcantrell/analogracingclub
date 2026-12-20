@@ -51,9 +51,12 @@
 
 <style>
   .info { display: inline-block; vertical-align: middle; margin-left: 0.35rem; line-height: 0; }
-  .info.own { margin-left: 0; }
-  /* A caller's trigger: no chrome of its own, so the caller's styling shows through. */
-  .info-trigger { background: none; border: 0; padding: 0; margin: 0; font: inherit; line-height: normal; color: inherit; cursor: help; text-align: inherit; }
+  /* A caller's trigger is text, so it sits on the line like text. */
+  .info.own { margin-left: 0; vertical-align: baseline; line-height: inherit; }
+  /* A caller's trigger: no chrome of its own, so the caller's styling shows
+     through. The browser's button defaults reset letter-spacing and case
+     too, which `font` does not cover, so those are inherited by name. */
+  .info-trigger { background: none; border: 0; padding: 0; margin: 0; font: inherit; line-height: inherit; letter-spacing: inherit; text-transform: inherit; word-spacing: inherit; color: inherit; cursor: help; text-align: inherit; }
   .info-trigger:focus-visible { outline: none; }
   .info-trigger:focus-visible :global(*), .info-trigger[aria-expanded="true"] :global(*) { border-color: var(--accent-ink); color: var(--accent-ink); }
   .info-btn {

@@ -1,61 +1,53 @@
-// The homepage: three cards in a row, the latest race's top five, the
-// championship's top five and the stake's top five, with a strip of the
-// newest race photos and videos beneath. (The feed it replaced lives on in
-// feed.js for /api/feed.)
+// The homepage: a carousel of the newest race photos, a row of the last
+// uploaded race videos, the club's next event as a banner, the last uploaded
+// race's top eight, the championship's top eight after its last round, and
+// the club's incidents per corner race by race. pickStakeSeason serves the
+// stake page.
+//
+// Photos, videos and the club's Discord events are not on the new stack yet,
+// so the carousel, the video row and the "Next race" banner have nothing to
+// show until they are: the page then opens on the season as it stands.
 import { listSeries, latestRaceBySeries } from './api/queries.js';
 import { resultsIndex } from './results.js';
 import { computeStandings } from './standings/index.js';
-import { computeStake } from './stake/index.js';
 import { listSeasons } from './season.js';
 import { seasonAt } from '../seasons.js';
 import { publicSeries } from './views.js';
-import { KIND_NAMES, eventTitle, resultsLink, session } from '../format.js';
+import { snapshot } from './read/index.js';
+import { KIND_NAMES, eventTitle, eventMeta, resultsLink, trackName, roundTable, photosOf } from '../format.js';
+import { eventTally, eventCleanLevels, countedCorners, WINDOW_RACES } from '../stake-rules.js';
 
-export const TOP = 5;
-export const MEDIA = 10;
+export const TOP = 8;
+/** The carousel: this many of the newest photos. */
+export const PHOTOS = 8;
+/** The row beneath it: this many of the last uploaded videos. */
+export const VIDEOS = 4;
+
+/**
+ * The last uploaded race's table: its title and the line beneath as the
+ * results page shows them, and its top TOP as the results list orders them
+ * (by points; an unscored single session by the deciding race's finish, and
+ * `scored` says which), each with their incidents per corner in the race
+ * and the results page's green for the row.
+ * Null with no race on file.
+ */
+export async function latestResult() {
+  const { events } = await resultsIndex();
+  const ev = events[0];
+  if (!ev) return null;
+  const tally = eventTally(ev.sub);
+  // `clean` is the results page's green for the row: the level of a driver cleaner than the race's median.
+  const levels = eventCleanLevels(ev.sub);
+  const rows = roundTable(ev.sub).slice(0, TOP).map((r) => ({
+    custId: r.custId, name: r.name, total: r.total, finish: r.feature?.finish ?? null, ipc: tally.get(r.custId)?.ipc ?? null, clean: levels[r.custId] ?? 0,
+  }));
+  return { id: ev.id, title: eventTitle(ev), meta: eventMeta(ev), scored: rows.some((r) => r.total !== 0), rows };
+}
 
 /** A race's photo for the page: the one marked featured, else its first upload, else null. */
 export const heroOf = (doc) => doc?.featuredImage || doc?.images?.[0]?.url || null;
 
-/** The most recent race the club has run, as the results page shapes it, or null. */
-export async function latestResult() {
-  const { events } = await resultsIndex();
-  return events[0] ?? null;
-}
-
-/**
- * Pure. The cleanest driver of a race: the fewest incidents per lap across
- * the event's races (its heat and feature together) among the drivers who
- * completed the deciding race, meaning iRacing had them still running at the
- * flag, or, on a result filed before that was kept, on the winner's lap
- * count. Ties go to the driver who ran more laps, then the better finish.
- * Corners per lap are one figure for the whole event, so per lap orders the
- * field exactly as the stake's per corner would. Null when nobody completed
- * the race (or there was none).
- *   { custId, name, incidents, laps }
- */
-export function cleanestOf(sub) {
-  const deciding = session(sub, 'feature') ?? session(sub, 'sprint');
-  if (!deciding) return null;
-  const rows = deciding.results ?? [];
-  const winnerLaps = rows.find((r) => r.finish === 1)?.lapsComplete ?? 0;
-  const completed = (r) => (r.reasonOut != null ? /^running$/i.test(r.reasonOut) : (r.lapsComplete ?? 0) >= winnerLaps && winnerLaps > 0);
-  const finishOf = new Map(rows.filter(completed).map((r) => [r.custId, r.finish ?? Infinity]));
-  const tally = new Map();
-  for (const s of sub?.simsessions ?? []) {
-    if (s.kind !== 'feature' && s.kind !== 'sprint') continue;
-    for (const r of s.results ?? []) {
-      if (!finishOf.has(r.custId)) continue;
-      const t = tally.get(r.custId) ?? { custId: r.custId, name: r.displayName, incidents: 0, laps: 0 };
-      t.incidents += r.incidents ?? 0;
-      t.laps += r.lapsComplete ?? 0;
-      tally.set(r.custId, t);
-    }
-  }
-  const rate = (t) => t.incidents / t.laps;
-  return [...tally.values()].filter((t) => t.laps > 0)
-    .sort((a, b) => rate(a) - rate(b) || b.laps - a.laps || finishOf.get(a.custId) - finishOf.get(b.custId))[0] ?? null;
-}
+export { photosOf };
 
 /**
  * Pure. Which championship the homepage shows: the current season's, once it
@@ -64,7 +56,7 @@ export function cleanestOf(sub) {
  * when no championship has raced at all.
  *   seasons   — every season (any order)
  *   series    — championships (slug, season)
- *   roundsRun — Map slug → rounds uploaded
+ *   roundsRun — Map slug → distinct rounds with a result
  *   latest    — Map slug → latest race start time (ISO)
  */
 export function pickChampionship({ seasons, series, roundsRun, latest = new Map(), now = new Date() }) {
@@ -81,22 +73,40 @@ export function pickChampionship({ seasons, series, roundsRun, latest = new Map(
   return champs.filter(raced).sort((a, b) => (latest.get(b.slug) ?? '').localeCompare(latest.get(a.slug) ?? ''))[0] ?? null;
 }
 
+/** Pure. Distinct rounds with an uploaded event, per championship slug. */
+export function roundsRunOf(docs) {
+  const rounds = new Map();
+  for (const d of docs) {
+    if (!d.seriesSlug || d.round == null) continue;
+    (rounds.get(d.seriesSlug) ?? rounds.set(d.seriesSlug, new Set()).get(d.seriesSlug)).add(d.round);
+  }
+  return new Map([...rounds].map(([slug, set]) => [slug, set.size]));
+}
+
 /**
  * The championship card: the championship, its season, how far through its
- * schedule it is, and its top five. Null when no championship has raced.
+ * schedule it is, the round it last ran (the newest to start, by id and
+ * track, for the link to its results) and its top eight. Null when no
+ * championship has raced.
  */
 export async function championship() {
-  const [seasons, series, latest] = await Promise.all([listSeasons(), listSeries(), latestRaceBySeries()]);
-  const roundsRun = new Map(series.map((s) => [s.slug, s.roundsUploaded]));
+  const [seasons, series, latest, { docs }] = await Promise.all([listSeasons(), listSeries(), latestRaceBySeries(), snapshot()]);
+  const roundsRun = roundsRunOf(docs);
   const s = pickChampionship({ seasons, series, roundsRun, latest });
   if (!s) return null;
-  const { standings } = await computeStandings({ seriesSlug: s.slug });
+  const { standings, clean } = await computeStandings({ seriesSlug: s.slug });
+  const last = docs.filter((d) => d.seriesSlug === s.slug)
+    .sort((a, b) => (b.startTime ?? '').localeCompare(a.startTime ?? '') || (b.round ?? 0) - (a.round ?? 0))[0] ?? null;
+  const run = roundsRun.get(s.slug) ?? 0;
   return {
     series: publicSeries(s),
+    // The championship's own clean-driving highlight, as the standings page shows it.
+    clean,
     seasonName: seasons.find((x) => x.slug === s.season)?.name ?? null,
-    roundsRun: s.roundsUploaded,
-    roundsTotal: s.roundsSpecified,
-    standings: standings.slice(0, TOP).map(({ custId, displayName, total, change }) => ({ custId, displayName, total, change })),
+    roundsRun: run,
+    roundsTotal: Math.max(s.schedule?.length ?? 0, run),
+    lastRound: last ? { id: last._id, round: last.round ?? null, track: trackName(last) } : null,
+    standings: standings.slice(0, TOP).map(({ custId, displayName, total, change, ipc }) => ({ custId, displayName, total, change, ipc })),
   };
 }
 
@@ -113,47 +123,81 @@ export function pickStakeSeason(seasons, now = Date.now()) {
 }
 
 /**
- * The stake card: the season, how many sessions have counted, and the top
- * five on stake. A driver under the race minimum holds none and sits out.
- * Null when no season has run a session.
+ * Pure. The carousel: the PHOTOS newest race photos, newest race first and
+ * each race's photos in the order they were uploaded, except that the newest
+ * featured photo (the last race to have one marked) leads. Every slide links
+ * to its race. `events` is newest first, as resultsIndex lists them.
  */
-export async function stakeTop() {
-  const seasons = await listSeasons();
-  const season = pickStakeSeason(seasons);
-  if (!season) return null;
-  const st = await computeStake({ seasonSlug: season.slug });
-  if (!st.steps.length) return null;
-  return {
-    season: st.season,
-    races: st.steps.length,
-    drivers: st.drivers.filter((x) => x.eligible).slice(0, TOP)
-      .map(({ custId, displayName, stake, change, posChange }) => ({ custId, displayName, stake, change, posChange })),
+export function mediaItems({ events, photos = PHOTOS }) {
+  const dated = events.filter((e) => !Number.isNaN(new Date(e.startTime ?? NaN).getTime()));
+  const out = [];
+  const seen = new Set();
+  const add = (e, image) => {
+    if (!image || seen.has(image)) return;
+    seen.add(image);
+    const caption = [e.seriesName ?? KIND_NAMES[e.kind], eventTitle(e)].filter(Boolean).join(' · ');
+    out.push({ key: `photo:${e.id}:${out.length}`, image, href: resultsLink(e.id), caption, date: new Date(e.startTime).toISOString() });
   };
+  const lead = dated.find((e) => e.sub?.featuredImage);
+  if (lead) add(lead, lead.sub.featuredImage);
+  for (const e of dated) for (const img of e.sub?.images ?? []) add(e, img?.url);
+  return out.slice(0, photos);
 }
 
 /**
- * Pure. The media strip: every race's photo (the featured one, else its
- * first) and every race video, as one list newest first, capped at MEDIA.
- * A photo tile links to its race; a video tile carries its YouTube id.
+ * Pure. The row under the carousel: the VIDEOS last uploaded race videos,
+ * newest first, as the videos page lists them. A video with no publish time
+ * is left out.
  */
-export function mediaItems({ events, videos }) {
-  const photos = events.filter((e) => heroOf(e.sub)).map((e) => ({
-    key: `photo:${e.id}`, kind: 'photo', date: e.startTime, image: heroOf(e.sub), href: resultsLink(e.id),
-    caption: [e.seriesName ?? KIND_NAMES[e.kind], eventTitle(e)].filter(Boolean).join(' · '),
-  }));
-  const vids = videos.map((v) => ({
-    key: `video:${v.id}`, kind: 'video', id: v.id, date: v.publishedAt, image: v.thumbnail, href: v.url, title: v.title,
-    caption: v.event
-      ? [v.event.series ?? 'Single session', v.event.round != null ? `Round ${v.event.round}` : v.event.title, v.event.track].filter(Boolean).join(' · ')
-      : v.title,
-  }));
-  const at = (m) => new Date(m.date ?? NaN).getTime();
-  return [...photos, ...vids].filter((m) => !Number.isNaN(at(m))).sort((a, b) => at(b) - at(a)).slice(0, MEDIA)
-    .map((m) => ({ ...m, date: new Date(m.date).toISOString() }));
+export function recentVideoItems(videos, { clips = VIDEOS } = {}) {
+  const stamp = (v) => new Date(v.publishedAt ?? NaN).getTime();
+  return videos.filter((v) => !Number.isNaN(stamp(v))).sort((a, b) => stamp(b) - stamp(a)).slice(0, clips);
 }
 
-/** The media strip's items. Photos and videos are not on the new stack yet, so the strip is empty until they are. */
-export async function mediaStrip() {
+/**
+ * Pure. The club's incidents per corner, race by race, on the stake rule's
+ * window: after each race, every incident the field picked up over every
+ * corner it took (laps times the layout's corners per lap) across the club's
+ * last WINDOW_RACES races, the window the stake rule's clean-driving gate
+ * uses. `own` is that race's rate alone. Oldest
+ * first; a race nobody completed a lap of makes no point, and one with no
+ * corner count on file feeds nothing (own is null) but still shows the
+ * window's figure. No point until some race in the window has a rate.
+ *   [{ id, title, date, value, own }]
+ */
+export function clubRatePoints(events, { window = WINDOW_RACES } = {}) {
+  const oldestFirst = [...events].sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''));
+  const recent = []; // the window: { incidents, corners } per race, null for one without a rate
+  const out = [];
+  for (const e of oldestFirst) {
+    const cpl = countedCorners(e.sub?.track);
+    let incidents = 0, laps = 0;
+    for (const t of eventTally(e.sub).values()) { incidents += t.incidents; laps += t.laps; }
+    const own = laps > 0 && cpl != null ? { incidents, corners: laps * cpl } : null;
+    recent.push(own);
+    if (recent.length > window) recent.shift();
+    if (!(laps > 0)) continue;
+    const rated = recent.filter(Boolean);
+    const corners = rated.reduce((n, r) => n + r.corners, 0);
+    if (!(corners > 0)) continue;
+    out.push({ id: e.id, title: eventTitle(e), date: e.startTime, value: rated.reduce((n, r) => n + r.incidents, 0) / corners, own: own ? own.incidents / own.corners : null });
+  }
+  return out;
+}
+
+/** The club's incidents per corner after each race on file (see clubRatePoints). */
+export async function clubRate() {
   const { events } = await resultsIndex();
-  return mediaItems({ events, videos: [] });
+  return clubRatePoints(events);
+}
+
+/** The carousel's slides. Photos are not on the new stack yet, so there are none until they are. */
+export async function recentMedia() {
+  const { events } = await resultsIndex();
+  return mediaItems({ events });
+}
+
+/** The video row. Videos are not on the new stack yet, so it is empty until they are. */
+export async function recentVideos() {
+  return recentVideoItems([]);
 }

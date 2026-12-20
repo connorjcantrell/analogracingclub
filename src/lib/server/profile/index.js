@@ -11,7 +11,7 @@
 // Drivers level on the figure share a place.
 import { computeStake } from '../stake/index.js';
 import { computeStandings } from '../standings/index.js';
-import { MIN_RACES } from '../../stake-rules.js';
+import { MIN_RACES, WINDOW_RACES } from '../../stake-rules.js';
 
 /** A place among `values`: one more than the number of values that beat `mine`. */
 const place = (values, mine, beats) => 1 + values.filter((v) => beats(v, mine)).length;
@@ -23,8 +23,10 @@ const less = (a, b) => a < b;
  * Pure. Null when the driver took no part in the season.
  *   performance  { rank, of, points }
  *   cleanliness  { rank, of, ipc, cleanest } or, for a provisional driver,
- *                { rank: null, of, ipc, races, needed }
- *   stake        { stake, rank, of, eligible, wouldBe }
+ *                { rank: null, of, ipc, races, needed, window }
+ *   stake        { stake, rank, of, eligible, entered, needed, window }: a
+ *                provisional driver's stake is calculated like any other,
+ *                but they hold no rank until it is firm
  *   record       { events, wins, top5, top10, best }
  *   events       the season's events since their first, newest first:
  *                { id, round, title, track, date, finish, earned, stake }
@@ -38,14 +40,14 @@ export function profileOf(stake, custId) {
 
   const rated = drivers.filter((d) => !d.fixed && d.ipc != null);
   const cleanliness = me.fixed || me.ipc == null
-    ? { rank: null, of: rated.length, ipc: me.ipc ?? null, races: me.history, needed: MIN_RACES }
+    ? { rank: null, of: rated.length, ipc: me.ipc ?? null, races: me.entered, needed: MIN_RACES, window: WINDOW_RACES }
     : { rank: place(rated.map((d) => d.ipc), me.ipc, less), of: rated.length, ipc: me.ipc, cleanest: me.cleanest };
 
   const holders = drivers.filter((d) => d.eligible);
   const stakeView = {
-    stake: me.stake, eligible: me.eligible, wouldBe: me.wouldBe,
+    stake: me.stake, eligible: me.eligible,
     rank: me.eligible ? place(holders.map((d) => d.stake), me.stake, more) : null, of: holders.length,
-    entered: me.entered, needed: MIN_RACES,
+    entered: me.entered, needed: MIN_RACES, window: WINDOW_RACES,
   };
 
   const raced = me.path.filter((p) => p.finish != null);

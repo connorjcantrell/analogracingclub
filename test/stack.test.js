@@ -20,7 +20,7 @@ import { originalFile } from '../src/lib/server/upload/index.js';
 import { listPointsFormats } from '../src/lib/server/points/index.js';
 import { loadConcepts, readConcepts } from '../src/lib/server/concepts/index.js';
 import { glossary } from '../src/lib/server/api/queries.js';
-import { setUpClub, uploadRound, uploadLongBeach, eventFile, ROUNDS, LONG_BEACH, liveStandings, standingsRow } from './helpers/club.js';
+import { setUpClub, uploadRound, uploadLongBeach, eventFile, ROUNDS, LONG_BEACH, liveStandings, standingsAsUploadedNow, standingsRow } from './helpers/club.js';
 
 const on = process.env.STACK_TEST === '1';
 const ledger = `arc-test-${Date.now().toString(36)}:main`;
@@ -66,19 +66,20 @@ test('uploading again commits nothing', { skip: !on }, async () => {
   assert.equal(await graph().version(), before);
 });
 
-test('standings from Fluree match the live site', { skip: !on }, async () => {
+test('standings from Fluree match the live site, but for the qualifying points Round 5 paid before the invert rule', { skip: !on }, async () => {
   const st = await computeStandings({ seriesSlug: 'fall-2026' });
   const live = liveStandings();
+  const want = standingsAsUploadedNow();
   assert.equal(st.standings.length, live.length);
-  st.standings.forEach((row, i) => assert.deepEqual(standingsRow(row), live[i], `place ${i + 1}`));
+  st.standings.forEach((row, i) => assert.deepEqual(standingsRow(row), want[i], `place ${i + 1}`));
 });
 
 test('stake from Fluree', { skip: !on }, async () => {
   const fall = await computeStake({ seasonSlug: 'fall-2026' });
-  assert.equal(fall.pool, 1094);
+  assert.equal(fall.pool, 1078);
   const winter = await computeStake({ seasonSlug: 'winter-26-27' });
   assert.equal(winter.pool, 45);
-  assert.deepEqual(winter.drivers.slice(0, 3).map((d) => [d.displayName, d.stake]), [['Andrew Bowman4', 29.1], ['Chad Bremer', 28.6], ['Connor Cantrell', 24]]);
+  assert.deepEqual(winter.drivers.slice(0, 3).map((d) => [d.displayName, d.stake]), [['Connor Cantrell', 26.6], ['Chad Bremer', 20.7], ['Grant Hughes4', 15.8]]);
   assert.equal((await listDrivers()).length, 22);
 });
 
@@ -90,7 +91,7 @@ test('the file store gives the original file back, byte for byte', { skip: !on }
 });
 
 test('the concept graph is stored in Fluree, labels and language tags intact', { skip: !on }, async () => {
-  assert.equal(await loadConcepts(), 129);
+  assert.equal(await loadConcepts(), 131);
   const before = await graph().version();
   await loadConcepts();
   assert.equal(await graph().version(), before, 'an unchanged file commits nothing');
@@ -125,25 +126,25 @@ test('polls through Fluree: a two-stage car poll and schedule polls for rounds 1
   assert.deepEqual(made.polls, ['winter-car-poll-stage-1', 'winter-car-poll-final']);
   // The stake points came from Fluree's Fall 2026 stake and were written back whole.
   const paper = readBallots(await graph().getGraph(graphs.poll('winter-car-poll-stage-1')));
-  assert.equal(paper.holdings.size, 14);
+  assert.equal(paper.holdings.size, 16);
   assert.equal([...paper.holdings.values()].reduce((a, b) => a + b, 0), 100);
-  assert.equal(paper.holdings.get(74088), 21);
+  assert.equal(paper.holdings.get(74088), 20);
   // Several drivers save at the same moment: every ballot is kept.
-  await Promise.all([[74088, { 'supercar-gen-3': 21 }], [118581, { 'lotus-49': 16 }], [17869, { 'lotus-79': 10 }], [37498, { '87-stock-car': 10 }], [1126243, { 'supercar-gen-3': 8 }]]
+  await Promise.all([[74088, { 'supercar-gen-3': 20 }], [118581, { 'lotus-49': 15 }], [17869, { 'lotus-79': 10 }], [37498, { '87-stock-car': 10 }], [1126243, { 'supercar-gen-3': 7 }]]
     .map(([custId, allocations]) => saveBallot('winter-car-poll-stage-1', custId, allocations)));
   let p = await see('winter-car-poll-stage-1');
-  assert.deepEqual([p.status, p.ballots, p.placed, p.closesAt], ['open', 5, 65, '2026-12-28T04:00:00.000Z']);
+  assert.deepEqual([p.status, p.ballots, p.placed, p.closesAt], ['open', 5, 62, '2026-12-28T04:00:00.000Z']);
   at('2026-12-28T04:00:00.000Z');
   p = await see('winter-car-poll-stage-1');
-  assert.deepEqual(p.result.winners.map((w) => [w.label, w.points]), [['Supercar Gen 3', 29], ['Lotus 49', 16], ["'87 Stock Car", 10]]);
+  assert.deepEqual(p.result.winners.map((w) => [w.label, w.points]), [['Supercar Gen 3', 27], ['Lotus 49', 15], ["'87 Stock Car", 10]]);
   let final = await see('winter-car-poll-final');
   assert.deepEqual([final.status, final.opensAt, final.options.map((o) => o.label)], ['not-started', null, ['Supercar Gen 3', 'Lotus 49', "'87 Stock Car"]]);
-  await assert.rejects(saveBallot('winter-car-poll-final', 74088, { 'lotus-49': 21 }), /has not been started yet/);
+  await assert.rejects(saveBallot('winter-car-poll-final', 74088, { 'lotus-49': 20 }), /has not been started yet/);
   at('2026-12-29T20:00:00.000Z');
   await updatePoll('winter-car-poll-final', { opensAt: new Date('2026-12-29T20:00:00.000Z'), closesAt: '2027-01-03T20:00' });
   final = await see('winter-car-poll-final');
   assert.deepEqual([final.status, final.ballots, final.admin.tally.map((r) => r.points)], ['open', 0, [0, 0, 0]]);
-  await saveBallot('winter-car-poll-final', 74088, { 'lotus-49': 21 });
+  await saveBallot('winter-car-poll-final', 74088, { 'lotus-49': 20 });
   await saveBallot('winter-car-poll-final', 37498, { '87-stock-car': 10 });
   at('2027-01-04T04:00:00.000Z');
   assert.deepEqual((await see('winter-car-poll-final')).result.winners.map((w) => w.label), ['Lotus 49']);
@@ -152,10 +153,10 @@ test('polls through Fluree: a two-stage car poll and schedule polls for rounds 1
   at('2027-01-05T20:00:00.000Z');
   const ends = await createPoll({ kind: 'schedule-poll', name: 'Winter schedule', options: ['Lime Rock - Classic', 'Sebring - Club', 'Road America'], championship: 'winter-series', roundCount: 7, rounds: '1, 7', perRound: true, closesAt: '2027-01-10T20:00', stakeSeason: 'fall-2026' });
   assert.deepEqual(ends.polls, ['winter-schedule-round-1', 'winter-schedule-round-7']);
-  await saveBallot('winter-schedule-round-1', 74088, { 'road-america': 21 });
-  await saveBallot('winter-schedule-round-1', 118581, { 'sebring-club': 16 });
-  await saveBallot('winter-schedule-round-7', 74088, { 'road-america': 21 });
-  await saveBallot('winter-schedule-round-7', 118581, { 'road-america': 16 });
+  await saveBallot('winter-schedule-round-1', 74088, { 'road-america': 20 });
+  await saveBallot('winter-schedule-round-1', 118581, { 'sebring-club': 15 });
+  await saveBallot('winter-schedule-round-7', 74088, { 'road-america': 20 });
+  await saveBallot('winter-schedule-round-7', 118581, { 'road-america': 15 });
   at('2027-01-11T04:00:00.000Z');
   const [r1, r7] = [await see('winter-schedule-round-1'), await see('winter-schedule-round-7')];
   assert.equal(r1.group, r7.group);

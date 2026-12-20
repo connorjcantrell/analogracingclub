@@ -1,8 +1,14 @@
-import { latestResult, cleanestOf, championship, stakeTop, mediaStrip, TOP } from '$lib/server/home.js';
+import { latestResult, championship, recentMedia, recentVideos, clubRate, TOP } from '$lib/server/home.js';
 
-// The homepage: the latest race's top five, the championship's top five and
-// the stake's top five, each linking to its full page.
+// The homepage: a carousel of the newest race photos, a row of the last
+// uploaded race videos, the club's next event as a banner, then the last
+// uploaded race's top eight beside the championship's top eight after its
+// last round, then the club's incidents per corner race by race.
+//
+// The banner's "Next race" comes from the club's Discord events on main.
+// Reading them is not on the new stack yet, so `upcoming` is null and the
+// banner shows the season as it stands.
 export async function load() {
-  const [latest, champ, stake, media] = await Promise.all([latestResult(), championship(), stakeTop(), mediaStrip()]);
-  return { latest, cleanest: latest ? cleanestOf(latest.sub) : null, championship: champ, stake, media, top: TOP };
+  const [latest, champ, media, videos, rate] = await Promise.all([latestResult(), championship(), recentMedia(), recentVideos(), clubRate()]);
+  return { upcoming: null, eventsOn: false, latest, championship: champ, media, videos, top: TOP, clubRate: rate };
 }

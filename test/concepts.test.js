@@ -15,7 +15,7 @@ async function fresh() { useGraph(memoryGraph()); useStore(memoryStore()); forge
 
 test('the concept file reads as concepts, each with one label and a definition', () => {
   const concepts = fromFile();
-  assert.equal(concepts.size, 129);
+  assert.equal(concepts.size, 131);
   for (const c of concepts.values()) {
     assert.ok(c.label, `${c.slug} has a label`);
     assert.ok(c.definition, `${c.slug} has a definition`);
@@ -33,20 +33,25 @@ test('a concept added or changed since the owner last looked is marked for revie
   const concepts = fromFile();
   const pending = [...concepts.values()].filter((c) => c.review);
   assert.deepEqual(pending.map((c) => c.slug).sort(), [
-    'cleanliness-rank', 'driver-account', 'invitation', 'no-repeat-rule', 'performance-rank', 'poll-status', 'poll-winner',
-    'profile', 'round-count', 'schedule-poll', 'stage', 'stake-points', 'tie-break',
+    'clean-driving-highlight', 'cleanliness-rank', 'club-rate', 'driver-account', 'fast-four', 'incidents-per-corner', 'inverted-grid',
+    'invitation', 'no-repeat-rule', 'performance-rank', 'poll-status', 'poll-winner', 'profile', 'provisional', 'qualifying-points',
+    'round-count', 'schedule-poll', 'stage', 'stake-points', 'tie-break', 'track-category',
   ]);
   for (const c of pending) {
     assert.match(c.review, /^For review\. (Added|Changed) 20 December 2026/);
     assert.notEqual(c.collection, 'For review', `${c.slug} keeps its own group`);
   }
   assert.equal(concepts.get('stake').review, null);
+  // The rules main had moved on from say so: the old wording is named in the note.
+  assert.match(concepts.get('provisional').review, /when main was merged into kg/);
+  assert.match(concepts.get('provisional').definition, /fewer than two of the club's last eight races/);
+  assert.match(concepts.get('qualifying-points').definition, /only when the race after qualifying starts from an inverted grid/);
   assert.deepEqual(concepts.get('schedule-poll').broader, ['track-poll']);
 });
 
 test('the concept graph is stored in the graph and reads back the same', async () => {
   await fresh();
-  assert.equal(await loadConcepts(), 129);
+  assert.equal(await loadConcepts(), 131);
   const stored = readConcepts(await graph().getGraph(graphs.concepts));
   assert.deepEqual([...stored], [...fromFile()]);
   // Loading an unchanged file commits nothing.
@@ -70,7 +75,7 @@ test('the pages get their summaries from the stored graph', async () => {
   });
   assert.equal(terms.provisional.example, null);
   assert.equal(definitionOf(terms, 'stake'), terms.stake.definition);
-  assert.equal((await listConcepts()).length, 129);
+  assert.equal((await listConcepts()).length, 131);
   assert.equal((await getConcept('incidents-per-corner')).label, 'Incidents per corner');
   assert.equal(await getConcept('nope'), null);
 });
