@@ -222,14 +222,38 @@ went. Deleting a single result (`DELETE /api/admin/subsessions/:id`) also remove
 
 ### Home page
 
-The home page shows, side by side on a wide screen and stacked on a phone, the **latest
-race's top ten** on points (a link leads to its full results) and the **championship's top
-ten** after the rounds run so far ("After Round 3 of 8", linking to the full standings). The
-championship shown is the current season's once it has run a round; until then it is the
-season before's, so the page never shows an empty table while a new season waits for its
-first race. Under the tables, one sideways-scrolling strip of the newest race photos (each
-round's featured one, linking to the race) and videos (playing in place), newest on the
-left, then the Discord invite and the iRacing referral link.
+The home page runs in order of what a visitor comes for, one block leading and the rest
+beneath it, each behind a hairline:
+
+1. **The next race**, as the page's one big block. When a bot is configured to read the club's
+   Discord server (below) and an event is scheduled, it is that event: name, start time (the
+   league's zone from the server, the viewer's own once the page is in a browser, with "in 3
+   days" while it is under a week off), place, its cover picture beside,
+   and a **How to apply** button leading to the About page's section on joining; the event's
+   name and cover link to it on Discord, where its description stays. An event under way shows as **Happening now**; a scheduled one
+   nobody started falls off three hours after its start. With no event the block is the season
+   as it stands (the championship, how many rounds have run and the last one's track) with the
+   same button, over the newest race photo. The server reads the events every
+   ten minutes with a bot that is a member of the server (`DISCORD_BOT_TOKEN`, no permissions
+   needed, plus the server's `DISCORD_GUILD_ID`) into the `discordEvents` collection, so a page
+   load never waits on Discord. A recurring event appears once, at its next occurrence, as
+   Discord reports it.
+2. **The last race beside the championship.** On the left, the last uploaded race's top eight as
+   the results list orders them (by points; an unscored single session by the deciding race's
+   finish), under its title and the line beneath as the results page shows them, linking to
+   its full results. On the right, the championship's top eight after the rounds run so far
+   ("After Round 3 of 8 at Watkins Glen", the track linking to that round's results, the title
+   and a link to the full standings). In both, a driver cleaner than the median sits on green, as the
+   results and standings pages paint them: the race against its own field, the championship
+   over its rounds. The championship shown is the current
+   season's once it has run a round; until then it is the season before's, so the page never
+   shows an empty table while a new season waits for its first race.
+3. **From the track**: one sideways-scrolling strip of the newest race photos (each round's
+   featured one, linking to the race) and videos (playing in place), newest on the left.
+4. **Club incidents per corner**, at the foot: the figure after the latest race, its move since
+   the race before, and the chart of the figure after each of the club's last races.
+
+Stake has no place on the home page; it lives at `/stake`.
 
 ### Link previews
 

@@ -2,7 +2,7 @@
   import { goto } from '$app/navigation';
   import PageTitle from '$lib/PageTitle.svelte';
   import OverallTable from '$lib/OverallTable.svelte';
-  import { eventTitle, eventMeta, resultsLink } from '$lib/format.js';
+  import { eventTitle, eventMeta, resultsLink, photosOf } from '$lib/format.js';
 
   let { data } = $props();
   // Every race the club has run, newest first — or one season's, when the
@@ -11,6 +11,11 @@
   const d = $derived(data.results);
   const seasonName = $derived(d.seasons.find((s) => s.slug === d.season)?.name ?? null);
   const TOP = 10;
+  // Each race's photos as a row of small thumbnails under its title, the
+  // featured one first, up to THUMBS; the last tile counts the rest. Every
+  // tile leads to the race's page, where the gallery is.
+  const THUMBS = 6;
+  const thumbs = (ev) => { const all = photosOf(ev.sub); return { shown: all.slice(0, THUMBS), more: Math.max(0, all.length - THUMBS) }; };
 
   // The three kinds of race can each be hidden; the count is what the list
   // holds for the season in view.
@@ -64,6 +69,17 @@
       <article class="result-item">
         <h2 class="event-title"><a href={resultsLink(ev.id)}>{eventTitle(ev)}</a></h2>
         <p class="lp-sub event-meta">{eventMeta(ev)}</p>
+        {#if ev.sub.images?.length}
+          {@const t = thumbs(ev)}
+          <div class="thumbs" aria-label="Photos">
+            {#each t.shown as url, i (url)}
+              <a class="thumb" href={resultsLink(ev.id)} title={`Photos from ${eventTitle(ev)}`}>
+                <img src={url} alt={`Photo ${i + 1} from ${eventTitle(ev)}`} loading="lazy">
+                {#if t.more && i === t.shown.length - 1}<span class="thumb-more">+{t.more}</span>{/if}
+              </a>
+            {/each}
+          </div>
+        {/if}
         <OverallTable sub={ev.sub} mult={ev.multiplier} limit={TOP} qualifyingPlaces={ev.qualifyingPlaces} />
         <p class="result-more"><a class="link" href={resultsLink(ev.id)}>Full results →</a></p>
       </article>
@@ -81,3 +97,17 @@
     </section>
   {/if}
 {/if}
+
+<style>
+  /* A race's photos: small 16:9 tiles in a row, wrapping on a narrow screen. */
+  .thumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: -0.5rem 0 1.25rem; }
+  .thumb { position: relative; display: block; width: 7.5rem; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; background: var(--panel); line-height: 0; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(0.9); transition: filter 0.2s, transform 0.3s; }
+  .thumb:hover img { filter: saturate(1.05); transform: scale(1.04); }
+  /* The count of photos beyond the row, over the last tile. */
+  .thumb-more {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(14, 14, 14, 0.6); color: var(--text); font-family: var(--display); font-weight: 600; font-size: 1rem; line-height: 1; letter-spacing: 0.04em;
+  }
+  @media (max-width: 640px) { .thumb { width: calc((100% - 1rem) / 3); } }
+</style>

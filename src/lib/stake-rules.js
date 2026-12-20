@@ -15,12 +15,9 @@ export const WINDOW_RACES = 8;
  * calculated multiplier. Under it they are provisional: their stake is
  * calculated and shown like everyone else's (in the muted ink) but is
  * removed when the season closes, their multiplier is fixed at 1, and they
- * do not shape the median. The home page's cleanest-drivers list uses the
- * same gate.
+ * do not shape the median.
  */
 export const MIN_RACES = 2;
-/** How many of the club's cleanest drivers the home page lists. */
-export const CLEANEST_TOP = 5;
 /** The multiplier's floor and ceiling. */
 export const MULT_MIN = 0.5;
 export const MULT_MAX = 1.5;

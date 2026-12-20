@@ -27,6 +27,10 @@ services:
       VIDEO_POLL_MINUTES: ${VIDEO_POLL_MINUTES:-30}
       # The Discord webhook each uploaded result is posted to (empty = off).
       DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      # A bot in the club's server and the server's id, for the homepage's
+      # next-event card (either empty = off).
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
     ports:
       - "${APP_PORT:-8004}:8004"
     volumes:

@@ -87,6 +87,10 @@ export const collections = (db) => ({
   // `<result id>:<post key>`, with the result, the key, when to send it and
   // how many sends have failed. Gone once sent.
   discordQueue: db.collection('discordQueue'),
+  // The club's Discord server's scheduled events as last read (see
+  // src/lib/server/discord/events.js): _id is the event id. The homepage
+  // shows the nearest.
+  discordEvents: db.collection('discordEvents'),
 });
 
 async function ensureIndexes(db) {

@@ -32,3 +32,8 @@ export const SITE_ORIGIN = (process.env.ORIGIN ?? 'https://analogracingclub.com'
 // The Discord webhook each uploaded result is posted to (see
 // src/lib/server/discord); empty turns posting off.
 export const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL ?? '';
+// A bot in the club's server, and the server's id, for reading its scheduled
+// events onto the homepage (see src/lib/server/discord/events.js); either
+// empty turns that off. The bot needs no permissions, only membership.
+export const DISCORD_BOT_TOKEN = process.env.DISCORD_BOT_TOKEN ?? '';
+export const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID ?? '';

@@ -10,7 +10,8 @@
   // `allLabel` names the range that shows every point; `label` says whose
   // rate it is, for the chart's accessible name, and `ownLabel` names the
   // single session's own figure in the readout.
-  let { points = [], initial = 8, allLabel = 'All', label = 'Club incidents per corner', ownLabel = 'This race' } = $props();
+  // `height` is the drawing's height in CSS pixels at the box's width.
+  let { points = [], initial = 8, allLabel = 'All', label = 'Club incidents per corner', ownLabel = 'This race', height = 220 } = $props();
 
   // How many sessions to show: the stake rule's window (WINDOW_RACES in
   // stake-rules.js), when the club has run more than that, then the lot.
@@ -31,7 +32,7 @@
   // so the server renders a chart too); the height is fixed. ----
   let measured = $state(0);
   const width = $derived(measured || 640);
-  const H = 220, ML = 46, MR = 18, MT = 18, MB = 30;
+  const H = height, ML = 46, MR = 18, MT = 18, MB = 30;
   const innerW = $derived(Math.max(0, width - ML - MR));
   const innerH = H - MT - MB;
   const x = (i) => (shown.length > 1 ? ML + (i * innerW) / (shown.length - 1) : ML + innerW / 2);

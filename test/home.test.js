@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickChampionship, pickStakeSeason, clubRatePoints, cleanestDrivers } from '../src/lib/server/home.js';
-import { WINDOW_RACES, MIN_RACES } from '../src/lib/stake-rules.js';
+import { pickChampionship, pickStakeSeason, clubRatePoints, photosOf, mediaItems, recentVideoItems } from '../src/lib/server/home.js';
+import { WINDOW_RACES } from '../src/lib/stake-rules.js';
 
 // Three seasons, each with a championship series; which one the homepage
 // shows depends on what has raced.
@@ -79,38 +79,42 @@ test('clubRatePoints is the club’s pooled rate over its last WINDOW_RACES race
   assert.deepEqual(clubRatePoints([events[2]]), []);
 });
 
-test('cleanestDrivers ranks the club’s last races by incidents per corner, leaving out drivers under the minimum', () => {
-  const row = (custId, incidents, laps) => ({ custId, displayName: `D${custId}`, finish: 1, incidents, lapsComplete: laps });
-  const ev = (id, day, rows, corners = 1) => ({
-    id, kind: 'single', startTime: `2026-01-${String(day).padStart(2, '0')}T00:00:00Z`,
-    sub: { title: id, track: { name: id, category: 'Road', corners }, simsessions: [{ kind: 'feature', results: rows }] },
-  });
-  // Ten rated races; the window keeps the newest WINDOW_RACES. Driver 1 is
-  // in all, clean; driver 2 in all, rough; driver 3 in only the oldest two
-  // (outside the window); driver 4 in one inside it (provisional).
-  const events = Array.from({ length: 10 }, (_, i) => ev(`r${i + 1}`, i + 1, [
-    row(1, i < 2 ? 50 : 0, 10), row(2, 2, 10), ...(i < 2 ? [row(3, 0, 10)] : []), ...(i === 9 ? [row(4, 0, 10)] : []),
-  ]));
-  const { of, top, drivers } = cleanestDrivers(events);
-  assert.equal(of, WINDOW_RACES);
-  assert.equal(top, 5);
-  assert.deepEqual(drivers.map((d) => d.custId), [1, 2]);
-  // Before the newest race the window still held one of driver 1's rough
-  // races, so they sat second: the newest race moved them up one.
-  assert.deepEqual(drivers.map((d) => d.posChange), [1, -1]);
-  // A driver only just ranked has no earlier place.
-  const joined = [...events, ev('r11', 11, [row(1, 0, 10), row(2, 2, 10), row(6, 0, 10)]), ev('r12', 12, [row(1, 0, 10), row(2, 2, 10), row(6, 0, 10)])];
-  assert.equal(cleanestDrivers(joined).drivers.find((d) => d.custId === 6).posChange, null);
-  // Every ranked driver is listed, not only the top.
-  const field = Array.from({ length: 3 }, (_, i) => ev(`f${i}`, 20 + i, [1, 2, 3, 4, 5, 6, 7].map((id) => row(id, id, 10))));
-  assert.equal(cleanestDrivers(field).drivers.length, 7);
-  assert.equal(drivers[0].ipc, 0); // the old rough races fell out of the window
-  assert.equal(drivers[0].races, WINDOW_RACES);
-  assert.equal(drivers[0].level, 1);
-  assert.equal(drivers[1].level, 0);
-  // Races with no corner count are not in the window at all.
-  const unrated = [...events, ev('x', 20, [row(5, 0, 10)], null)];
-  assert.equal(cleanestDrivers(unrated).of, WINDOW_RACES);
-  // The minimum is what the rule says.
-  assert.equal(cleanestDrivers(events.slice(-1)).drivers.length, MIN_RACES > 1 ? 0 : 3);
+test('the carousel: the newest photos, newest race first, the newest featured photo leading', () => {
+  const sub = { featuredImage: 'https://x/b.jpg', images: [{ url: 'https://x/a.jpg' }, { url: 'https://x/b.jpg' }, { url: 'https://x/c.jpg' }] };
+  assert.deepEqual(photosOf(sub), ['https://x/b.jpg', 'https://x/a.jpg', 'https://x/c.jpg']);
+  assert.deepEqual(photosOf({ images: [{ url: 'https://x/a.jpg' }] }), ['https://x/a.jpg']);
+  assert.deepEqual(photosOf({}), []);
+  const events = [
+    { id: 3, kind: 'single', startTime: '2026-03-01T00:00:00Z', sub: { title: 'Three', images: [{ url: 'https://x/e.jpg' }] } },
+    { id: 2, kind: 'single', startTime: '2026-02-01T00:00:00Z', sub: { title: 'Two', ...sub } },
+    { id: 1, kind: 'single', startTime: '2026-01-01T00:00:00Z', sub: { title: 'One', featuredImage: 'https://x/d.jpg', images: [{ url: 'https://x/d.jpg' }] } },
+    { id: 0, kind: 'single', startTime: '2025-12-01T00:00:00Z', sub: { title: 'None' } },
+  ];
+  const items = mediaItems({ events });
+  // The last race has no featured photo, so the one before's leads; then the newest uploads, race by race.
+  assert.deepEqual(items.map((m) => m.image), ['https://x/b.jpg', 'https://x/e.jpg', 'https://x/a.jpg', 'https://x/c.jpg', 'https://x/d.jpg']);
+  assert.equal(items[0].href, '/results/2');
+  assert.equal(items[0].caption, 'Single Session · Two');
+  assert.equal(items[1].href, '/results/3');
+  assert.ok(items.every((m) => !('kind' in m) && m.date.endsWith('Z')));
+  // Capped.
+  assert.deepEqual(mediaItems({ events, photos: 2 }).map((m) => m.image), ['https://x/b.jpg', 'https://x/e.jpg']);
+  // Without a featured photo anywhere, strictly newest race first.
+  const plain = events.map((e) => ({ ...e, sub: { title: e.sub.title, images: e.sub.images } }));
+  assert.deepEqual(mediaItems({ events: plain }).map((m) => m.image), ['https://x/e.jpg', 'https://x/a.jpg', 'https://x/b.jpg', 'https://x/c.jpg', 'https://x/d.jpg']);
+  assert.deepEqual(mediaItems({ events: [] }), []);
+});
+
+test('the video row: the last uploaded videos, newest first, an undated one left out', () => {
+  const videos = [
+    { id: 'v1', publishedAt: '2026-01-10T00:00:00Z' },
+    { id: 'v3', publishedAt: null },
+    { id: 'v2', publishedAt: '2026-02-10T00:00:00Z' },
+    { id: 'v4', publishedAt: '2026-03-10T00:00:00Z' },
+    { id: 'v5', publishedAt: '2026-04-10T00:00:00Z' },
+    { id: 'v6', publishedAt: '2026-05-10T00:00:00Z' },
+  ];
+  assert.deepEqual(recentVideoItems(videos).map((v) => v.id), ['v6', 'v5', 'v4', 'v2']);
+  assert.deepEqual(recentVideoItems(videos, { clips: 2 }).map((v) => v.id), ['v6', 'v5']);
+  assert.deepEqual(recentVideoItems([]), []);
 });

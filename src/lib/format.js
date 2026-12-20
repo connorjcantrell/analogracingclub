@@ -99,14 +99,29 @@ export const fmtStartTime = (s, tz = LEAGUE_TZ) => {
 // week, else null (too far off, or already started).
 export const countdown = (s, nowMs = Date.now(), tz = LEAGUE_TZ) => {
   const t = startEpoch(s, tz);
-  if (t == null) return null;
-  const diff = t - nowMs;
-  if (diff <= 0) return null;
+  return t == null ? null : untilText(t - nowMs);
+};
+
+// The same for a gap in milliseconds: "in 3 days" within the week, else null.
+export const untilText = (diff) => {
+  if (!(diff > 0)) return null;
   const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
   if (diff < HOUR) { const n = Math.max(1, Math.round(diff / MIN)); return `in ${n} minute${n === 1 ? '' : 's'}`; }
   if (diff < DAY) { const n = Math.max(1, Math.round(diff / HOUR)); return `in ${n} hour${n === 1 ? '' : 's'}`; }
   if (diff < 7 * DAY) { const n = Math.max(1, Math.round(diff / DAY)); return `in ${n} day${n === 1 ? '' : 's'}`; }
   return null;
+};
+
+// An instant (ISO/Date/ms) in a zone with its abbreviation, as fmtStartTime
+// shows a schedule round: "Thu, Sep 17, 7:30 PM PDT". '' when unreadable.
+export const fmtInstant = (at, tz = LEAGUE_TZ) => {
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return '';
+  try {
+    return d.toLocaleString('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  } catch {
+    return fmtInstant(at, LEAGUE_TZ);
+  }
 };
 
 // 1 → 1st, 2 → 2nd, 3 → 3rd …
@@ -223,6 +238,8 @@ export const SESSION_COLS = {
 export const KIND_NAMES = { league: 'Championship Round', single: 'Single Session', special: 'Special Event' };
 // An event's dedicated results page.
 export const resultsLink = (id) => `/results/${encodeURIComponent(id)}`;
+/** A race's photo URLs, the featured one first, each once. */
+export const photosOf = (doc) => [...new Set([doc?.featuredImage, ...(doc?.images ?? []).map((i) => i?.url)].filter(Boolean))];
 // What an event is called: a league round by its round and track, a
 // standalone by its title.
 export const eventTitle = (ev) => (ev.kind === 'league'
