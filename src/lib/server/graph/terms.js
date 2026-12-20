@@ -34,6 +34,11 @@ export const graphs = {
   // its drivers hold and place (see ../poll).
   polls: `${GRAPH}polls`,
   poll: (slug) => `${GRAPH}poll/${slug}`,
+  // The car and track catalogs, loaded from catalog/*.ttl at start, and the
+  // names the admin has given to car series (see ../catalog).
+  cars: `${GRAPH}cars`,
+  tracks: `${GRAPH}tracks`,
+  carNames: `${GRAPH}car-names`,
 };
 
 /** IRIs of things. Keys come from iRacing or from a slug the admin chose. */

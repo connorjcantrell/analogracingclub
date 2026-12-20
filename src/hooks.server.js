@@ -5,6 +5,7 @@ import { accountFrom, siteAuth } from '$lib/server/account/site.js';
 import { gate, isLoopback } from '$lib/server/account/gate.js';
 import { loadPointsFormats } from '$lib/server/points/index.js';
 import { loadConcepts } from '$lib/server/concepts/index.js';
+import { loadCatalog } from '$lib/server/catalog/index.js';
 import { DEMO, useDemoStores, seedDemoClub } from '$lib/server/demo/index.js';
 import { accountsReady } from '$lib/server/account/site.js';
 
@@ -31,6 +32,7 @@ const load = async () => {
   if (DEMO) useDemoStores();
   await loadPointsFormats();
   await loadConcepts().catch((e) => console.error(`concept graph not loaded: ${e.message}`));
+  await loadCatalog().catch((e) => console.error(`car and track catalogs not loaded: ${e.message}`));
   if (DEMO) await seedDemoClub();
 };
 const ready = () => (loaded ??= load().catch((e) => { loaded = null; throw e; }));

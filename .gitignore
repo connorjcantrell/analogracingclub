@@ -18,3 +18,9 @@ public/assets/rounds/
 
 # Accounts and their hashed passwords (Better Auth's SQLite file)
 data/accounts.sqlite*
+
+# The catalog collector's working files (see scripts/catalog/collect.py)
+catalog/cars.json
+catalog/tracks.json
+scripts/catalog/out/
+scripts/catalog/pdf/

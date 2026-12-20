@@ -51,6 +51,33 @@
   let perRound = $state(false);
   const isSchedule = $derived(kind === 'schedule-poll');
   const wantsTracks = $derived(kind !== 'car-poll');
+
+  // The car and track catalogs (see $lib/server/catalog): the admin picks a
+  // poll's options from them instead of typing. A pick adds the option's name
+  // to the list below, which stays editable.
+  let catalog = $state(null);
+  let pickFilter = $state('');
+  let showUnconfirmed = $state(false);
+  let renaming = $state(null);
+  let newName = $state('');
+  let pickMsg = $state('');
+  const loadCatalog = async () => { catalog = await fetch('/api/admin/catalog').then((r) => (r.ok ? r.json() : null)).catch(() => null); };
+  $effect(() => { loadCatalog(); });
+  const optionLines = $derived(optionsText.split('\n').map((x) => x.trim()).filter(Boolean));
+  const isPicked = (label) => optionLines.includes(label);
+  const togglePick = (label) => { optionsText = (isPicked(label) ? optionLines.filter((x) => x !== label) : [...optionLines, label]).join('\n'); };
+  const matches = (text) => text.toLowerCase().includes(pickFilter.trim().toLowerCase());
+  // A car poll is voted on series, and the club races only analog cars: those are listed unless the admin asks for the rest.
+  const seriesToPick = $derived((catalog?.series ?? []).filter((s) => (showUnconfirmed ? s.analog !== false : s.analog === true) && matches(s.name)));
+  // A track poll offers layouts, each its own option. There are hundreds, so they are found by typing.
+  const layoutsToPick = $derived(pickFilter.trim().length < 2 ? [] : (catalog?.tracks ?? []).flatMap((t) => t.layouts.map((l) => ({ ...l, image: t.image }))).filter((l) => matches(l.label)).slice(0, 40));
+  async function saveSeriesName(s) {
+    const res = await post(`/api/admin/catalog/series/${encodeURIComponent(s.slug)}`, { name: newName }, 'PATCH');
+    if (res.error) { pickMsg = `Error: ${res.error}`; return; }
+    if (isPicked(s.name)) optionsText = optionLines.map((x) => (x === s.name ? res.name : x)).join('\n');
+    renaming = null; pickMsg = '';
+    await loadCatalog();
+  }
   // A shortlist of cars can only feed a car poll, and of tracks a track or schedule poll.
   const sources = $derived(polls.filter((p) => (p.kind !== 'car-poll') === wantsTracks));
   const chosen = $derived(championships.find((c) => c.slug === championship) ?? null);
@@ -189,7 +216,47 @@
     <p class="desc" style="margin-top:0.6rem">Stage 1 uses the window below and selects {narrowTo}. The final between those {narrowTo} is made now but not started: start it from the list below once stage 1 has closed. It starts from zero, and every driver holds their full stake points in it again.</p>
   {/if}
   {#if !shortlistOf}
-    <label class="field intro-field">{wantsTracks ? 'Tracks, one per line (track and layout)' : 'Cars, one per line'}
+    {#if catalog}
+      <div class="picker">
+        <div class="row">
+          <input type="search" placeholder={wantsTracks ? 'Find a track or layout' : 'Find a series'} bind:value={pickFilter}>
+          {#if !wantsTracks}<label class="check"><input type="checkbox" bind:checked={showUnconfirmed}> Also list series not confirmed analog</label>{/if}
+        </div>
+        {#if !wantsTracks}
+          <ul class="pick-list">
+            {#each seriesToPick as s (s.slug)}
+              <li class={{ on: isPicked(s.name) }}>
+                <label title={s.basis}>
+                  <input type="checkbox" checked={isPicked(s.name)} onchange={() => togglePick(s.name)}>
+                  {#if s.cars[0]?.image}<img src={s.cars[0].image} alt="" loading="lazy">{/if}
+                  <span><strong>{s.name}</strong>{#if s.analog !== true}<em> · not confirmed analog</em>{/if}<br><small>{s.cars.map((c) => c.name).join(', ') || s.sourceName}</small></span>
+                </label>
+                {#if renaming === s.slug}
+                  <span class="rename"><input type="text" maxlength="80" bind:value={newName} aria-label="Name for {s.catalogName}"><button class="btn sm" type="button" onclick={() => saveSeriesName(s)}>Save</button><button class="btn sm" type="button" onclick={() => (renaming = null)}>Cancel</button></span>
+                {:else}
+                  <button class="btn sm" type="button" title="Give this series the club's own name. The source calls it {s.sourceName}." onclick={() => { renaming = s.slug; newName = s.name; }}>Rename</button>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          {#if pickFilter.trim().length < 2}<p class="desc">Type two letters or more to find a track. Each layout is its own option.</p>{/if}
+          <ul class="pick-list">
+            {#each layoutsToPick as l (l.iri)}
+              <li class={{ on: isPicked(l.label) }}>
+                <label>
+                  <input type="checkbox" checked={isPicked(l.label)} onchange={() => togglePick(l.label)}>
+                  {#if l.image}<img src={l.image} alt="" loading="lazy">{/if}
+                  <span><strong>{l.label}</strong><br><small>{[l.type, l.lengthMiles ? `${l.lengthMiles} mi` : null, l.turns ? `${l.turns} turns` : null].filter(Boolean).join(' · ')}</small></span>
+                </label>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+        {#if pickMsg}<p class="msg err">{pickMsg}</p>{/if}
+      </div>
+    {/if}
+    <label class="field intro-field">{wantsTracks ? 'Tracks picked or typed, one per line (track and layout)' : 'Series picked or typed, one per line'}
       <textarea class="intro" rows="6" placeholder={wantsTracks ? 'Lime Rock - Classic\nSebring - Club' : 'Supercars Gen 3\nNASCAR 87'} bind:value={optionsText}></textarea>
     </label>
   {:else}
@@ -311,4 +378,18 @@
   .bar-col { width: 34%; }
   .bar { display: block; height: 0.55rem; min-width: 1px; background: var(--accent); border-radius: 1px; }
   .edit { margin: 1rem 0 0.8rem; }
+  /* The catalog picker above the options box. */
+  .picker { display: block; width: 100%; flex: 1 1 100%; margin: 0.8rem 0 0.4rem; }
+  .picker .row { display: flex; flex-wrap: wrap; }
+  .picker .row { gap: 1rem; align-items: center; }
+  .picker input[type=search] { min-width: 16rem; }
+  .picker .check { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); font-size: 0.9rem; }
+  .pick-list { list-style: none; width: 100%; padding: 0; margin: 0.6rem 0 0; max-height: 22rem; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+  .pick-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.4rem 0.7rem; border-top: 1px solid var(--border); }
+  .pick-list li:first-child { border-top: 0; }
+  .pick-list li.on { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .pick-list label { display: flex; align-items: center; gap: 0.7rem; flex: 1; cursor: pointer; min-width: 0; }
+  .pick-list img { width: 64px; height: 36px; object-fit: cover; border-radius: 2px; flex: none; }
+  .pick-list small, .pick-list em { color: var(--muted); font-size: 0.82rem; font-style: normal; }
+  .pick-list .rename { display: flex; gap: 0.4rem; align-items: center; }
 </style>
