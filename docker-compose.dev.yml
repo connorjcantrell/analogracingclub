@@ -5,10 +5,15 @@
 #   npm run dev
 #
 # Never used in a deploy: the base file publishes the app only.
+#
+# If something else on this machine already holds a port (another Fluree on
+# 8090, say), publish on another one: set FLUREE_PORT or STORE_PORT in the env
+# file Compose reads, and point the app at it with FLUREE_URL or
+# STORE_ENDPOINT in the same file.
 services:
   fluree:
     ports:
-      - "127.0.0.1:8090:8090"
+      - "127.0.0.1:${FLUREE_PORT:-8090}:8090"
   store:
     ports:
-      - "127.0.0.1:7070:7070"
+      - "127.0.0.1:${STORE_PORT:-7070}:7070"
