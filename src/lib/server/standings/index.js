@@ -1,7 +1,7 @@
-import { collections } from '../db/index.js';
+import { getSeries, listSubsessionsFull } from '../api/queries.js';
 
 // How a driver's counted total is derived from their per-round points. By
-// default every round counts; a series with a `dropCount` discards each
+// default every round counts; a championship that allows dropped rounds discards each
 // driver's lowest N rounds first (a "drop your worst rounds" championship).
 // Dropping never leaves a driver with nothing: it only applies once they have
 // run more rounds than the drop count. `eventType` is passed through as the
@@ -21,28 +21,25 @@ export function standingsRuleFor({ dropCount = 0 } = {}) {
   };
 }
 
-// Series standings: fold every stored result into per-driver totals with a
-// per-round breakdown. Sorted by total, then feature wins, sprint wins, poles.
+// Championship standings: fold every round into per-driver totals with a
+// per-round breakdown. Sorted by total, then feature wins, heat wins, poles.
 // `starts` counts the rounds a driver appeared in; wins/top5/top10 are on each
-// round's overall order.
-export async function computeStandings(db, { seriesSlug }) {
-  const { subsessions, series } = collections(db);
-  const s = await series.findOne({ slug: seriesSlug });
-  const docs = await subsessions.find({ seriesSlug }, { projection: { raw: 0 } }).toArray();
-  // Per-round points multipliers (a double-points finale scores 2×).
+// round's overall order. Round parameters (double points) and dropped rounds
+// are applied here, on top of what each session paid.
+export async function computeStandings({ seriesSlug }) {
+  const s = await getSeries(seriesSlug);
+  const docs = await listSubsessionsFull({ seriesSlug });
+  // A double points round scores 2x.
   const multipliers = Object.fromEntries((s?.schedule ?? []).map((r) => [r.round, r.multiplier ?? 1]));
-  const opts = {
-    eventType: s?.eventType, multipliers, dropCount: s?.dropCount ?? 0,
-    qualifyingPlaces: Object.keys(s?.pointsConfig?.qualifying?.base ?? {}).length,
-  };
+  const opts = { eventType: s?.eventType, multipliers, dropCount: s?.dropCount ?? 0, qualifyingPlaces: s?.qualifyingPlaces ?? 0 };
   const out = foldStandings(docs, opts);
   // Show every scheduled round (even ones not yet run), plus any extra rounds seen.
   const scheduled = (s?.schedule ?? []).map((r) => r.round);
   out.rounds = [...new Set([...scheduled, ...out.rounds])].sort((a, b) => a - b);
 
-  // Movement since the previous round: re-fold the standings without the most
-  // recent round and compare each driver's rank. Drivers not ranked before (or
-  // when there is no prior round) get null — no arrow.
+  // Movement since the previous round: fold the standings again without the
+  // most recent round and compare each driver's rank. Drivers not ranked
+  // before (or when there is no prior round) get null: no arrow.
   const times = docs.map((d) => new Date(d.startTime ?? 0).getTime());
   const lastTime = times.length ? Math.max(...times) : null;
   const latestDoc = lastTime == null ? null : docs.find((d) => new Date(d.startTime ?? 0).getTime() === lastTime);
@@ -51,7 +48,7 @@ export async function computeStandings(db, { seriesSlug }) {
   const prior = priorDocs.length ? foldStandings(priorDocs, opts).standings : [];
   attachStandingsChanges(out.standings, prior);
   // The round these standings stand after: the most recent one run, with the
-  // id of its result doc so the page can link to that race.
+  // id of its event so the page can link to that race.
   out.latest = latestDoc ? { id: latestDoc._id, round: latestDoc.round ?? null, track: latestDoc.track ?? null } : null;
   return out;
 }

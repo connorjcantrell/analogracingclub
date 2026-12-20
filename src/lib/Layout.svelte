@@ -1,21 +1,26 @@
 <script>
   // Site chrome shared by every page: brand, page links (behind a hamburger on
-  // narrow screens), an optional page-supplied `right` snippet (the admin
-  // log-out), the <main> wrapper and the footer with the platform links.
+  // narrow screens), the account control (a profile icon for whoever is
+  // signed in, else a sign-in link), an optional page-supplied `right`
+  // snippet, the <main> wrapper and the footer with the platform links.
   import { DISCORD_URL, IRACING_URL } from './links.js';
   import { currentTheme, nextFlip, override, apply } from './theme.js';
 
-  let { active = null, mainClass = '', links = 'site', right, children } = $props();
+  let { active = null, mainClass = '', links = 'site', account = null, right, children } = $props();
 
   const SITE = [
     { id: 'results', href: '/results', label: 'Results' },
     { id: 'standings', href: '/standings', label: 'Standings' },
     { id: 'stake', href: '/stake', label: 'Stake' },
-    { id: 'videos', href: '/videos', label: 'Videos' },
+    { id: 'polls', href: '/polls', label: 'Polls' },
     { id: 'about', href: '/about', label: 'About' },
   ];
   const ADMIN = [...SITE.filter((l) => ['results', 'standings', 'stake'].includes(l.id)), { id: 'admin', href: '/admin', label: 'Admin' }];
-  const items = $derived(links === 'admin' ? ADMIN : links === 'site' ? SITE : []);
+  const pages = $derived(links === 'admin' ? ADMIN : links === 'site' ? SITE : []);
+  // On a phone the account control is one more line of the menu; on a wide
+  // screen it is the icon (or the sign-in link) at the right of the bar.
+  const accountItem = $derived(account ? { id: 'profile', href: '/profile', label: 'Profile', narrow: true } : { id: 'login', href: '/login', label: 'Sign in', narrow: true });
+  const items = $derived(pages.length ? [...pages, accountItem] : []);
 
   // The phone menu, closed until its button is tapped.
   let open = $state(false);
@@ -63,12 +68,21 @@
       onclick={() => (open = !open)}><span></span><span></span><span></span></button>
     <nav id="siteNav">
       {#each items as l (l.id)}
-        <a href={l.href} class={{ active: l.id === active }} onclick={() => (open = false)}>{l.label}</a>
+        <a href={l.href} class={{ active: l.id === active, 'narrow-only': l.narrow }} onclick={() => (open = false)}>{l.label}</a>
       {/each}
     </nav>
   {/if}
   {#if right}
     {@render right()}
+  {/if}
+  {#if links !== 'none'}
+    {#if account}
+      <a class={['account-slot', 'profile-btn', { active: active === 'profile' }]} href="/profile" aria-label="Your profile" title={account.name ? `Profile: ${account.name}` : 'Your profile'}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+      </a>
+    {:else}
+      <a class="account-slot signin" href="/login">Sign in</a>
+    {/if}
   {/if}
   <button class="theme-toggle" type="button" onclick={flipTheme}
     aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} title={theme === 'light' ? 'Dark mode' : 'Light mode'}>

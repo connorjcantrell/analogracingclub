@@ -1,105 +1,88 @@
-import { collections } from '../db/index.js';
+// What the pages and the public JSON API read, from the read model (../read).
+// The names follow the shape the pages were written against: a "series" here
+// is a championship, and a "subsession" an event (see ../read/document.js).
+import { graph } from '../graph/index.js';
+import { graphs, arc, index } from '../graph/terms.js';
+import { snapshot } from '../read/index.js';
 
-const PUBLIC_SERIES = { _id: 0 };
+const byStart = (a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? '');
 
-// Public series list, active first, then upcoming, then complete; newest first
-// within a group.
-export async function listSeries(db, { status = null } = {}) {
-  const match = status ? { status } : {};
-  const rows = await collections(db).series.find(match, { projection: PUBLIC_SERIES }).toArray();
-  const order = { active: 0, upcoming: 1, complete: 2 };
-  return rows.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || (b.createdAt?.getTime?.() ?? 0) - (a.createdAt?.getTime?.() ?? 0));
+/** Most recent race start time per championship slug. Pure. */
+export function latestRaceOf(docs) {
+  const latest = new Map();
+  for (const d of docs) if (d.seriesSlug && (d.startTime ?? '') > (latest.get(d.seriesSlug) ?? '')) latest.set(d.seriesSlug, d.startTime);
+  return latest;
 }
 
-export async function getSeries(db, slug) {
-  return collections(db).series.findOne({ slug }, { projection: PUBLIC_SERIES });
+// Championships still running first, then complete ones; within a group the
+// one that raced most recently first.
+export async function listSeries({ status = null } = {}) {
+  const { championships, docs } = await snapshot();
+  const latest = latestRaceOf(docs);
+  const order = { active: 0, complete: 1 };
+  return championships.filter((c) => !status || c.status === status)
+    .sort((a, b) => order[a.status] - order[b.status] || (latest.get(b.slug) ?? '').localeCompare(latest.get(a.slug) ?? '') || a.slug.localeCompare(b.slug));
 }
 
-// Most recent race start time per series slug, so the standings/results pages
-// can default to the season that raced most recently. Standalone specials
-// (seriesSlug null) are excluded. startTime is an ISO-8601 string, so $max and
-// string comparison are both chronological.
-export async function latestRaceBySeries(db) {
-  const rows = await collections(db).subsessions.aggregate([
-    { $match: { seriesSlug: { $ne: null } } },
-    { $group: { _id: '$seriesSlug', latest: { $max: '$startTime' } } },
-  ]).toArray();
-  return new Map(rows.map((r) => [r._id, r.latest]));
+export async function getSeries(slug) {
+  return (await snapshot()).championships.find((c) => c.slug === slug) ?? null;
 }
 
-export async function listDrivers(db) {
-  return collections(db)
-    .drivers.find({}, { projection: { custId: '$_id', displayName: 1, _id: 0 } })
-    .sort({ displayName: 1 })
-    .toArray();
+export async function latestRaceBySeries() {
+  return latestRaceOf((await snapshot()).docs);
 }
 
-// Stored results: summary only (no raw, no per-driver rows).
-export async function listSubsessions(db, { seriesSlug = null } = {}) {
-  const match = seriesSlug == null ? {} : { seriesSlug };
-  return collections(db)
-    .subsessions.find(match, { projection: { raw: 0, 'simsessions.results': 0 } })
-    .sort({ seriesSlug: 1, round: 1, startTime: 1 })
-    .toArray();
+/** The driver registry: every driver the club has seen, by name. */
+export async function listDrivers() {
+  const g = index(await graph().getGraph(graphs.drivers));
+  return g.typed(arc('Driver')).map((d) => ({ custId: g.number(d, arc('iracingCustomerId')), displayName: g.text(d, arc('driverName')) }))
+    .sort((a, b) => String(a.displayName).localeCompare(String(b.displayName)));
 }
 
-// Full result docs (minus raw) for a series, for the results page.
-export async function listSubsessionsFull(db, { seriesSlug }) {
-  return collections(db)
-    .subsessions.find({ seriesSlug }, { projection: { raw: 0 } })
-    .sort({ round: 1, startTime: 1 })
-    .toArray();
+const summary = (d) => ({ ...d, simsessions: d.simsessions.map(({ results, ...s }) => s) });
+
+/** Stored events, summary only (no result rows). */
+export async function listSubsessions({ seriesSlug = null } = {}) {
+  const { docs } = await snapshot();
+  return docs.filter((d) => seriesSlug == null || d.seriesSlug === seriesSlug)
+    .sort((a, b) => String(a.seriesSlug ?? '').localeCompare(String(b.seriesSlug ?? '')) || (a.round ?? 0) - (b.round ?? 0) || byStart(a, b))
+    .map(summary);
 }
 
-// Standalone single sessions (no series), newest first — full docs minus raw.
-export async function listSpecialEvents(db) {
-  return collections(db)
-    .subsessions.find({ seriesSlug: null }, { projection: { raw: 0 } })
-    .sort({ startTime: -1 })
-    .toArray();
+/** A championship's rounds, in round order. */
+export async function listSubsessionsFull({ seriesSlug }) {
+  return (await snapshot()).docs.filter((d) => d.seriesSlug === seriesSlug).sort((a, b) => (a.round ?? 0) - (b.round ?? 0) || byStart(a, b));
 }
 
-export async function getSubsession(db, id) {
-  return collections(db).subsessions.findOne({ _id: id }, { projection: { raw: 0 } });
+/** Single sessions and special events, newest first. */
+export async function listSpecialEvents() {
+  return (await snapshot()).docs.filter((d) => d.seriesSlug == null).sort((a, b) => byStart(b, a));
 }
 
-// Flatten stored subsession docs into a photo collection, each photo carrying
-// its event's track and date for captions. Pure so it can be unit-tested;
-// input order is preserved, so callers sort the rows first.
-export function photosFrom(rows, { limit = 40 } = {}) {
-  const photos = [];
-  for (const s of rows) {
-    for (const img of s.images ?? []) {
-      photos.push({
-        url: img.url,
-        track: s.track?.name ?? null,
-        config: s.track?.config ?? null,
-        startTime: s.startTime ?? null,
-        seriesSlug: s.seriesSlug ?? null,
-        round: s.round ?? null,
-        featured: img.url === s.featuredImage,
-      });
-    }
+export async function getSubsession(id) {
+  return (await snapshot()).docs.find((d) => d._id === String(id)) ?? null;
+}
+
+/** Every concept in the concept graph, by slug order. */
+export async function listConcepts() {
+  return [...(await snapshot()).concepts.values()];
+}
+
+export async function getConcept(slug) {
+  return (await snapshot()).concepts.get(slug) ?? null;
+}
+
+/**
+ * The summaries the pages show for the terms they use: for each slug the
+ * concept graph defines, its { label, definition, example }. A slug the graph
+ * does not define is left out, and the page shows no summary for it.
+ */
+export async function glossary(slugs) {
+  const { concepts } = await snapshot();
+  const out = {};
+  for (const slug of slugs) {
+    const c = concepts.get(slug);
+    if (c?.definition) out[slug] = { label: c.label, definition: c.definition, example: c.example ?? null };
   }
-  return photos.slice(0, Math.max(0, limit));
-}
-
-// Every uploaded race photo, newest event first. Powers the homepage carousel.
-// `league` restricts it to rounds filed in a series, leaving out standalone
-// special/hosted events (a league-season promo shouldn't show a one-off).
-export async function listPhotos(db, { limit = 40, league = false } = {}) {
-  const rows = await collections(db)
-    .subsessions.find(
-      { 'images.0': { $exists: true }, ...(league ? { seriesSlug: { $ne: null } } : {}) },
-      { projection: { images: 1, featuredImage: 1, track: 1, startTime: 1, seriesSlug: 1, round: 1 } })
-    .sort({ startTime: -1 })
-    .toArray();
-  return photosFrom(rows, { limit });
-}
-
-// The stored event JSON, reconstructed as the original upload envelope.
-export async function getSubsessionRaw(db, id) {
-  const doc = await collections(db).subsessions.findOne({ _id: id }, { projection: { raw: 1, rawType: 1 } });
-  if (!doc?.raw) return null;
-  return { type: doc.rawType ?? 'event_result', data: doc.raw };
+  return out;
 }

@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Deploy the Analog Racing Club stack (Node app + MongoDB) as a Docker Compose
-# stack on the Orange Pi, behind the connorcantrell.com foundation (Caddy +
+# Deploy the Analog Racing Club stack (the app, Fluree and the file store) as a
+# Docker Compose stack on the Orange Pi, behind the connorcantrell.com foundation (Caddy +
 # Cloudflare Tunnel).
 #
-# Idempotent: safe to re-run (rebuilds + restarts; the mongo-data volume is
-# retained). Routing is handled separately by scripts/add-route.sh.
+# Idempotent: safe to re-run (rebuilds + restarts; the fluree-data and
+# store-data volumes are retained). Routing is handled separately by scripts/add-route.sh.
 #
 #   ./scripts/deploy.sh                        # deploy to /srv/apps/analogracingclub on port 8004
 #   APP_PORT=8004 DEST=/srv/apps/analogracingclub ./scripts/deploy.sh
 #
 # Requires a `.env` next to this repo (synced into DEST on every deploy) or
-# already in DEST, with admin auth configured: either CF_ACCESS_TEAM_DOMAIN + CF_ACCESS_AUD
-# (Cloudflare Access, as league uses) or ADMIN_PASSWORD; see .env.example.
+# already in DEST, with BETTER_AUTH_SECRET (it signs the sign-in cookie) and the
+# file store's two keys set; see .env.example.
 set -euo pipefail
 
 APP_PORT="${APP_PORT:-8004}"
@@ -33,6 +33,7 @@ rsync -a --delete \
 	--exclude '.svelte-kit' \
 	--exclude 'build' \
 	--exclude 'docker-compose.override.yml' \
+	--exclude 'data/accounts.sqlite*' \
 	--exclude 'public/assets/rounds/' \
 	"$SRC"/ "$DEST"/
 
@@ -45,19 +46,23 @@ if [ -f "$SRC/.env" ]; then
 		cp "$SRC/.env" "$DEST/.env"
 	fi
 elif [ ! -f "$DEST/.env" ]; then
-	echo "error: no $DEST/.env — copy .env.example there and configure admin auth" >&2
+	echo "error: no $DEST/.env. Copy .env.example there and set BETTER_AUTH_SECRET" >&2
 	exit 1
 fi
-if grep -Eq '^CF_ACCESS_TEAM_DOMAIN=.+' "$DEST/.env" && grep -Eq '^CF_ACCESS_AUD=.+' "$DEST/.env"; then
-	echo "==> Admin auth: Cloudflare Access"
-elif grep -Eq '^ADMIN_PASSWORD=.+' "$DEST/.env"; then
-	echo "==> Admin auth: password"
+if grep -Eq '^BETTER_AUTH_SECRET=.+' "$DEST/.env"; then
+	echo "==> Sign-in: accounts (Better Auth)"
 else
-	echo "error: no admin auth in $DEST/.env — set CF_ACCESS_TEAM_DOMAIN + CF_ACCESS_AUD (or ADMIN_PASSWORD); otherwise the admin area is unreachable" >&2
+	echo "error: BETTER_AUTH_SECRET is not set in $DEST/.env. The app refuses to start in production without it" >&2
 	exit 1
 fi
+for key in STORE_ACCESS_KEY STORE_SECRET_KEY; do
+	if ! grep -Eq "^${key}=.+" "$DEST/.env"; then
+		echo "error: $key is not set in $DEST/.env. The file store and the app both need it (see .env.example)" >&2
+		exit 1
+	fi
+done
 
-echo "==> Build + start (app + mongo) on port $APP_PORT"
+echo "==> Build + start (app + fluree + store) on port $APP_PORT"
 # The Compose project name is the directory basename ("analogracingclub"), so a
 # stack previously started from the repo checkout is the same project: this
 # recreates its containers from DEST and keeps the named volumes.

@@ -1,5 +1,5 @@
-# Analog Racing Club — SvelteKit (adapter-node) app image. Mongo runs as a
-# separate compose service. Two stages: build the site, then ship only the
+# Analog Racing Club: SvelteKit (adapter-node) app image. Fluree and the file
+# store run as separate Compose services. Two stages: build the site, then ship only the
 # server bundle plus production dependencies.
 FROM node:22-alpine AS build
 WORKDIR /app
@@ -15,13 +15,15 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci --omit=dev
 COPY --from=build /app/build ./build
-# The ingest CLI and the domain modules it needs (also bundled into build/).
-COPY src/lib/server ./src/lib/server
+# The command-line tools (npm run account, npm run ingest) and the lift
+# mapping, which is read from disk. The same modules are bundled into build/.
+COPY src/lib ./src/lib
+# The concept graph, loaded into Fluree at start.
+COPY vocab ./vocab
 
 ENV NODE_ENV=production
 ENV PORT=8004
-# Result JSON uploads run to a few MB and photo uploads to tens of MB; the
-# routes enforce their own caps.
+# Event files run to a few MB; the upload route enforces its own cap.
 ENV BODY_SIZE_LIMIT=256M
 EXPOSE 8004
 

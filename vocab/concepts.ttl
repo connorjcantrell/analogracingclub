@@ -1,0 +1,1729 @@
+# Analog Racing Club concept scheme (SKOS)
+#
+# Conventions
+#   skos:broader / skos:narrower   kind-of relations only
+#   skos:related                   every other association, including part-whole
+#   skos:hiddenLabel               names used in the old codebase or by iRacing
+#   dct:source                     where the concept was drawn from
+#   skos:Collection                thematic groups, for browsing
+#   skos:editorialNote             on a concept: it was added or changed and awaits the owner's review;
+#                                  arc:collection-for-review lists every such concept
+
+@prefix arc:  <https://analogracingclub.com/concept/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+<https://analogracingclub.com/concept>
+    a skos:ConceptScheme ;
+    dct:title "Analog Racing Club concepts"@en ;
+    dct:description "The club's language: every important concept in the site, its rules and the kg rewrite, with how each relates to the others."@en ;
+    dct:created "2026-12-19"^^xsd:date ;
+    skos:editorialNote "Drafted from the conversation of 2026-12-19, the architecture spec and the codebase at commit ec00f2f. Every concept is a candidate until the owner verifies it."@en ;
+    skos:hasTopConcept
+        arc:club ,
+        arc:member ,
+        arc:driver ,
+        arc:driver-registry ,
+        arc:driver-name ,
+        arc:iracing-id ,
+        arc:account ,
+        arc:invitation ,
+        arc:profile ,
+        arc:performance-rank ,
+        arc:cleanliness-rank ,
+        arc:privilege ,
+        arc:admin ,
+        arc:driving-rule ,
+        arc:season ,
+        arc:championship ,
+        arc:event ,
+        arc:championship-status ,
+        arc:round-number ,
+        arc:event-name ,
+        arc:start-time ,
+        arc:schedule ,
+        arc:round-count ,
+        arc:round-parameter ,
+        arc:session ,
+        arc:session-number ,
+        arc:session-name ,
+        arc:session-type ,
+        arc:entry ,
+        arc:ai-car ,
+        arc:no-show ,
+        arc:classification ,
+        arc:position ,
+        arc:positions-gained ,
+        arc:lap-led ,
+        arc:best-lap ,
+        arc:average-lap ,
+        arc:laps-completed ,
+        arc:reason-out ,
+        arc:pole ,
+        arc:feature-win ,
+        arc:gap ,
+        arc:incident ,
+        arc:fast-four-format ,
+        arc:fast-four ,
+        arc:inverted-grid ,
+        arc:sweep ,
+        arc:points ,
+        arc:points-format ,
+        arc:points-table ,
+        arc:field-size-scale ,
+        arc:standings ,
+        arc:dropped-round ,
+        arc:stake ,
+        arc:stake-points ,
+        arc:stake-pool ,
+        arc:clean-driving-multiplier ,
+        arc:incidents-per-corner ,
+        arc:provisional ,
+        arc:cleanest-driver ,
+        arc:stake-exclusion ,
+        arc:poll ,
+        arc:poll-option ,
+        arc:ballot ,
+        arc:allocation ,
+        arc:tally ,
+        arc:poll-winner ,
+        arc:tie-break ,
+        arc:stage ,
+        arc:poll-status ,
+        arc:no-repeat-rule ,
+        arc:winner-count ,
+        arc:shortlist ,
+        arc:poll-window ,
+        arc:track-selection ,
+        arc:pick ,
+        arc:car ,
+        arc:car-catalog ,
+        arc:track ,
+        arc:layout ,
+        arc:corners-per-lap ,
+        arc:track-category ,
+        arc:track-type ,
+        arc:track-catalog ,
+        arc:weather ,
+        arc:photo ,
+        arc:video ,
+        arc:channel ,
+        arc:upload ,
+        arc:event-file ,
+        arc:file-store ,
+        arc:bucket ,
+        arc:content-hash ,
+        arc:file-record ,
+        arc:mapping ,
+        arc:lift ,
+        arc:raw-graph ,
+        arc:processed-graph ,
+        arc:processing ,
+        arc:replay .
+
+
+# ----------------------------------------------------------------------
+# Club and people
+# ----------------------------------------------------------------------
+
+arc:collection-club
+    a skos:Collection ;
+    skos:prefLabel "Club and people"@en ;
+    skos:member
+        arc:club ,
+        arc:member ,
+        arc:driver ,
+        arc:stakeholder ,
+        arc:driver-registry ,
+        arc:driver-name ,
+        arc:iracing-id ,
+        arc:iracing-customer-id ,
+        arc:account ,
+        arc:driver-account ,
+        arc:invitation ,
+        arc:profile ,
+        arc:performance-rank ,
+        arc:cleanliness-rank ,
+        arc:privilege ,
+        arc:admin ,
+        arc:driving-rule .
+
+arc:club
+    a skos:Concept ;
+    skos:prefLabel "Club"@en ;
+    skos:altLabel "Analog Racing Club"@en ;
+    skos:definition "The Analog Racing Club: an iRacing community that races cars without traction control or ABS and runs without race officials."@en ;
+    skos:related arc:member, arc:driver, arc:admin, arc:driving-rule ;
+    dct:source "src/routes/about/+page.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:member
+    a skos:Concept ;
+    skos:prefLabel "Member"@en ;
+    skos:definition "A person admitted to the club, by a current member's referral or by holding an iRacing A class licence with a safety rating of 4.5 or higher."@en ;
+    skos:related arc:club, arc:driver ;
+    dct:source "src/routes/about/+page.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:driver
+    a skos:Concept ;
+    skos:prefLabel "Driver"@en ;
+    skos:definition "A person who races in the club's events, identified by their iRacing customer id."@en ;
+    skos:narrower arc:stakeholder ;
+    skos:related arc:club, arc:member, arc:driver-registry, arc:driver-name, arc:iracing-customer-id, arc:account, arc:driver-account, arc:invitation, arc:entry, arc:stake, arc:ballot, arc:pick ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:stakeholder
+    a skos:Concept ;
+    skos:prefLabel "Stakeholder"@en ;
+    skos:definition "A driver with a say in what the club races next; anyone who drives becomes one."@en ;
+    skos:broader arc:driver ;
+    skos:related arc:stake, arc:poll ;
+    dct:source "src/routes/about/+page.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:driver-registry
+    a skos:Concept ;
+    skos:prefLabel "Driver registry"@en ;
+    skos:definition "The club's own record of every driver who has raced in its events, kept apart from what iRacing reports."@en ;
+    skos:related arc:driver, arc:driver-name, arc:iracing-customer-id, arc:account, arc:driver-account ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:driver-name
+    a skos:Concept ;
+    skos:prefLabel "Driver name"@en ;
+    skos:hiddenLabel "display_name"@en ;
+    skos:definition "The name iRacing shows for a driver, recorded on each entry as it was at that event; the driver registry keeps the most recent."@en ;
+    skos:related arc:driver, arc:driver-registry, arc:entry ;
+    dct:source "data/eventresult-86498933.json" ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:iracing-id
+    a skos:Concept ;
+    skos:prefLabel "iRacing id"@en ;
+    skos:hiddenLabel "subsession_id"@en ;
+    skos:hiddenLabel "track_id"@en ;
+    skos:hiddenLabel "car_id"@en ;
+    skos:definition "The number iRacing assigns to a thing it reports, such as an event, a layout or a car, used as that thing's key."@en ;
+    skos:example "86498933 for an event; 213 for a car."@en ;
+    skos:narrower arc:iracing-customer-id ;
+    skos:related arc:event, arc:car, arc:layout ;
+    dct:source "data/eventresult-86498933.json" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:iracing-customer-id
+    a skos:Concept ;
+    skos:prefLabel "iRacing customer id"@en ;
+    skos:hiddenLabel "cust_id"@en ;
+    skos:definition "The number iRacing assigns to a person, used as the key that identifies a driver."@en ;
+    skos:broader arc:iracing-id ;
+    skos:related arc:driver, arc:driver-registry ;
+    dct:source "data/eventresult-86498933.json" ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:account
+    a skos:Concept ;
+    skos:prefLabel "Account"@en ;
+    skos:definition "A sign-in identity made of an email address and a password; every user signs in the same way, and an account's privileges decide what it can do."@en ;
+    skos:example "The admin's account, the first to exist."@en ;
+    skos:narrower arc:driver-account ;
+    skos:related arc:driver, arc:driver-registry, arc:profile, arc:privilege, arc:admin ;
+    dct:source "Conversation with Connor, December 2026" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:driver-account
+    a skos:Concept ;
+    skos:prefLabel "Driver account"@en ;
+    skos:definition "An account linked to one driver in the driver registry. It lets that driver place their stake points in polls and shows their standing on their profile; a driver has at most one."@en ;
+    skos:broader arc:account ;
+    skos:related arc:driver, arc:driver-registry, arc:invitation, arc:profile, arc:ballot ;
+    dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: a driver gets an account by invitation only, and the admin can also link an existing account (such as the admin's own) to a driver."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:invitation
+    a skos:Concept ;
+    skos:prefLabel "Invitation"@en ;
+    skos:definition "A one-time link the admin makes for one driver, with which that driver creates their own driver account by choosing an email address and a password."@en ;
+    skos:example "The admin sends a driver their link in Discord; it works once and expires after 14 days."@en ;
+    skos:related arc:driver, arc:driver-account, arc:admin ;
+    dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: sign-up is by invitation, not open to anyone, so that nobody can claim another driver's stake points; and that 14 days is the right life for a link."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:profile
+    a skos:Concept ;
+    skos:prefLabel "Profile"@en ;
+    skos:definition "The page a signed-in account opens from the profile icon: the driver's ranks, stake and record for a season, the account's sign-in details and, for an admin, the way into the admin page."@en ;
+    skos:related arc:account, arc:driver-account, arc:performance-rank, arc:cleanliness-rank, arc:admin, arc:stake ;
+    dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: a profile is shown only to its own signed-in account; there is no public page per driver."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:performance-rank
+    a skos:Concept ;
+    skos:prefLabel "Performance rank"@en ;
+    skos:definition "A driver's place among a season's drivers by the points they were paid in it, most first."@en ;
+    skos:example "3rd of 20."@en ;
+    skos:related arc:profile, arc:season, arc:points, arc:stake-pool ;
+    dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: performance is taken to mean points paid in the season, the same points stake is built on. Championship position and average finish were the alternatives."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:cleanliness-rank
+    a skos:Concept ;
+    skos:prefLabel "Cleanliness rank"@en ;
+    skos:definition "A driver's place among a season's drivers by incidents per corner, lowest first. A provisional driver has no rank yet."@en ;
+    skos:example "2nd of 15."@en ;
+    skos:related arc:profile, arc:season, arc:incidents-per-corner, arc:provisional, arc:cleanest-driver ;
+    dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: cleanliness uses the same incidents per corner as stake (a driver's last five events raced), and leaves provisional drivers unranked."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:privilege
+    a skos:Concept ;
+    skos:prefLabel "Privilege"@en ;
+    skos:definition "Something an account is allowed to do on the site."@en ;
+    skos:example "Admin, the only privilege for now."@en ;
+    skos:related arc:account, arc:admin ;
+    dct:source "Conversation with Connor, December 2026" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:admin
+    a skos:Concept ;
+    skos:prefLabel "Admin"@en ;
+    skos:definition "The person who runs the club's site, signed in with an account that holds the admin privilege: uploads event files and manages seasons, championships and polls."@en ;
+    skos:related arc:club, arc:account, arc:invitation, arc:profile, arc:privilege, arc:stage, arc:upload ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/routes/admin/+page.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:driving-rule
+    a skos:Concept ;
+    skos:prefLabel "Driving rule"@en ;
+    skos:definition "One of the club's rules of conduct for racing each other, upheld by the drivers themselves."@en ;
+    skos:example "The overtaking car owns the pass."@en ;
+    skos:related arc:club, arc:incident ;
+    dct:source "src/routes/about/+page.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+# ----------------------------------------------------------------------
+# Competition
+# ----------------------------------------------------------------------
+
+arc:collection-competition
+    a skos:Collection ;
+    skos:prefLabel "Competition"@en ;
+    skos:member
+        arc:season ,
+        arc:championship ,
+        arc:event ,
+        arc:championship-round ,
+        arc:single-session ,
+        arc:special-event ,
+        arc:championship-status ,
+        arc:round-number ,
+        arc:event-name ,
+        arc:start-time ,
+        arc:schedule ,
+        arc:round-count ,
+        arc:round-parameter ,
+        arc:double-points .
+
+arc:season
+    a skos:Concept ;
+    skos:prefLabel "Season"@en ;
+    skos:definition "A window of time, named for the calendar season, that holds one championship and any single sessions and special events."@en ;
+    skos:example "Winter."@en ;
+    skos:related arc:performance-rank, arc:cleanliness-rank, arc:championship, arc:event, arc:stake, arc:stake-pool ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/routes/about/+page.svelte" ;
+    dct:source "src/lib/server/season.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:championship
+    a skos:Concept ;
+    skos:prefLabel "Championship"@en ;
+    skos:hiddenLabel "series"@en ;
+    skos:definition "A season's one official scored competition, made up of rounds that all follow one points format and are raced in one car."@en ;
+    skos:related arc:season, arc:championship-round, arc:championship-status, arc:schedule, arc:round-count, arc:points-format, arc:standings, arc:car-poll, arc:schedule-poll, arc:track-selection, arc:car ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/routes/about/+page.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:event
+    a skos:Concept ;
+    skos:prefLabel "Event"@en ;
+    skos:altLabel "iRacing event"@en ;
+    skos:hiddenLabel "subsession"@en ;
+    skos:definition "One iRacing event the club ran: a set of sessions at one track, reported in a single event file."@en ;
+    skos:narrower arc:championship-round, arc:single-session, arc:special-event ;
+    skos:related arc:iracing-id, arc:season, arc:start-time, arc:session, arc:points-format, arc:car, arc:track, arc:photo, arc:video, arc:upload, arc:event-file, arc:raw-graph, arc:processed-graph, arc:processing ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:championship-round
+    a skos:Concept ;
+    skos:prefLabel "Championship round"@en ;
+    skos:altLabel "round"@en ;
+    skos:definition "An event that belongs to a championship and follows the championship's points format."@en ;
+    skos:example "Round 3 of the Winter championship."@en ;
+    skos:broader arc:event ;
+    skos:related arc:championship, arc:championship-status, arc:round-number, arc:schedule, arc:round-parameter, arc:dropped-round ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/lib/server/event-types.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:single-session
+    a skos:Concept ;
+    skos:prefLabel "Single session"@en ;
+    skos:altLabel "hosted session"@en ;
+    skos:definition "A one-off event in a season, outside the championship, that is assigned its own points format."@en ;
+    skos:broader arc:event ;
+    skos:related arc:event-name, arc:incremental-format ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/routes/about/+page.svelte" ;
+    dct:source "src/lib/server/event-types.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:special-event
+    a skos:Concept ;
+    skos:prefLabel "Special event"@en ;
+    skos:definition "A one-off event of special standing, such as an annual race, held in a season outside the championship and assigned its own points format."@en ;
+    skos:broader arc:event ;
+    skos:related arc:event-name, arc:incremental-format ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/routes/about/+page.svelte" ;
+    dct:source "src/lib/server/event-types.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:championship-status
+    a skos:Concept ;
+    skos:prefLabel "Championship status"@en ;
+    skos:definition "Where a championship stands, worked out from how many of the rounds it specifies have been uploaded and never set by hand; it is complete when all of them have."@en ;
+    skos:example "3 of 6 rounds uploaded: not complete. 6 of 6: complete."@en ;
+    skos:related arc:championship, arc:championship-round, arc:schedule, arc:round-count ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/lib/server/series.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:round-number
+    a skos:Concept ;
+    skos:prefLabel "Round number"@en ;
+    skos:definition "A championship round's place in its championship's order, counted from 1."@en ;
+    skos:example "3, for Round 3 of the Winter championship."@en ;
+    skos:related arc:championship-round, arc:schedule, arc:schedule-poll ;
+    dct:source "src/routes/admin/+page.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:event-name
+    a skos:Concept ;
+    skos:prefLabel "Event name"@en ;
+    skos:hiddenLabel "title"@en ;
+    skos:definition "The name the admin gives a single session or special event at upload."@en ;
+    skos:example "Bathurst 1000."@en ;
+    skos:related arc:single-session, arc:special-event, arc:upload ;
+    dct:source "src/routes/admin/+page.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:start-time
+    a skos:Concept ;
+    skos:prefLabel "Start time"@en ;
+    skos:hiddenLabel "start_time"@en ;
+    skos:definition "The moment an event began, as iRacing reported it."@en ;
+    skos:example "2026-06-17T00:30:54Z."@en ;
+    skos:related arc:event ;
+    dct:source "data/eventresult-86498933.json" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:schedule
+    a skos:Concept ;
+    skos:prefLabel "Schedule"@en ;
+    skos:definition "A championship's planned rounds, each with its track, date and any round parameters, set before the events are run. The number of planned rounds is the number of rounds the championship specifies."@en ;
+    skos:related arc:championship, arc:championship-round, arc:championship-status, arc:round-number, arc:round-count, arc:round-parameter, arc:schedule-poll, arc:no-repeat-rule, arc:track-selection ;
+    dct:source "src/routes/admin/+page.svelte" ;
+    dct:source "src/routes/about/+page.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:round-count
+    a skos:Concept ;
+    skos:prefLabel "Round count"@en ;
+    skos:altLabel "total round count"@en ;
+    skos:definition "The number of rounds a championship specifies."@en ;
+    skos:example "Seven, for a championship of seven rounds."@en ;
+    skos:related arc:championship, arc:championship-status, arc:schedule, arc:schedule-poll ;
+    dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: the admin states it when creating a schedule poll, and putting the poll's winners on the schedule lengthens the schedule to it if it is shorter."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:round-parameter
+    a skos:Concept ;
+    skos:prefLabel "Round parameter"@en ;
+    skos:definition "A setting that belongs to one championship round and changes how it scores, separate from the points format."@en ;
+    skos:narrower arc:double-points ;
+    skos:related arc:championship-round, arc:schedule, arc:points-format, arc:standings ;
+    dct:source "Conversation with Connor, December 2026" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:double-points
+    a skos:Concept ;
+    skos:prefLabel "Double points"@en ;
+    skos:definition "A round parameter that doubles the points a championship round pays."@en ;
+    skos:example "A season finale that pays double."@en ;
+    skos:broader arc:round-parameter ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/lib/server/standings/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+# ----------------------------------------------------------------------
+# Sessions and results
+# ----------------------------------------------------------------------
+
+arc:collection-sessions
+    a skos:Collection ;
+    skos:prefLabel "Sessions and results"@en ;
+    skos:member
+        arc:session ,
+        arc:session-number ,
+        arc:session-name ,
+        arc:session-type ,
+        arc:practice ,
+        arc:warmup ,
+        arc:qualifying ,
+        arc:race-session ,
+        arc:heat ,
+        arc:feature ,
+        arc:entry ,
+        arc:ai-car ,
+        arc:no-show ,
+        arc:classification ,
+        arc:position ,
+        arc:starting-position ,
+        arc:finishing-position ,
+        arc:positions-gained ,
+        arc:lap-led ,
+        arc:best-lap ,
+        arc:average-lap ,
+        arc:laps-completed ,
+        arc:reason-out ,
+        arc:pole ,
+        arc:feature-win ,
+        arc:gap ,
+        arc:incident .
+
+arc:session
+    a skos:Concept ;
+    skos:prefLabel "Session"@en ;
+    skos:hiddenLabel "simsession"@en ;
+    skos:definition "One timed part of an event, as iRacing ran it."@en ;
+    skos:narrower arc:practice, arc:qualifying, arc:race-session ;
+    skos:related arc:event, arc:session-number, arc:session-name, arc:session-type, arc:entry ;
+    dct:source "src/lib/server/import/mappers.js" ;
+    dct:source "data/eventresult-86498933.json" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:session-number
+    a skos:Concept ;
+    skos:prefLabel "Session number"@en ;
+    skos:hiddenLabel "simsession_number"@en ;
+    skos:definition "iRacing's number for a session within its event: zero for the last session and negative numbers for the ones before it."@en ;
+    skos:example "-3 for the heat and 0 for the feature in the sample event."@en ;
+    skos:related arc:session ;
+    dct:source "data/eventresult-86498933.json" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:session-name
+    a skos:Concept ;
+    skos:prefLabel "Session name"@en ;
+    skos:hiddenLabel "simsession_name"@en ;
+    skos:definition "The name iRacing gives a session, read with the session type to tell which kind of session it is."@en ;
+    skos:example "QUALIFY, HEAT 1, WARMUP, FEATURE, or RACE for the one race of an event with no heat."@en ;
+    skos:related arc:session, arc:session-type ;
+    dct:source "data/eventresult-86498933.json" ;
+    dct:source "src/lib/server/import/mappers.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:session-type
+    a skos:Concept ;
+    skos:prefLabel "Session type"@en ;
+    skos:hiddenLabel "simsession_type"@en ;
+    skos:definition "iRacing's code for the kind of session."@en ;
+    skos:example "3 for practice and warmup, 5 for qualifying and 6 for a race in the sample event."@en ;
+    skos:related arc:session, arc:session-name ;
+    dct:source "data/eventresult-86498933.json" ;
+    dct:source "src/lib/server/import/mappers.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:practice
+    a skos:Concept ;
+    skos:prefLabel "Practice"@en ;
+    skos:definition "A session for running laps that pays no points and is left out of results."@en ;
+    skos:broader arc:session ;
+    skos:narrower arc:warmup ;
+    dct:source "src/lib/server/import/mappers.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:warmup
+    a skos:Concept ;
+    skos:prefLabel "Warmup"@en ;
+    skos:definition "A practice session iRacing runs just before a race."@en ;
+    skos:example "The WARMUP session between the heat and the feature."@en ;
+    skos:broader arc:practice ;
+    dct:source "data/eventresult-86498933.json" ;
+    dct:source "src/lib/server/import/mappers.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:qualifying
+    a skos:Concept ;
+    skos:prefLabel "Qualifying"@en ;
+    skos:altLabel "open qualifying"@en ;
+    skos:definition "The session that orders drivers by best lap; under the Fast Four format it is a 10-minute open session."@en ;
+    skos:broader arc:session ;
+    skos:related arc:best-lap, arc:pole, arc:fast-four-format, arc:fast-four, arc:inverted-grid, arc:qualifying-points ;
+    dct:source "src/lib/FormatExplainer.svelte" ;
+    dct:source "src/lib/server/import/mappers.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:race-session
+    a skos:Concept ;
+    skos:prefLabel "Race session"@en ;
+    skos:altLabel "race"@en ;
+    skos:definition "A session run as a race, from a starting grid to a finish."@en ;
+    skos:broader arc:session ;
+    skos:narrower arc:heat, arc:feature ;
+    skos:related arc:starting-position, arc:lap-led ;
+    dct:source "src/lib/server/import/mappers.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:heat
+    a skos:Concept ;
+    skos:prefLabel "Heat"@en ;
+    skos:hiddenLabel "sprint"@en ;
+    skos:definition "The opening race of an event that has one, started from the inverted grid and run to a length set for that event; it pays no finishing points and its finish sets the feature grid. Not every event has a heat."@en ;
+    skos:example "Round 5 of Fall 2026, at Road America, ran qualifying and one race, with no heat."@en ;
+    skos:broader arc:race-session ;
+    skos:related arc:feature, arc:fast-four-format, arc:inverted-grid ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "Conversation with Connor, 20 December 2026" ;
+    dct:source "src/lib/FormatExplainer.svelte" ;
+    dct:source "src/lib/server/event-types.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:feature
+    a skos:Concept ;
+    skos:prefLabel "Feature"@en ;
+    skos:definition "The main race of every event, and its only race when the event has no heat; it is where finishing points are paid. It runs after the heat when there is one, to a length set for that event."@en ;
+    skos:broader arc:race-session ;
+    skos:related arc:heat, arc:feature-win, arc:fast-four-format, arc:feature-points ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "Conversation with Connor, 20 December 2026" ;
+    dct:source "src/lib/FormatExplainer.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:entry
+    a skos:Concept ;
+    skos:prefLabel "Entry"@en ;
+    skos:definition "One driver's part in one session as iRacing reported it: positions, laps, incidents and lap times."@en ;
+    skos:related arc:driver, arc:driver-name, arc:session, arc:classification, arc:position, arc:laps-completed, arc:reason-out, arc:incident ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    dct:source "data/eventresult-86498933.json" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:ai-car
+    a skos:Concept ;
+    skos:prefLabel "AI car"@en ;
+    skos:definition "A computer-driven car in a session, removed before the session is classified."@en ;
+    skos:related arc:classification ;
+    dct:source "src/lib/server/import/build-document.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:no-show
+    a skos:Concept ;
+    skos:prefLabel "No-show"@en ;
+    skos:definition "An entrant who completed no laps in a session and is left out of that session's classification."@en ;
+    skos:related arc:classification, arc:laps-completed ;
+    dct:source "src/lib/server/import/build-document.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:classification
+    a skos:Concept ;
+    skos:prefLabel "Classification"@en ;
+    skos:definition "A session's order after AI cars and no-shows are removed and the remaining drivers are ranked again from first."@en ;
+    skos:related arc:entry, arc:ai-car, arc:no-show, arc:position, arc:processing ;
+    dct:source "src/lib/server/import/build-document.js" ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:position
+    a skos:Concept ;
+    skos:prefLabel "Position"@en ;
+    skos:definition "A driver's place in a session's order."@en ;
+    skos:narrower arc:starting-position, arc:finishing-position ;
+    skos:related arc:entry, arc:classification ;
+    dct:source "src/lib/server/import/build-document.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:starting-position
+    a skos:Concept ;
+    skos:prefLabel "Starting position"@en ;
+    skos:altLabel "grid slot"@en ;
+    skos:definition "The place a driver starts a race from."@en ;
+    skos:broader arc:position ;
+    skos:related arc:race-session, arc:positions-gained, arc:inverted-grid ;
+    dct:source "src/lib/server/import/build-document.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:finishing-position
+    a skos:Concept ;
+    skos:prefLabel "Finishing position"@en ;
+    skos:altLabel "finish"@en ;
+    skos:definition "The place a driver holds when a session ends."@en ;
+    skos:broader arc:position ;
+    skos:related arc:positions-gained, arc:gap, arc:points-table ;
+    dct:source "src/lib/server/import/build-document.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:positions-gained
+    a skos:Concept ;
+    skos:prefLabel "Positions gained"@en ;
+    skos:definition "The places a driver made up from the heat grid, or the feature grid when there is no heat, to the feature finish."@en ;
+    skos:example "Starting the heat 8th and finishing the feature 3rd is 5 positions gained."@en ;
+    skos:related arc:starting-position, arc:finishing-position ;
+    dct:source "src/lib/format.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:lap-led
+    a skos:Concept ;
+    skos:prefLabel "Lap led"@en ;
+    skos:definition "A lap a driver completed in first place in a race."@en ;
+    skos:related arc:race-session, arc:lap-led-bonus ;
+    dct:source "src/lib/server/import/build-document.js" ;
+    dct:source "src/lib/FormatExplainer.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:best-lap
+    a skos:Concept ;
+    skos:prefLabel "Best lap"@en ;
+    skos:definition "A driver's fastest lap in a session."@en ;
+    skos:related arc:qualifying, arc:average-lap, arc:pole ;
+    dct:source "src/lib/server/import/build-document.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:average-lap
+    a skos:Concept ;
+    skos:prefLabel "Average lap"@en ;
+    skos:hiddenLabel "average_lap"@en ;
+    skos:definition "A driver's mean lap time over a session, as iRacing reported it."@en ;
+    skos:related arc:best-lap ;
+    dct:source "data/eventresult-86498933.json" ;
+    dct:source "src/lib/server/import/build-document.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:laps-completed
+    a skos:Concept ;
+    skos:prefLabel "Laps completed"@en ;
+    skos:hiddenLabel "laps_complete"@en ;
+    skos:definition "The number of laps a driver finished in a session, as iRacing reported it."@en ;
+    skos:related arc:entry, arc:no-show, arc:incidents-per-corner ;
+    dct:source "data/eventresult-86498933.json" ;
+    dct:source "src/lib/server/import/build-document.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:reason-out
+    a skos:Concept ;
+    skos:prefLabel "Reason out"@en ;
+    skos:hiddenLabel "reason_out"@en ;
+    skos:definition "iRacing's word for how a driver's session ended."@en ;
+    skos:example "Running, for a driver still on track at the finish."@en ;
+    skos:related arc:entry ;
+    dct:source "data/eventresult-86498933.json" ;
+    dct:source "src/lib/server/import/build-document.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:pole
+    a skos:Concept ;
+    skos:prefLabel "Pole"@en ;
+    skos:definition "The fastest qualifier of an event."@en ;
+    skos:related arc:qualifying, arc:best-lap, arc:inverted-grid, arc:sweep ;
+    dct:source "src/lib/FormatExplainer.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:feature-win
+    a skos:Concept ;
+    skos:prefLabel "Feature win"@en ;
+    skos:definition "Winning the feature."@en ;
+    skos:related arc:feature, arc:sweep ;
+    dct:source "src/lib/FormatExplainer.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:gap
+    a skos:Concept ;
+    skos:prefLabel "Gap"@en ;
+    skos:altLabel "interval"@en ;
+    skos:definition "How far behind the session leader a driver finished: behind the pole time in qualifying, behind the winner in a race."@en ;
+    skos:related arc:finishing-position ;
+    dct:source "src/lib/server/import/build-document.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:incident
+    a skos:Concept ;
+    skos:prefLabel "Incident"@en ;
+    skos:definition "An incident point iRacing charges a driver in a session, for example for contact or leaving the track."@en ;
+    skos:related arc:driving-rule, arc:entry, arc:incidents-per-corner ;
+    dct:source "data/eventresult-86498933.json" ;
+    dct:source "src/lib/server/stake/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+# ----------------------------------------------------------------------
+# Fast Four format
+# ----------------------------------------------------------------------
+
+arc:collection-format
+    a skos:Collection ;
+    skos:prefLabel "Fast Four format"@en ;
+    skos:member
+        arc:fast-four-format ,
+        arc:fast-four ,
+        arc:inverted-grid ,
+        arc:sweep .
+
+arc:fast-four-format
+    a skos:Concept ;
+    skos:prefLabel "Fast Four format"@en ;
+    skos:definition "The club's round format: open qualifying, a heat started from an inverted grid for the top eight, then a feature where finishing points are paid, with points for the four quickest qualifiers; the heat and feature vary in length from event to event. An event with no heat runs qualifying and the feature only."@en ;
+    skos:related arc:qualifying, arc:heat, arc:feature, arc:fast-four, arc:inverted-grid, arc:sweep, arc:points-format ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/lib/FormatExplainer.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:fast-four
+    a skos:Concept ;
+    skos:prefLabel "Fast Four"@en ;
+    skos:definition "The four quickest qualifiers of a round, who bank points for the grid places the invert takes from them. They are paid in an event with no heat too."@en ;
+    skos:example "Qualifying 1st to 4th pays 7, 5, 3 and 1."@en ;
+    skos:related arc:qualifying, arc:fast-four-format, arc:inverted-grid, arc:qualifying-points ;
+    dct:source "src/lib/FormatExplainer.svelte" ;
+    dct:source "analogracingclub.com, as read on 20 December 2026" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:inverted-grid
+    a skos:Concept ;
+    skos:prefLabel "Inverted grid"@en ;
+    skos:altLabel "invert"@en ;
+    skos:definition "The starting order of the heat, with the top eight qualifiers reversed so that pole starts eighth. An event with no heat has none."@en ;
+    skos:related arc:qualifying, arc:heat, arc:starting-position, arc:pole, arc:fast-four-format, arc:fast-four ;
+    dct:source "src/lib/FormatExplainer.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:sweep
+    a skos:Concept ;
+    skos:prefLabel "Sweep"@en ;
+    skos:definition "Pole, the feature win and a lap led in the same round: the most a round can pay."@en ;
+    skos:example "30 points under Fast Four v2 (7 + 22 + 1)."@en ;
+    skos:related arc:pole, arc:feature-win, arc:fast-four-format, arc:lap-led-bonus ;
+    dct:source "src/lib/FormatExplainer.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+# ----------------------------------------------------------------------
+# Scoring
+# ----------------------------------------------------------------------
+
+arc:collection-scoring
+    a skos:Collection ;
+    skos:prefLabel "Scoring"@en ;
+    skos:member
+        arc:points ,
+        arc:points-format ,
+        arc:incremental-format ,
+        arc:points-table ,
+        arc:field-size-scale ,
+        arc:qualifying-points ,
+        arc:feature-points ,
+        arc:lap-led-bonus ,
+        arc:standings ,
+        arc:dropped-round .
+
+arc:points
+    a skos:Concept ;
+    skos:prefLabel "Points"@en ;
+    skos:definition "What a session pays a driver under the event's points format."@en ;
+    skos:narrower arc:qualifying-points, arc:feature-points, arc:lap-led-bonus ;
+    skos:related arc:performance-rank, arc:points-format, arc:standings, arc:stake-pool, arc:clean-driving-multiplier ;
+    dct:source "src/lib/server/scoring/formats.js" ;
+    dct:source "Conversation with Connor, December 2026" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:points-format
+    a skos:Concept ;
+    skos:prefLabel "Points format"@en ;
+    skos:definition "A named, versioned set of rules for what each session pays; every event is linked to exactly one, and a version is never changed once used."@en ;
+    skos:example "Fast Four v1 and Fast Four v2 are two versions."@en ;
+    skos:narrower arc:incremental-format ;
+    skos:related arc:championship, arc:event, arc:round-parameter, arc:fast-four-format, arc:points, arc:points-table, arc:field-size-scale, arc:processing ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    dct:source "src/lib/server/scoring/formats.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:incremental-format
+    a skos:Concept ;
+    skos:prefLabel "Incremental format"@en ;
+    skos:altLabel "Incremental"@en ;
+    skos:hiddenLabel "field-size"@en ;
+    skos:definition "The points format for one-off events: the feature pays by the field-size scale, with no qualifying points and no lap-led bonus."@en ;
+    skos:example "The Long Beach single session of November 2026: nine classified drivers, paid 9 down to 1."@en ;
+    skos:broader arc:points-format ;
+    skos:related arc:single-session, arc:special-event, arc:field-size-scale ;
+    dct:source "Conversation with Connor, 20 December 2026" ;
+    dct:source "src/lib/server/scoring/formats.js" ;
+    dct:source "analogracingclub.com, as read on 20 December 2026" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:points-table
+    a skos:Concept ;
+    skos:prefLabel "Points table"@en ;
+    skos:definition "A points rule that pays a fixed amount for each finishing position."@en ;
+    skos:example "Fast Four v2 feature: 22, 19, 17, 15, 13, then one less per place down to 2 for 16th."@en ;
+    skos:related arc:finishing-position, arc:points-format, arc:field-size-scale, arc:feature-points ;
+    dct:source "src/lib/server/scoring/formats.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:field-size-scale
+    a skos:Concept ;
+    skos:prefLabel "Field-size scale"@en ;
+    skos:definition "A points rule that pays last place 1 and one more for each place above it, so a win is worth the number of classified finishers."@en ;
+    skos:example "With 10 classified drivers, first scores 10 and last scores 1."@en ;
+    skos:related arc:points-format, arc:incremental-format, arc:points-table ;
+    dct:source "src/lib/server/scoring/formats.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:qualifying-points
+    a skos:Concept ;
+    skos:prefLabel "Qualifying points"@en ;
+    skos:definition "Points paid for qualifying position."@en ;
+    skos:example "7, 5, 3 and 1 for the top four under the Fast Four format."@en ;
+    skos:broader arc:points ;
+    skos:related arc:qualifying, arc:fast-four ;
+    dct:source "src/lib/FormatExplainer.svelte" ;
+    dct:source "src/lib/server/scoring/formats.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:feature-points
+    a skos:Concept ;
+    skos:prefLabel "Feature points"@en ;
+    skos:definition "Points paid for finishing position in the feature."@en ;
+    skos:example "22 for the win under Fast Four v2, and 1 for every place from 17th to 32nd."@en ;
+    skos:broader arc:points ;
+    skos:related arc:feature, arc:points-table ;
+    dct:source "src/lib/FormatExplainer.svelte" ;
+    dct:source "src/lib/server/scoring/formats.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:lap-led-bonus
+    a skos:Concept ;
+    skos:prefLabel "Lap-led bonus"@en ;
+    skos:definition "One point for leading at least one lap in a race, paid once per round however many races the driver leads."@en ;
+    skos:broader arc:points ;
+    skos:related arc:lap-led, arc:sweep ;
+    dct:source "src/lib/FormatExplainer.svelte" ;
+    dct:source "src/lib/server/import/build-document.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:standings
+    a skos:Concept ;
+    skos:prefLabel "Championship standings"@en ;
+    skos:altLabel "standings"@en ;
+    skos:definition "The ranking of drivers in a championship by their points across its rounds, after round parameters and dropped rounds."@en ;
+    skos:related arc:championship, arc:round-parameter, arc:points, arc:dropped-round ;
+    dct:source "src/lib/server/standings/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:dropped-round
+    a skos:Concept ;
+    skos:prefLabel "Dropped round"@en ;
+    skos:definition "One of a driver's lowest-scoring rounds, missed rounds included, left out of their championship total where the championship allows drops."@en ;
+    skos:related arc:championship-round, arc:standings ;
+    dct:source "src/lib/server/standings/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+# ----------------------------------------------------------------------
+# Stake
+# ----------------------------------------------------------------------
+
+arc:collection-stake
+    a skos:Collection ;
+    skos:prefLabel "Stake"@en ;
+    skos:member
+        arc:stake ,
+        arc:stake-points ,
+        arc:stake-pool ,
+        arc:clean-driving-multiplier ,
+        arc:incidents-per-corner ,
+        arc:provisional ,
+        arc:cleanest-driver ,
+        arc:stake-exclusion .
+
+arc:stake
+    a skos:Concept ;
+    skos:prefLabel "Stake"@en ;
+    skos:definition "A driver's share of all points paid in a season, scaled by how cleanly they drove; it is converted into stake points for the polls that shape the next season and resets when that season starts."@en ;
+    skos:example "A driver holding 12.5% of the season's stake."@en ;
+    skos:related arc:driver, arc:stakeholder, arc:profile, arc:season, arc:stake-points, arc:stake-pool, arc:clean-driving-multiplier, arc:provisional, arc:stake-exclusion ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/routes/about/+page.svelte" ;
+    dct:source "src/lib/server/stake/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:stake-points
+    a skos:Concept ;
+    skos:prefLabel "Stake points"@en ;
+    skos:definition "Whole points given to drivers in proportion to their stake, which they place on options in polls. A poll takes them from one season's stake when it is created, and they add up to the total the admin set for that poll."@en ;
+    skos:example "With 100 stake points to distribute, a driver holding a quarter of the season's stake receives 25."@en ;
+    skos:related arc:stake, arc:poll, arc:allocation ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
+    skos:editorialNote "For review. Changed 20 December 2026 for accounts, profiles and polls. The second sentence is new. Check: stake points are fixed when the poll is created (the admin can take them again from the season's stake until the poll closes), shares are rounded by largest remainder so they add up exactly, and a driver whose share rounds to 0 holds none."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:stake-pool
+    a skos:Concept ;
+    skos:prefLabel "Stake pool"@en ;
+    skos:definition "Every point paid to every driver across a season's events: championship rounds, single sessions and special events."@en ;
+    skos:related arc:performance-rank, arc:season, arc:points, arc:stake, arc:stake-exclusion ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/lib/server/stake/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:clean-driving-multiplier
+    a skos:Concept ;
+    skos:prefLabel "Clean-driving multiplier"@en ;
+    skos:definition "The factor between 0.5 and 1.5 applied to a driver's points when stake is calculated, set by where their incidents per corner sits against the field's median."@en ;
+    skos:example "A driver at the median rate is 1.0."@en ;
+    skos:related arc:points, arc:stake, arc:incidents-per-corner, arc:provisional, arc:cleanest-driver ;
+    dct:source "src/lib/server/stake/index.js" ;
+    dct:source "src/lib/stake-rules.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:incidents-per-corner
+    a skos:Concept ;
+    skos:prefLabel "Incidents per corner"@en ;
+    skos:altLabel "IPC"@en ;
+    skos:definition "A driver's race incidents divided by the corners they drove, measured over their last five events raced."@en ;
+    skos:example "12 incidents over 400 corners is 0.030; an oval's corners count as half."@en ;
+    skos:related arc:cleanliness-rank, arc:laps-completed, arc:incident, arc:clean-driving-multiplier, arc:cleanest-driver, arc:layout, arc:corners-per-lap, arc:track-category ;
+    dct:source "src/lib/server/stake/index.js" ;
+    dct:source "src/lib/stake-rules.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:provisional
+    a skos:Concept ;
+    skos:prefLabel "Provisional"@en ;
+    skos:definition "The status of a driver with fewer than three events raced: they hold no stake yet and their multiplier stays at 1."@en ;
+    skos:related arc:cleanliness-rank, arc:stake, arc:clean-driving-multiplier ;
+    dct:source "src/lib/stake-rules.js" ;
+    dct:source "src/routes/stake/+page.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:cleanest-driver
+    a skos:Concept ;
+    skos:prefLabel "Cleanest driver"@en ;
+    skos:definition "The driver with the lowest incidents per corner in the field, provided it beats the median."@en ;
+    skos:related arc:cleanliness-rank, arc:clean-driving-multiplier, arc:incidents-per-corner ;
+    dct:source "src/lib/server/stake/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:stake-exclusion
+    a skos:Concept ;
+    skos:prefLabel "Stake exclusion"@en ;
+    skos:definition "A choice made at upload that keeps one event's points out of the season's stake."@en ;
+    skos:related arc:stake, arc:stake-pool, arc:upload ;
+    dct:source "src/routes/admin/+page.svelte" ;
+    dct:source "src/lib/server/season.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+# ----------------------------------------------------------------------
+# Polls
+# ----------------------------------------------------------------------
+
+arc:collection-polls
+    a skos:Collection ;
+    skos:prefLabel "Polls"@en ;
+    skos:member
+        arc:poll ,
+        arc:car-poll ,
+        arc:track-poll ,
+        arc:poll-option ,
+        arc:ballot ,
+        arc:allocation ,
+        arc:tally ,
+        arc:poll-winner ,
+        arc:tie-break ,
+        arc:stage ,
+        arc:poll-status ,
+        arc:schedule-poll ,
+        arc:no-repeat-rule ,
+        arc:winner-count ,
+        arc:shortlist ,
+        arc:poll-window ,
+        arc:track-selection ,
+        arc:pick .
+
+arc:poll
+    a skos:Concept ;
+    skos:prefLabel "Poll"@en ;
+    skos:hiddenLabel "vote"@en ;
+    skos:hiddenLabel "vote session"@en ;
+    skos:definition "A named decision the club puts to its drivers: they place their stake points on its options, and one or more options win."@en ;
+    skos:example "Winter car poll, final."@en ;
+    skos:narrower arc:car-poll, arc:track-poll ;
+    skos:related arc:stakeholder, arc:stake-points, arc:poll-option, arc:ballot, arc:tally, arc:poll-winner, arc:stage, arc:poll-status, arc:winner-count, arc:shortlist, arc:poll-window ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/routes/about/+page.svelte" ;
+    dct:source "src/lib/server/vote/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:car-poll
+    a skos:Concept ;
+    skos:prefLabel "Car poll"@en ;
+    skos:hiddenLabel "car vote"@en ;
+    skos:definition "A poll whose options are cars; it selects one or more."@en ;
+    skos:example "The poll that decides the car the next championship races."@en ;
+    skos:broader arc:poll ;
+    skos:related arc:championship, arc:stage, arc:car, arc:car-catalog ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/routes/about/+page.svelte" ;
+    dct:source "src/lib/server/vote/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:track-poll
+    a skos:Concept ;
+    skos:prefLabel "Track poll"@en ;
+    skos:hiddenLabel "community vote"@en ;
+    skos:hiddenLabel "track vote"@en ;
+    skos:definition "A poll whose options are tracks with their layouts; it selects one or more."@en ;
+    skos:example "The poll that fills the rounds left open when picking drivers opt out."@en ;
+    skos:broader arc:poll ;
+    skos:narrower arc:schedule-poll ;
+    skos:related arc:track-selection, arc:track, arc:layout ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/lib/server/track-selection/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:poll-option
+    a skos:Concept ;
+    skos:prefLabel "Poll option"@en ;
+    skos:altLabel "option"@en ;
+    skos:altLabel "selection"@en ;
+    skos:definition "One of the things a poll lets drivers choose between."@en ;
+    skos:example "A car in a car poll; a track and layout in a track poll."@en ;
+    skos:related arc:poll, arc:allocation, arc:tie-break, arc:shortlist ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/lib/server/vote/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:ballot
+    a skos:Concept ;
+    skos:prefLabel "Ballot"@en ;
+    skos:definition "One driver's saved allocations in a poll, which they can change until the poll closes."@en ;
+    skos:related arc:driver, arc:driver-account, arc:poll, arc:allocation, arc:poll-status ;
+    dct:source "src/lib/server/vote/index.js" ;
+    dct:source "src/lib/server/track-selection/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:allocation
+    a skos:Concept ;
+    skos:prefLabel "Allocation"@en ;
+    skos:definition "The number of stake points a ballot puts on one option."@en ;
+    skos:example "A driver with 25 stake points puts 15 on one car and 10 on another."@en ;
+    skos:related arc:stake-points, arc:poll-option, arc:ballot, arc:tally ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/lib/server/vote/index.js" ;
+    dct:source "src/lib/server/track-selection/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:tally
+    a skos:Concept ;
+    skos:prefLabel "Tally"@en ;
+    skos:definition "The stake points placed on each option of a poll, added up across its ballots."@en ;
+    skos:related arc:poll, arc:allocation, arc:poll-winner, arc:tie-break ;
+    dct:source "src/lib/server/vote/index.js" ;
+    dct:source "src/lib/server/track-selection/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:poll-winner
+    a skos:Concept ;
+    skos:prefLabel "Poll winner"@en ;
+    skos:definition "An option a poll selects when it closes: one of those holding the most stake points, up to the poll's winner count. An option nobody put points on is not selected."@en ;
+    skos:related arc:poll, arc:tally, arc:tie-break, arc:schedule-poll, arc:no-repeat-rule, arc:winner-count, arc:shortlist ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/lib/server/vote/index.js" ;
+    dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
+    skos:editorialNote "For review. Changed 20 December 2026 for accounts, profiles and polls. The sentence about options with no points is new. Check: an option nobody put points on never wins, so a poll can end with fewer winners than its winner count."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:tie-break
+    a skos:Concept ;
+    skos:prefLabel "Tie-break"@en ;
+    skos:definition "How a poll orders options that hold the same stake points: the option more drivers put points on ranks higher, then the option listed first in the poll."@en ;
+    skos:related arc:poll-option, arc:tally, arc:poll-winner ;
+    dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: this order decides who wins when options are level at the cut. The alternative was to leave a tie for the admin to settle."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:stage
+    a skos:Concept ;
+    skos:prefLabel "Stage"@en ;
+    skos:altLabel "two-stage poll"@en ;
+    skos:definition "One of the polls a decision is taken in. A first stage narrows the options to a shortlist and closes at its time; the final stage decides between them, and does not start until the admin starts it. Each stage starts from zero: no points placed in one stage carry into the next."@en ;
+    skos:example "A two-stage car poll: the first stage narrows eight cars to three, then the poll waits until the admin starts the final between the three."@en ;
+    skos:related arc:admin, arc:poll, arc:car-poll, arc:poll-status, arc:winner-count, arc:shortlist ;
+    dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: the final stage starts with every option on zero and every driver holding their full stake points again, as you said. The final has no window until you start it and give it a closing time."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:poll-status
+    a skos:Concept ;
+    skos:prefLabel "Poll status"@en ;
+    skos:definition "Where a poll stands: not started until the admin gives it a window, scheduled before the window opens, open while ballots can be saved, and closed after."@en ;
+    skos:example "The final stage of a car poll is not started until the admin starts it."@en ;
+    skos:related arc:poll, arc:ballot, arc:stage, arc:poll-window ;
+    dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: the tally is hidden from drivers while a poll is open and shown to everyone once it closes; the admin sees it throughout, with each driver's ballot."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:schedule-poll
+    a skos:Concept ;
+    skos:prefLabel "Schedule poll"@en ;
+    skos:definition "A track poll that decides the tracks of named rounds of one championship's schedule: a single round, or several rounds filled from one tally, the track with the most stake points taking the earliest round. The admin puts its winners on the schedule."@en ;
+    skos:example "For a championship of seven rounds, rounds 1 and 7 each get a schedule poll, held at the same time and shown side by side; a third poll fills rounds 2 to 6 with its top five tracks."@en ;
+    skos:broader arc:track-poll ;
+    skos:related arc:championship, arc:round-number, arc:schedule, arc:round-count, arc:poll-winner, arc:no-repeat-rule ;
+    dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: the opening and closing rounds are two separate polls, so a driver has their full stake points in each; and a poll for several rounds gives the earliest round to the track with the most points."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:no-repeat-rule
+    a skos:Concept ;
+    skos:prefLabel "No-repeat rule"@en ;
+    skos:definition "A track fills at most one round of a championship's schedule. When schedule polls would place it twice, the round where it holds more stake points keeps it and the other round takes its next track; level on points, the earlier round keeps it."@en ;
+    skos:example "A track tops both the opening-round poll and the closing-round poll: it opens the championship if it holds more points there, and the closing round goes to that poll's second track."@en ;
+    skos:related arc:schedule, arc:poll-winner, arc:schedule-poll, arc:track ;
+    dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: you said the opening and closing rounds cannot be the same track. This applies the rule to every schedule poll of the championship, so a track that already won a round is passed over in a later poll too."@en ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:winner-count
+    a skos:Concept ;
+    skos:prefLabel "Winner count"@en ;
+    skos:hiddenLabel "slots"@en ;
+    skos:definition "How many options a poll selects, set when the poll is created."@en ;
+    skos:example "Three, to narrow a field of cars; one, to decide."@en ;
+    skos:related arc:poll, arc:poll-winner, arc:stage ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "src/lib/server/vote/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:shortlist
+    a skos:Concept ;
+    skos:prefLabel "Shortlist"@en ;
+    skos:definition "The winners of one poll used as the options of a later poll."@en ;
+    skos:example "A car poll narrows the field to three cars, and the final car poll is held between those three."@en ;
+    skos:related arc:poll, arc:poll-option, arc:poll-winner, arc:stage ;
+    dct:source "Conversation with Connor, December 2026" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:poll-window
+    a skos:Concept ;
+    skos:prefLabel "Poll window"@en ;
+    skos:hiddenLabel "vote window"@en ;
+    skos:definition "The period between a poll's opening and closing times."@en ;
+    skos:related arc:poll, arc:poll-status ;
+    dct:source "src/lib/server/vote/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:track-selection
+    a skos:Concept ;
+    skos:prefLabel "Track selection"@en ;
+    skos:definition "The process that sets the next championship's schedule round by round, each track chosen by a named driver or by a track poll."@en ;
+    skos:related arc:championship, arc:schedule, arc:track-poll, arc:pick, arc:track-type, arc:track-catalog ;
+    dct:source "src/routes/about/+page.svelte" ;
+    dct:source "src/lib/server/track-selection/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:pick
+    a skos:Concept ;
+    skos:prefLabel "Pick"@en ;
+    skos:definition "One driver's choice for one round in a track selection: track, layout, weather and a short note."@en ;
+    skos:related arc:driver, arc:track-selection, arc:track, arc:layout, arc:weather ;
+    dct:source "src/lib/server/track-selection/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+# ----------------------------------------------------------------------
+# Cars and tracks
+# ----------------------------------------------------------------------
+
+arc:collection-cars-tracks
+    a skos:Collection ;
+    skos:prefLabel "Cars and tracks"@en ;
+    skos:member
+        arc:car ,
+        arc:car-catalog ,
+        arc:track ,
+        arc:layout ,
+        arc:corners-per-lap ,
+        arc:track-category ,
+        arc:track-type ,
+        arc:road-course ,
+        arc:short-track ,
+        arc:speedway ,
+        arc:superspeedway ,
+        arc:dirt-oval ,
+        arc:rallycross ,
+        arc:track-catalog ,
+        arc:weather .
+
+arc:car
+    a skos:Concept ;
+    skos:prefLabel "Car"@en ;
+    skos:definition "The model of car raced in an event; a championship races one car throughout."@en ;
+    skos:example "Supercars Gen 3."@en ;
+    skos:related arc:iracing-id, arc:championship, arc:event, arc:car-poll, arc:car-catalog ;
+    dct:source "src/lib/server/vote/index.js" ;
+    dct:source "src/routes/about/+page.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:car-catalog
+    a skos:Concept ;
+    skos:prefLabel "Car catalog"@en ;
+    skos:definition "The fixed list of cars the admin can offer as options in a car poll."@en ;
+    skos:related arc:car-poll, arc:car ;
+    dct:source "src/lib/server/vote/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:track
+    a skos:Concept ;
+    skos:prefLabel "Track"@en ;
+    skos:definition "A circuit in iRacing where an event is run."@en ;
+    skos:example "Portland International Raceway."@en ;
+    skos:related arc:event, arc:track-poll, arc:no-repeat-rule, arc:pick, arc:layout, arc:track-catalog ;
+    dct:source "data/eventresult-86498933.json" ;
+    dct:source "src/lib/server/tracks/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:layout
+    a skos:Concept ;
+    skos:prefLabel "Layout"@en ;
+    skos:altLabel "configuration"@en ;
+    skos:hiddenLabel "config"@en ;
+    skos:definition "One configuration of a track, with its own length, corner count and track type."@en ;
+    skos:example "Portland International Raceway, Full Circuit."@en ;
+    skos:related arc:iracing-id, arc:incidents-per-corner, arc:track-poll, arc:pick, arc:track, arc:corners-per-lap, arc:track-category, arc:track-type ;
+    dct:source "data/eventresult-86498933.json" ;
+    dct:source "src/lib/server/tracks/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:corners-per-lap
+    a skos:Concept ;
+    skos:prefLabel "Corners per lap"@en ;
+    skos:altLabel "corner count"@en ;
+    skos:hiddenLabel "corners_per_lap"@en ;
+    skos:definition "The number of corners in one lap of a layout, as iRacing reported it with the event."@en ;
+    skos:example "12 at Portland International Raceway, Full Circuit."@en ;
+    skos:related arc:incidents-per-corner, arc:layout ;
+    dct:source "data/eventresult-86498933.json" ;
+    dct:source "src/lib/stake-rules.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:track-category
+    a skos:Concept ;
+    skos:prefLabel "Track category"@en ;
+    skos:hiddenLabel "category"@en ;
+    skos:definition "iRacing's own grouping of the layout an event ran on, reported with the event and kept apart from track type, which comes from the track catalog."@en ;
+    skos:example "Road, for Portland International Raceway, Full Circuit; an oval's corners count as half toward incidents per corner."@en ;
+    skos:related arc:incidents-per-corner, arc:layout, arc:track-type ;
+    dct:source "data/eventresult-86498933.json" ;
+    dct:source "src/lib/stake-rules.js" ;
+    dct:source "src/lib/server/import/build-document.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:track-type
+    a skos:Concept ;
+    skos:prefLabel "Track type"@en ;
+    skos:definition "The kind of layout, used to limit which layouts may be chosen in a track selection."@en ;
+    skos:narrower arc:road-course, arc:short-track, arc:speedway, arc:superspeedway, arc:dirt-oval, arc:rallycross ;
+    skos:related arc:track-selection, arc:layout, arc:track-category ;
+    dct:source "src/lib/server/track-selection/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:road-course
+    a skos:Concept ;
+    skos:prefLabel "Road course"@en ;
+    skos:definition "A layout with both left and right turns; the kind the club prefers."@en ;
+    skos:broader arc:track-type ;
+    dct:source "src/lib/server/track-selection/index.js" ;
+    dct:source "src/routes/about/+page.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:short-track
+    a skos:Concept ;
+    skos:prefLabel "Short track"@en ;
+    skos:definition "A short paved oval."@en ;
+    skos:broader arc:track-type ;
+    dct:source "src/lib/server/track-selection/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:speedway
+    a skos:Concept ;
+    skos:prefLabel "Speedway"@en ;
+    skos:definition "A paved oval of intermediate length."@en ;
+    skos:broader arc:track-type ;
+    dct:source "src/lib/server/track-selection/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:superspeedway
+    a skos:Concept ;
+    skos:prefLabel "Superspeedway"@en ;
+    skos:definition "One of the longest, fastest paved ovals."@en ;
+    skos:broader arc:track-type ;
+    dct:source "src/lib/server/track-selection/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:dirt-oval
+    a skos:Concept ;
+    skos:prefLabel "Dirt oval"@en ;
+    skos:definition "An oval with a dirt surface."@en ;
+    skos:broader arc:track-type ;
+    dct:source "src/lib/server/track-selection/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:rallycross
+    a skos:Concept ;
+    skos:prefLabel "Rallycross"@en ;
+    skos:definition "A layout that mixes paved and dirt sections."@en ;
+    skos:broader arc:track-type ;
+    dct:source "src/lib/server/track-selection/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:track-catalog
+    a skos:Concept ;
+    skos:prefLabel "Track catalog"@en ;
+    skos:definition "The club's list of current iRacing tracks and layouts, imported from Sim Racer Hub."@en ;
+    skos:related arc:track-selection, arc:track ;
+    dct:source "src/lib/server/tracks/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:weather
+    a skos:Concept ;
+    skos:prefLabel "Weather"@en ;
+    skos:definition "The conditions set for a round."@en ;
+    skos:example "Dry, wet, dry to wet, or wet to dry."@en ;
+    skos:related arc:pick ;
+    dct:source "src/lib/server/track-selection/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+# ----------------------------------------------------------------------
+# Media
+# ----------------------------------------------------------------------
+
+arc:collection-media
+    a skos:Collection ;
+    skos:prefLabel "Media"@en ;
+    skos:member
+        arc:photo ,
+        arc:featured-photo ,
+        arc:video ,
+        arc:channel .
+
+arc:photo
+    a skos:Concept ;
+    skos:prefLabel "Race photo"@en ;
+    skos:altLabel "photo"@en ;
+    skos:definition "An image the admin attaches to an event, shown in the event's gallery."@en ;
+    skos:narrower arc:featured-photo ;
+    skos:related arc:event, arc:file-store ;
+    dct:source "src/lib/server/images.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:featured-photo
+    a skos:Concept ;
+    skos:prefLabel "Featured photo"@en ;
+    skos:definition "The one race photo chosen to represent an event; the newest event's is the site's link-preview image."@en ;
+    skos:broader arc:photo ;
+    dct:source "src/lib/server/og.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> .
+
+arc:video
+    a skos:Concept ;
+    skos:prefLabel "Race video"@en ;
+    skos:altLabel "video"@en ;
+    skos:definition "A YouTube upload from a followed channel whose description names the club's site, shown with the event it belongs to."@en ;
+    skos:related arc:event, arc:channel ;
+    dct:source "src/lib/server/videos/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:channel
+    a skos:Concept ;
+    skos:prefLabel "Channel"@en ;
+    skos:definition "A YouTube channel the admin follows for race videos."@en ;
+    skos:related arc:video ;
+    dct:source "src/lib/server/videos/index.js" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+# ----------------------------------------------------------------------
+# Data pipeline
+# ----------------------------------------------------------------------
+
+arc:collection-data
+    a skos:Collection ;
+    skos:prefLabel "Data pipeline"@en ;
+    skos:member
+        arc:upload ,
+        arc:event-file ,
+        arc:file-store ,
+        arc:bucket ,
+        arc:content-hash ,
+        arc:file-record ,
+        arc:mapping ,
+        arc:lift ,
+        arc:raw-graph ,
+        arc:processed-graph ,
+        arc:processing ,
+        arc:replay .
+
+arc:upload
+    a skos:Concept ;
+    skos:prefLabel "Upload"@en ;
+    skos:definition "The admin's act of submitting an event file and saying what the event is."@en ;
+    skos:related arc:admin, arc:event, arc:event-name, arc:stake-exclusion, arc:event-file ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    dct:source "src/routes/admin/+page.svelte" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:event-file
+    a skos:Concept ;
+    skos:prefLabel "Event file"@en ;
+    skos:altLabel "event-result JSON"@en ;
+    skos:definition "The JSON file iRacing produces for one event, kept unchanged as the source of everything known about that event."@en ;
+    skos:related arc:event, arc:upload, arc:file-store, arc:file-record, arc:lift, arc:raw-graph, arc:replay ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    dct:source "data/eventresult-86498933.json" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:file-store
+    a skos:Concept ;
+    skos:prefLabel "File store"@en ;
+    skos:definition "Where original files are kept unchanged, each addressed by its content hash."@en ;
+    skos:related arc:photo, arc:event-file, arc:bucket, arc:content-hash, arc:file-record ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:bucket
+    a skos:Concept ;
+    skos:prefLabel "Bucket"@en ;
+    skos:definition "A named section of the file store for one kind of file."@en ;
+    skos:example "events, photos."@en ;
+    skos:related arc:file-store ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:content-hash
+    a skos:Concept ;
+    skos:prefLabel "Content hash"@en ;
+    skos:definition "The SHA-256 of a file's bytes, used as the file's key in the file store and in its IRI."@en ;
+    skos:related arc:file-store, arc:file-record ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:file-record
+    a skos:Concept ;
+    skos:prefLabel "File record"@en ;
+    skos:definition "The graph's description of one stored file: its content hash, media type, bucket and key."@en ;
+    skos:related arc:event-file, arc:file-store, arc:content-hash ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:mapping
+    a skos:Concept ;
+    skos:prefLabel "Mapping"@en ;
+    skos:altLabel "RML mapping"@en ;
+    skos:definition "The declarative rules that say how the fields of an event file become RDF."@en ;
+    skos:related arc:lift ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:lift
+    a skos:Concept ;
+    skos:prefLabel "Lift"@en ;
+    skos:definition "Turning an event file into RDF exactly as iRacing reported it, by running the mapping."@en ;
+    skos:related arc:event-file, arc:mapping, arc:raw-graph, arc:processing, arc:replay ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:raw-graph
+    a skos:Concept ;
+    skos:prefLabel "Raw graph"@en ;
+    skos:definition "The named graph that holds one event as iRacing reported it, before any club rule is applied."@en ;
+    skos:related arc:event, arc:event-file, arc:lift, arc:processed-graph, arc:processing ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:processed-graph
+    a skos:Concept ;
+    skos:prefLabel "Processed graph"@en ;
+    skos:definition "The named graph that holds one event after processing: its classification, session kinds, points and links to season and championship."@en ;
+    skos:related arc:event, arc:raw-graph, arc:processing ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:processing
+    a skos:Concept ;
+    skos:prefLabel "Processing"@en ;
+    skos:hiddenLabel "rescore"@en ;
+    skos:definition "Applying the club's rules to an event's raw graph: classifying drivers, applying points and linking the event to its season, championship and points format."@en ;
+    skos:related arc:event, arc:classification, arc:points-format, arc:lift, arc:raw-graph, arc:processed-graph, arc:replay ;
+    dct:source "Conversation with Connor, December 2026" ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+arc:replay
+    a skos:Concept ;
+    skos:prefLabel "Replay"@en ;
+    skos:definition "Running lift and processing again for every stored event file, to rebuild the graph after the mapping or model changes."@en ;
+    skos:related arc:event-file, arc:lift, arc:processing ;
+    dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
+    skos:inScheme <https://analogracingclub.com/concept> ;
+    skos:topConceptOf <https://analogracingclub.com/concept> .
+
+# ----------------------------------------------------------------------
+# For review: concepts added or changed that the owner has not yet reviewed
+# ----------------------------------------------------------------------
+
+arc:collection-for-review
+    a skos:Collection ;
+    skos:prefLabel "For review"@en ;
+    skos:member
+        arc:driver-account ,
+        arc:invitation ,
+        arc:profile ,
+        arc:performance-rank ,
+        arc:cleanliness-rank ,
+        arc:round-count ,
+        arc:stake-points ,
+        arc:poll-winner ,
+        arc:tie-break ,
+        arc:stage ,
+        arc:poll-status ,
+        arc:schedule-poll ,
+        arc:no-repeat-rule .

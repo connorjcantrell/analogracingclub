@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { listSeries } from '$lib/server/api/queries.js';
 import { publicSeries } from '$lib/server/views.js';
 
-export async function GET({ locals, url }) {
-  return json((await listSeries(locals.db, { status: url.searchParams.get('status') })).map(publicSeries));
+// Championships. The path keeps the old code's word for them.
+export async function GET({ url }) {
+  return json((await listSeries({ status: url.searchParams.get('status') })).map(publicSeries));
 }

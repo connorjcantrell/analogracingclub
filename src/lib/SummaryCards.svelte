@@ -1,4 +1,6 @@
 <script>
+  import { page } from '$app/state';
+  import { definitionOf } from './concepts.js';
   // Summary cards, keyed by the ids the event type declares. The backend owns
   // which cards appear; this component owns how they look. Renders nothing
   // when no declared card has anything to say.
@@ -27,7 +29,7 @@
   <dl class="readout">
     {#if qualifiers.length}
       <div class="group">
-        <dt>{qualifyingPlaces === 4 ? 'Fast Four' : `Top ${qualifyingPlaces} qualifiers`}</dt>
+        <dt title={qualifyingPlaces === 4 ? definitionOf(page.data.terms, 'fast-four') : undefined}>{qualifyingPlaces === 4 ? 'Fast Four' : `Top ${qualifyingPlaces} qualifiers`}</dt>
         {#each qualifiers as q (q.finish)}
           <dd><span class="k">Q{q.finish}</span>{q.name}</dd>
         {/each}

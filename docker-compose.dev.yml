@@ -1,0 +1,14 @@
+# Local development: publish Fluree and the file store on this machine, so
+# `npm run dev` (which runs outside Docker) can reach them.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d fluree store
+#   npm run dev
+#
+# Never used in a deploy: the base file publishes the app only.
+services:
+  fluree:
+    ports:
+      - "127.0.0.1:8090:8090"
+  store:
+    ports:
+      - "127.0.0.1:7070:7070"

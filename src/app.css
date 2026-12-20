@@ -127,6 +127,26 @@ header .platform { margin-left: auto; line-height: 0; }
 .theme-toggle:hover { color: var(--text); border-color: var(--rule-strong); }
 .theme-toggle svg { width: 16px; height: 16px; display: block; }
 header .platform + .theme-toggle { margin-left: 0; }
+/* The account control: a profile icon for whoever is signed in, else a
+   sign-in link. It sits at the right of the bar, beside the theme switch. */
+header .account-slot { margin-left: auto; }
+header .account-slot + .theme-toggle { margin-left: 0; }
+header .platform + .account-slot { margin-left: 0; }
+.profile-btn {
+  width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border); border-radius: 50%; color: var(--muted); text-decoration: none;
+  transition: color 0.15s, border-color 0.15s;
+}
+.profile-btn:hover { color: var(--text); border-color: var(--rule-strong); }
+.profile-btn.active { color: var(--accent); border-color: var(--accent); }
+.profile-btn svg { width: 17px; height: 17px; display: block; }
+header .signin {
+  color: var(--muted); text-decoration: none; font-family: var(--display); font-size: 0.92rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.12em; transition: color 0.15s;
+}
+header .signin:hover { color: var(--text); }
+/* In the phone menu the account control is a line of its own instead. */
+header nav a.narrow-only { display: none; }
 
 main { max-width: 1040px; margin: 0 auto; padding: 3rem var(--gutter) 4rem; }
 /* The homepage runs wider than the rest of the site. */
@@ -418,6 +438,8 @@ footer a:hover { color: var(--text); }
   header .brand { margin-right: auto; }
   header .platform { order: 0; }
   .theme-toggle { order: 0; margin-left: 0; }
+  header .account-slot { display: none; }
+  header nav a.narrow-only { display: block; }
   .nav-toggle {
     display: flex; flex-direction: column; justify-content: center; gap: 5px; order: 1;
     width: 40px; height: 36px; padding: 0 9px; margin: 0 4px 0 0.6rem;
@@ -436,7 +458,7 @@ footer a:hover { color: var(--text); }
     transition: max-height 0.2s ease, opacity 0.15s ease, margin 0.2s ease, visibility 0s linear 0.2s;
   }
   header.nav-open nav {
-    max-height: 16rem; opacity: 1; visibility: visible; margin-top: 0.7rem; border-top-width: 1px;
+    max-height: 24rem; opacity: 1; visibility: visible; margin-top: 0.7rem; border-top-width: 1px;
     transition: max-height 0.2s ease, opacity 0.15s ease 0.05s, margin 0.2s ease, visibility 0s;
   }
   header nav a { padding: 0.8rem 0; border-bottom: var(--rule); font-size: 1rem; }

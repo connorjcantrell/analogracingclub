@@ -6,7 +6,7 @@
   let { data, children } = $props();
   const path = $derived(page.url.pathname);
   const isAdmin = $derived(path === '/admin' || path.startsWith('/admin/'));
-  const isLogin = $derived(path.startsWith('/admin/login'));
+  const isLogin = $derived(path === '/login' || path.startsWith('/join/'));
   const active = $derived(isAdmin ? 'admin' : path === '/' ? null : path.split('/')[1]);
   const links = $derived(isLogin ? 'none' : isAdmin ? 'admin' : 'site');
   const mainClass = $derived(path === '/' ? 'home' : path === '/about' ? 'prose' : '');
@@ -28,10 +28,6 @@
   <meta name="twitter:image" content={data.og.image}>
 </svelte:head>
 
-{#snippet logout()}
-  <form class="platform" method="post" action="/admin/logout" style="line-height:1"><button class="btn sm" type="submit">Log out</button></form>
-{/snippet}
-
-<Layout {active} {links} {mainClass} right={links === 'admin' ? logout : undefined}>
+<Layout {active} {links} {mainClass} account={data.account}>
   {@render children()}
 </Layout>

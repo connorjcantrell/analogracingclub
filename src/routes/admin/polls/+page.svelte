@@ -1,0 +1,314 @@
+<script>
+  import { invalidateAll } from '$app/navigation';
+  import { page } from '$app/state';
+  import PageTitle from '$lib/PageTitle.svelte';
+  import AdminNav from '$lib/AdminNav.svelte';
+  import ConceptTip from '$lib/ConceptTip.svelte';
+  import { definitionOf } from '$lib/concepts.js';
+  import { post } from '$lib/api.js';
+  import { driverName, fmtInstant, wallClock } from '$lib/format.js';
+
+  let { data } = $props();
+  const polls = $derived(data.polls);
+  const seasons = $derived(data.seasons);
+  const championships = $derived(data.championships);
+  const refresh = () => invalidateAll();
+  // Term summaries come from the concept graph (see $lib/concepts.js).
+  const define = (slug, fallback) => definitionOf(page.data.terms, slug, fallback);
+
+  class Msg {
+    text = $state('');
+    kind = $state('');
+    set(text, kind = '') { this.text = text; this.kind = kind; }
+  }
+  const newMsg = new Msg(), listMsg = new Msg();
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+  const KINDS = [
+    { id: 'car-poll', label: 'Car poll' },
+    { id: 'track-poll', label: 'Track poll' },
+    { id: 'schedule-poll', label: 'Schedule poll' },
+  ];
+  const kindLabel = (id) => KINDS.find((k) => k.id === id)?.label ?? id;
+  const STATUS = { 'not-started': 'Not started', scheduled: 'Scheduled', open: 'Open', waiting: 'Waiting', closed: 'Closed' };
+
+  // ---- New poll -------------------------------------------------------------
+  let kind = $state('car-poll');
+  let name = $state('');
+  let optionsText = $state('');
+  let shortlistOf = $state('');
+  let winnerCount = $state(1);
+  // Two stages: the first narrows the options to `narrowTo`, the final between them waits to be started.
+  let twoStage = $state(false);
+  let narrowTo = $state(3);
+  let opensAt = $state('');
+  let closesAt = $state('');
+  let stakeSeason = $state('');
+  let stakeTotal = $state(100);
+  let championship = $state('');
+  let roundCount = $state(null);
+  let roundsText = $state('');
+  let perRound = $state(false);
+  const isSchedule = $derived(kind === 'schedule-poll');
+  const wantsTracks = $derived(kind !== 'car-poll');
+  // A shortlist of cars can only feed a car poll, and of tracks a track or schedule poll.
+  const sources = $derived(polls.filter((p) => (p.kind !== 'car-poll') === wantsTracks));
+  const chosen = $derived(championships.find((c) => c.slug === championship) ?? null);
+  $effect(() => {
+    if (!seasons.some((s) => s.slug === stakeSeason)) stakeSeason = data.stakeSeason ?? seasons[0]?.slug ?? '';
+    if (!championships.some((c) => c.slug === championship)) championship = championships[0]?.slug ?? '';
+    if (shortlistOf && !sources.some((p) => p.slug === shortlistOf)) shortlistOf = '';
+  });
+  // The round count follows the chosen championship's schedule until the admin types another.
+  let roundCountTyped = $state(false);
+  $effect(() => { if (!roundCountTyped) roundCount = chosen?.rounds ?? null; });
+
+  async function createPoll() {
+    const body = {
+      kind, name: name.trim(), opensAt: opensAt || undefined, closesAt, stakeSeason: stakeSeason || undefined, stakePointsTotal: Number(stakeTotal),
+      ...(shortlistOf ? { shortlistOf } : { options: optionsText.split('\n').map((x) => x.trim()).filter(Boolean) }),
+      ...(isSchedule ? { championship, rounds: roundsText, roundCount: roundCount === null || roundCount === '' ? undefined : Number(roundCount), perRound }
+        : { winnerCount: Number(winnerCount), ...(twoStage ? { narrowTo: Number(narrowTo) } : {}) }),
+    };
+    newMsg.set('Creating…');
+    const res = await post('/api/admin/polls', body);
+    if (!res.ok) return newMsg.set(`Error: ${res.error}`, 'err');
+    newMsg.set([`Created ${plural(res.polls.length, 'poll')}.`, ...(res.notes ?? [])].join(' '), 'ok');
+    name = ''; optionsText = ''; roundsText = ''; shortlistOf = '';
+    await refresh();
+  }
+
+  // ---- Existing polls -------------------------------------------------------
+  const windowText = (p) => (p.closesAt ? `${fmtInstant(p.opensAt)} to ${fmtInstant(p.closesAt)}` : 'No window yet');
+  const decides = (p) => (p.kind === 'schedule-poll' ? `${p.championship?.name}, round${p.rounds.length === 1 ? '' : 's'} ${p.rounds.join(', ')} of ${p.roundCount}`
+    : p.feeds ? `narrows to ${p.winnerCount} for ${p.feeds.name}` : plural(p.winnerCount, 'winner'));
+  const winnersText = (p) => (p.result?.winners.length
+    ? p.result.winners.map((w) => (w.round != null ? `R${w.round}: ${w.label}` : w.label)).join(', ')
+    : p.status === 'closed' ? 'No winner: no stake points were placed' : '-');
+  const tallyMax = (p) => Math.max(1, ...p.admin.tally.map((r) => r.points));
+  const ballotText = (p, d) => (d.allocations
+    ? Object.entries(d.allocations).map(([key, n]) => `${p.options.find((o) => o.key === key)?.label ?? key} ${n}`).join(', ')
+    : 'No ballot yet');
+
+  async function act(p, path, method, body, done) {
+    listMsg.set('Working…');
+    const res = await post(path, body, method);
+    if (!res.ok) return listMsg.set(`Error: ${res.error}`, 'err');
+    listMsg.set([done(res), ...(res.notes ?? [])].join(' '), 'ok');
+    await refresh();
+  }
+  const api = (p, tail = '') => `/api/admin/polls/${encodeURIComponent(p.slug)}${tail}`;
+  // Start a poll that has no window yet (the final stage of a two-stage poll): it opens now and closes when the admin says.
+  function startNow(p) {
+    const closes = edits[p.slug]?.closesAt;
+    if (!closes) return listMsg.set(`Say when ${p.name} closes, then start it.`, 'err');
+    return act(p, api(p), 'PATCH', { startNow: true, closesAt: closes }, () => `Started ${p.name}. It is open now.`);
+  }
+  const closeNow = (p) => confirm(`Close ${p.name} now? No ballot can be saved after this, and its winners stand.`)
+    && act(p, api(p), 'PATCH', { closeNow: true }, () => `Closed ${p.name}.`);
+  const retake = (p) => act(p, api(p, '/stake-points'), 'POST', null, () => `Took the stake points of ${p.name} again from ${p.stakeSeason.name}'s stake.`);
+  const putOnSchedule = (p) => act(p, api(p, '/schedule'), 'POST', null,
+    (res) => `Put on the schedule: ${res.placed.map((x) => `round ${x.round} ${x.track}`).join(', ') || 'nothing'}.`);
+  const removePoll = (p) => confirm(`Delete ${p.name} and its ${plural(p.ballots, 'ballot')}? This cannot be undone.`)
+    && act(p, api(p, `?confirm=${encodeURIComponent(p.slug)}`), 'DELETE', null, () => `Deleted ${p.name}.`);
+
+  // Editing one poll's name and window. A poll that has not been started has no window to show.
+  const picker = (at) => (at ? wallClock(at) : '');
+  let edits = $state({});
+  $effect(() => {
+    edits = Object.fromEntries(polls.map((p) => [p.slug, { name: p.name, opensAt: picker(p.opensAt), closesAt: picker(p.closesAt), winnerCount: p.winnerCount }]));
+  });
+  // Only what the admin changed is sent, so a moment is never rounded to the minute by passing through its picker.
+  function saveEdit(p) {
+    const e = edits[p.slug];
+    const patch = {};
+    if (e.name.trim() !== p.name) patch.name = e.name;
+    if (e.opensAt !== picker(p.opensAt)) patch.opensAt = e.opensAt;
+    if (e.closesAt !== picker(p.closesAt)) patch.closesAt = e.closesAt;
+    if (Number(e.winnerCount) !== p.winnerCount && p.kind !== 'schedule-poll') patch.winnerCount = Number(e.winnerCount);
+    if (!Object.keys(patch).length) return listMsg.set('Nothing to save.');
+    return act(p, api(p), 'PATCH', patch, () => `Saved ${e.name}.`);
+  }
+</script>
+
+<svelte:head>
+  <title>Polls · Admin · Analog Racing Club</title>
+  <meta name="robots" content="noindex">
+</svelte:head>
+
+<div class="topbar">
+  <PageTitle inline>Admin</PageTitle>
+  <button class="btn sm" type="button" onclick={refresh}>↻ Refresh</button>
+</div>
+<AdminNav />
+
+<section class="panel">
+  <h3>New poll<ConceptTip slug="poll" /></h3>
+  <p class="desc">{define('poll', 'A named decision the club puts to its drivers.')} Drivers place their stake points while the poll is open. Times are on the club's clock (Pacific).</p>
+  <div class="row">
+    <label class="field">Kind
+      <select bind:value={kind}>
+        {#each KINDS as k (k.id)}<option value={k.id}>{k.label}</option>{/each}
+      </select>
+    </label>
+    <label class="field">Name <input type="text" size="28" placeholder={isSchedule ? 'Winter schedule' : 'Winter car poll'} bind:value={name}></label>
+  </div>
+  {#if define(kind)}<p class="desc" style="margin-top:0.6rem">{define(kind)}</p>{/if}
+
+  {#if isSchedule}
+    <div class="row">
+      <label class="field">Championship
+        <select bind:value={championship} onchange={() => (roundCountTyped = false)}>
+          {#each championships as c (c.slug)}<option value={c.slug}>{c.name} ({plural(c.rounds, 'round')})</option>{/each}
+        </select>
+      </label>
+      <label class="field" title={define('round-count', 'How many rounds the championship specifies')}>Round count <input type="number" min="1" bind:value={roundCount} oninput={() => (roundCountTyped = true)}></label>
+      <label class="field" title='The rounds this poll decides, such as "1, 7" or "2-6"'>Rounds being voted on <input type="text" size="10" placeholder="1, 7" bind:value={roundsText}></label>
+      <label class="field" title="Each round gets a poll of its own, held at the same time and shown side by side. Without this, one poll fills every round from the top of its tally."><input type="checkbox" bind:checked={perRound}> One poll per round</label>
+    </div>
+    {#if !championships.length}<p class="desc">No championship exists yet. Create one under Events and championships.</p>{/if}
+    <p class="desc" style="margin-top:0.6rem">{perRound
+      ? 'Each round is voted on separately, with every driver holding their full stake points in each poll. A track cannot fill two rounds: the round where it holds more points keeps it.'
+      : 'One poll fills every round listed: the track with the most stake points takes the earliest round, the next track the next round.'}</p>
+  {/if}
+
+  <div class="row" style="margin-top:0.8rem">
+    <label class="field" title={define('shortlist')}>Options
+      <select bind:value={shortlistOf}>
+        <option value="">Listed below</option>
+        {#each sources as p (p.slug)}<option value={p.slug}>Shortlist: the winners of {p.name}</option>{/each}
+      </select>
+    </label>
+    {#if !isSchedule}
+      <label class="field" title={define('winner-count')}>Winners <input type="number" min="1" bind:value={winnerCount}></label>
+      <label class="field" title={define('stage')}><input type="checkbox" bind:checked={twoStage}> Two stages</label>
+      {#if twoStage}<label class="field" title="How many options the first stage selects for the final">Stage 1 narrows to <input type="number" min="2" bind:value={narrowTo}></label>{/if}
+    {/if}
+  </div>
+  {#if twoStage && !isSchedule}
+    <p class="desc" style="margin-top:0.6rem">Stage 1 uses the window below and selects {narrowTo}. The final between those {narrowTo} is made now but not started: start it from the list below once stage 1 has closed. It starts from zero, and every driver holds their full stake points in it again.</p>
+  {/if}
+  {#if !shortlistOf}
+    <label class="field intro-field">{wantsTracks ? 'Tracks, one per line (track and layout)' : 'Cars, one per line'}
+      <textarea class="intro" rows="6" placeholder={wantsTracks ? 'Lime Rock - Classic\nSebring - Club' : 'Supercars Gen 3\nNASCAR 87'} bind:value={optionsText}></textarea>
+    </label>
+  {:else}
+    <p class="desc" style="margin-top:0.6rem">{define('shortlist')} This poll has no options until that poll closes, so it cannot open before then.</p>
+  {/if}
+
+  <div class="row" style="margin-top:0.8rem">
+    <label class="field" title="Leave blank to open now">Opens <input type="datetime-local" bind:value={opensAt}></label>
+    <label class="field">{twoStage && !isSchedule ? 'Stage 1 closes' : 'Closes'} <input type="datetime-local" bind:value={closesAt}></label>
+    <label class="field" title={define('stake-points')}>Stake points from
+      <select bind:value={stakeSeason}>
+        {#each seasons as s (s.slug)}<option value={s.slug}>{s.name}</option>{/each}
+      </select>
+    </label>
+    <label class="field" title="How many stake points the drivers share">Total <input type="number" min="1" bind:value={stakeTotal}></label>
+    <button class="btn primary" type="button" onclick={createPoll}>Create poll</button>
+  </div>
+  <p class={['msg', newMsg.kind]}>{newMsg.text}</p>
+</section>
+
+<section class="panel">
+  <h3>Polls</h3>
+  <p class="desc">Newest first. Drivers see a poll's tally once it has closed; here it shows throughout, with each driver's ballot.</p>
+  {#if !polls.length}
+    <p class="empty">No polls yet.</p>
+  {:else}
+    {#each polls as p (p.slug)}
+      {@const e = edits[p.slug]}
+      <details class="poll">
+        <summary>
+          <span class="poll-name">{p.name}</span>
+          <span class={['tv-chip', `st-${p.status}`]} title={define('poll-status')}>{STATUS[p.status]}</span>
+          <span class="muted">{kindLabel(p.kind)} · {decides(p)} · {plural(p.ballots, 'ballot')} from {plural(p.holders, 'driver')}, {p.placed} of {p.held} stake points placed</span>
+        </summary>
+        <p class="muted line">{windowText(p)}{p.shortlistOf ? ` · shortlist of ${p.shortlistOf.name}` : ''} · stake points from {p.stakeSeason.name}</p>
+        {#if p.status === 'waiting'}<p class="muted line">Its window has opened, but it has no options until {p.shortlistOf?.name} closes.</p>{/if}
+        {#if p.status === 'not-started'}<p class="muted line">{p.shortlistOf?.closed ? `${p.shortlistOf.name} has closed, so this poll can be started: give it a closing time and start it.` : `Not started. It can be started once ${p.shortlistOf?.name} has closed.`}</p>{/if}
+        {#if p.status === 'closed'}
+          <p class="line"><strong>Winners:</strong> {winnersText(p)}</p>
+          {#each p.result.passed as x (x.key)}<p class="muted line">{x.label} was passed over: it fills round {x.round} ({x.poll}).</p>{/each}
+          {#if p.result.open.length}<p class="muted line">No track won round{p.result.open.length === 1 ? '' : 's'} {p.result.open.join(', ')}.</p>{/if}
+        {/if}
+
+        {#if p.options.length}
+          <table class="tally">
+            <thead><tr><th>Option</th><th class="num" title={define('tally')}>Stake points</th><th class="num">Drivers</th><th class="bar-col"></th></tr></thead>
+            <tbody>
+              {#each p.admin.tally as r (r.key)}
+                <tr>
+                  <td>{r.label}</td>
+                  <td class="num">{r.points}</td>
+                  <td class="num">{r.supporters}</td>
+                  <td class="bar-col"><span class="bar" style={`width:${(100 * r.points) / tallyMax(p)}%`}></span></td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {/if}
+        {#if p.admin.drivers.length}
+          <table class="drivers">
+            <thead><tr><th>Driver</th><th class="num" title={define('stake-points')}>Holds</th><th class="num">Placed</th><th title={define('ballot')}>Ballot</th></tr></thead>
+            <tbody>
+              {#each p.admin.drivers as d (d.custId)}
+                <tr>
+                  <td>{driverName(d.displayName)}</td>
+                  <td class="num">{d.points}</td>
+                  <td class="num">{d.placed}</td>
+                  <td class="muted">{ballotText(p, d)}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {:else}
+          <p class="muted line">No driver holds stake points in this poll.</p>
+        {/if}
+
+        {#if e}
+          <div class="row edit">
+            <label class="field">Name <input type="text" size="24" bind:value={e.name}></label>
+            <label class="field">Opens <input type="datetime-local" bind:value={e.opensAt}></label>
+            <label class="field">Closes <input type="datetime-local" bind:value={e.closesAt}></label>
+            {#if p.kind !== 'schedule-poll'}<label class="field">Winners <input type="number" min="1" bind:value={e.winnerCount}></label>{/if}
+            <button class="btn sm primary" type="button" onclick={() => saveEdit(p)}>Save</button>
+          </div>
+        {/if}
+        <div class="row">
+          {#if p.status === 'not-started'}
+            <button class="btn sm primary" type="button" title="Open the poll now; it closes at the time set above" onclick={() => startNow(p)}>Start now</button>
+            <button class="btn sm" type="button" title="Take every driver's stake points again from the season's stake as it stands now" onclick={() => retake(p)}>Take stake points again</button>
+          {:else if p.status !== 'closed'}
+            <button class="btn sm" type="button" onclick={() => closeNow(p)}>Close now</button>
+            <button class="btn sm" type="button" title="Take every driver's stake points again from the season's stake as it stands now" onclick={() => retake(p)}>Take stake points again</button>
+          {:else if p.kind === 'schedule-poll'}
+            <button class="btn sm primary" type="button" title="Make each winning track the planned track of its round" onclick={() => putOnSchedule(p)}>Put winners on the schedule</button>
+          {/if}
+          <button class="btn sm danger" type="button" onclick={() => removePoll(p)}>Delete</button>
+        </div>
+      </details>
+    {/each}
+  {/if}
+  <p class={['msg', listMsg.kind]}>{listMsg.text}</p>
+</section>
+
+<style>
+  .panel input[type="datetime-local"] {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 0.45rem 0.6rem; font: inherit; font-size: 0.92rem;
+  }
+  .poll { border-top: var(--rule); padding: 0.2rem 0 0.9rem; }
+  .poll:first-of-type { border-top: 1px solid var(--rule-strong); }
+  .poll summary { cursor: pointer; display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap; padding: 0.7rem 0 0.3rem; }
+  .poll-name { font-family: var(--display); font-weight: 600; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  .poll summary .muted { font-size: 0.88rem; }
+  .st-open { color: var(--green); border-color: var(--green); }
+  .st-waiting, .st-scheduled, .st-not-started { color: var(--accent-ink); border-color: var(--accent); }
+  .line { margin: 0.35rem 0; font-size: 0.92rem; }
+  .line strong { font-weight: 600; }
+  .tally, .drivers { margin: 0.8rem 0; }
+  .bar-col { width: 34%; }
+  .bar { display: block; height: 0.55rem; min-width: 1px; background: var(--accent); border-radius: 1px; }
+  .edit { margin: 1rem 0 0.8rem; }
+</style>

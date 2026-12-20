@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { foldStake, multipliers } from '../src/lib/server/stake/index.js';
-import { MIN_RACES, MIN_ROUNDS, WINDOW_RACES, MULT_MIN, MULT_MAX, cleanLevel, multText, countedCorners } from '../src/lib/stake-rules.js';
+import { MIN_RACES, WINDOW_RACES, MULT_MIN, MULT_MAX, cleanLevel, multText, countedCorners } from '../src/lib/stake-rules.js';
 
 // A result row; without laps the race does not count toward the multiplier,
 // so the tests above the multiplier section see every multiplier fixed at 1.
@@ -14,7 +14,7 @@ const doc = (round, sims, extra = {}) => ({ _id: `s:${round}`, round, startTime:
 // are about what happens once a driver holds stake, so unless they say
 // otherwise every driver 1–5 arrives with MIN_RACES earlier races: single
 // sessions (no round of any series) on a layout with no corner count, so
-// they open the gate without touching the rate or the hot hand.
+// they open the gate without touching the rate.
 const PRIOR = Array.from({ length: MIN_RACES }, (_, i) => ({
   _id: `prior:${i}`, round: null, seriesSlug: null, startTime: `2025-06-0${i + 1}T02:00:00Z`, track: { ...ROAD, corners: null },
   simsessions: [{ kind: 'feature', results: [1, 2, 3, 4, 5].map((id, k) => res(id, k + 1, 0, { incidents: 0, laps: 10 })) }],
@@ -426,43 +426,3 @@ test('the cleanest driver is the lowest calculated rate, only when it beats the 
   assert.deepEqual(late.drivers.filter((d) => d.cleanest).map((d) => d.custId), [1]);
 });
 
-test('the hot hand is the most points per championship round, over at least MIN_ROUNDS rounds raced, with a limitless rolling window', () => {
-  // Driver 1 wins the first round then sits out; driver 2 is steady;
-  // driver 3 scores big in a single session, which is not a round.
-  const docs = [
-    ...Array.from({ length: MIN_ROUNDS + 1 }, (_, i) => race(i + 1, i === 0 ? [[1, 20, 0, 10], [2, 18, 0, 10]] : [[2, 18, 0, 10], [3, 1, 0, 10]])),
-    { _id: 'single', round: null, startTime: '2026-02-01T00:00:00Z', simsessions: [{ kind: 'feature', results: [res(3, 1, 100, { incidents: 0, laps: 10 })] }] },
-  ];
-  const { drivers } = fold(docs);
-  assert.equal(by(drivers, 1).rounds, 1);
-  assert.equal(by(drivers, 1).pointsPerRound, null);
-  assert.equal(by(drivers, 2).rounds, MIN_ROUNDS + 1);
-  assert.equal(by(drivers, 2).pointsPerRound, 18);
-  assert.equal(by(drivers, 3).pointsPerRound, 1);
-  assert.deepEqual(drivers.filter((d) => d.hottest).map((d) => d.custId), [2]);
-  // A finale's multiplier does not inflate the average: the round's own points count.
-  const doubled = fold(docs, { multiplier: (d) => (d.round === 2 ? 2 : 1) });
-  assert.equal(by(doubled.drivers, 2).pointsPerRound, 18);
-  // Rounds of another series inside the season are sessions, not this
-  // season's rounds, but they are still championship rounds on the record.
-  const other = fold(docs, { isRound: () => false });
-  assert.equal(other.drivers.filter((d) => d.hottest).length, 0);
-  assert.equal(by(other.drivers, 2).rounds, 0);
-  // Last season's rounds count, and only the last WINDOW_RACES rounds are
-  // averaged: driver 1 won MIN_ROUNDS rounds last season and then scored 1
-  // in WINDOW_RACES of this season's, so the wins have rolled out.
-  const past = Array.from({ length: MIN_ROUNDS }, (_, i) => ({ ...race(i + 1, [[1, 20, 0, 10], [2, 2, 0, 10]]), _id: `past:${i + 1}`, seriesSlug: 'last-season', startTime: `2025-06-0${i + 1}T00:00:00Z` }));
-  const now = Array.from({ length: WINDOW_RACES }, (_, i) => race(i + 1, [[1, 1, 0, 10], [2, 5, 0, 10]]));
-  const rolled = fold(now, { history: past });
-  assert.equal(by(rolled.drivers, 1).rounds, MIN_ROUNDS + WINDOW_RACES);
-  assert.equal(by(rolled.drivers, 1).pointsPerRound, 1);
-  assert.equal(by(rolled.drivers, 2).pointsPerRound, 5);
-  assert.deepEqual(rolled.drivers.filter((d) => d.hottest).map((d) => d.custId), [2]);
-  // With only one of this season's rounds run, the past wins still carry: driver 1 leads.
-  const early = fold(now.slice(0, 1), { history: past });
-  assert.equal(by(early.drivers, 1).pointsPerRound, (20 * MIN_ROUNDS + 1) / (MIN_ROUNDS + 1));
-  assert.deepEqual(early.drivers.filter((d) => d.hottest).map((d) => d.custId), [1]);
-  // A past single session (no round) is not on the round record.
-  const single = fold(now.slice(0, 1), { history: [{ ...race(9, [[1, 50, 0, 10]]), _id: 'ps', round: null, seriesSlug: null, startTime: '2025-01-01T00:00:00Z' }] });
-  assert.equal(by(single.drivers, 1).rounds, 1);
-});

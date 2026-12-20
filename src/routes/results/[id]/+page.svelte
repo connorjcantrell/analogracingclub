@@ -1,4 +1,8 @@
 <script>
+  import { page } from '$app/state';
+  import { definitionOf } from '$lib/concepts.js';
+  // The concept each session tab stands for (the page's own key for a heat is the old code's).
+  const TAB_CONCEPT = { qualifying: 'qualifying', sprint: 'heat', feature: 'feature' };
   import Gallery from '$lib/Gallery.svelte';
   import VideoStrip from '$lib/VideoStrip.svelte';
   import OverallTable from '$lib/OverallTable.svelte';
@@ -35,7 +39,7 @@
   <SummaryCards {sub} qualifyingPlaces={ev.qualifyingPlaces} />
   <div class="tabs" role="tablist">
     {#each views as [v, title] (v)}
-      <button class={['tab', { active: v === active }]} type="button" role="tab" aria-selected={v === active} onclick={() => (view = v)}>{title}</button>
+      <button class={['tab', { active: v === active }]} type="button" role="tab" aria-selected={v === active} title={definitionOf(page.data.terms, TAB_CONCEPT[v])} onclick={() => (view = v)}>{title}</button>
     {/each}
   </div>
   {#if active === 'overall'}

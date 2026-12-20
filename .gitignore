@@ -15,3 +15,6 @@ docker-compose.override.yml
 
 # Uploaded race photos (user content)
 public/assets/rounds/
+
+# Accounts and their hashed passwords (Better Auth's SQLite file)
+data/accounts.sqlite*

@@ -1,288 +1,276 @@
 # Analog Racing Club
 
-Website for the Analog Racing Club iRacing league — `analogracingclub.com`. Successor to the
-[league](https://github.com/connorjcantrell/league) site. SvelteKit (Svelte 5, adapter-node) +
-MongoDB; an admin area where iRacing result files are uploaded and scored; standings computed
-per series.
+The club's site, `analogracingclub.com`. This is the `kg` branch: the rewrite of the site on an
+RDF graph. SvelteKit (Svelte 5, adapter-node) serves the pages, [Fluree](https://flur.ee) holds
+every fact as RDF, and [VersityGW](https://github.com/versity/versitygw) keeps the original files
+behind the S3 API. Accounts live in a SQLite file. There is no MongoDB.
+
+Drivers have accounts of their own, made by invitation. A signed-in driver has a profile (their
+ranks, stake and record) and places their stake points in polls: car polls, track polls and
+schedule polls. See "Accounts" and "Polls" below.
+
+The words used here (event, championship round, single session, heat, feature, points format,
+stake) are defined in the concept graph, `vocab/concepts.ttl`. It is stored in Fluree with the
+facts, and the pages take their tooltips and term summaries from it, so a definition is written
+once (see "The concept graph on the pages" below). The classes and properties the app writes are
+in `vocab/ontology.ttl`, each one linked to the concept that defines it.
 
 ## Quick start (local)
 
+Everything runs with Docker Compose: the app, Fluree and the file store.
+
 ```sh
-docker run -d --name arc-mongo -p 27017:27017 -v arc-mongo-data:/data/db mongo:7
+cp .env.example .env            # set BETTER_AUTH_SECRET, STORE_ACCESS_KEY and STORE_SECRET_KEY
+docker compose up -d --build    # app on http://localhost:8004, with fluree and store behind it
+docker compose exec app npm run account -- create you@example.com --admin
+```
+
+Then sign in at `/login`, open `/admin`, create a season and a championship, and upload an event
+file. The test set lives in `data/`: the six rounds of the Fall 2026 championship and the Long
+Beach single session.
+
+For development with hot reload, run Fluree and the store in Docker and the app outside it:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d fluree store
 npm install
-npm run dev                     # http://localhost:5173 — /admin is open from localhost (no password set)
+npm run dev                     # http://localhost:5173; /admin is open from this machine under the dev server
 ```
 
-`npm run dev` is Vite's dev server with server-side rendering and hot reload; it talks to the
-Mongo on `localhost:27017` (`MONGO_URL` to change). To run the production build locally:
+`docker-compose.dev.yml` publishes Fluree on `localhost:8090` and the store on `localhost:7070`.
+Outside production the app reads the store's keys from `.env`, so they are written down once.
+
+From the command line, through the same steps as the admin page:
 
 ```sh
-npm run build && ORIGIN=http://localhost:8004 PORT=8004 npm start
+npm run ingest -- data/eventresult-88714493.json --championship fall-2026 --round 1
+npm run ingest -- data/eventresult-90244665.json --single --format incremental/v1
 ```
 
-Or the whole stack in containers (set admin auth in `.env` first — see `.env.example`):
+## What happens to an event file
 
-```sh
-cp .env.example .env            # fill in the CF_ACCESS_* pair or ADMIN_PASSWORD (+ SESSION_SECRET)
-docker compose up -d --build    # app on :8004 + mongo
-```
+1. **Receive.** The admin uploads an iRacing event file and says what the event is: a round of
+   a championship, a single session or a special event, and whether it counts toward stake.
+2. **Keep.** The file goes to the file store unchanged, under the SHA-256 of its bytes
+   (`events/<sha256>.json`), and the graph records where it is.
+3. **Lift.** An RML mapping (`src/lib/server/lift/event.rml.ttl`, run by RocketRML) turns the
+   file into RDF exactly as iRacing reported it. That is the event's raw graph.
+4. **Classify.** The club graph records what the event is.
+5. **Process.** The club's rules are applied to the raw graph: AI cars and no-shows are removed
+   and the rest ranked again, each session is named a qualifying, heat or feature session, and the
+   event's points format pays. That is the event's processed graph. The raw graph is not changed.
 
-Then open `/admin`, create a series, and upload a result (see [Admin auth](#admin-auth) for
-how the area is protected in production). A sample iRacing file lives in
-`data/eventresult-86498933.json`; from the CLI:
+Uploading the same event again changes nothing. Standings and stake are stored nowhere: they are
+worked out from the processed graphs whenever a page asks.
 
-```sh
-npm run ingest data/eventresult-86498933.json -- --series <slug> --round 1
-```
+Named graphs, all in one ledger:
+
+| Graph | Holds |
+|---|---|
+| `graph/event/<id>/raw` | One event as iRacing reported it |
+| `graph/event/<id>/processed` | Classification, session kinds, points, the event's season |
+| `graph/club` | Seasons, championships and their schedules, what each event is |
+| `graph/points-formats` | The points formats, loaded from `src/lib/server/points/formats.js` at start |
+| `graph/concepts` | The concept graph, loaded from `vocab/concepts.ttl` at start |
+| `graph/drivers` | The driver registry |
+| `graph/files` | One record per stored file |
+| `graph/polls` | Every poll's definition and its options |
+| `graph/poll/<slug>` | For one poll: the stake points each driver holds in it, and the ballots saved |
+
+Every graph the app writes also says which graph it is (one triple naming itself as a named
+graph), and every read checks for it. Fluree 5.0.2 was seen to answer a read of one named graph
+with another graph's contents for a moment after its background indexer publishes. A read that
+comes back as the wrong graph is asked again, and fails loudly if it stays wrong, so a wrong
+answer is never shown, cached or written back (`src/lib/server/graph/index.js`).
+
+## Rules worth knowing
+
+- **Events without a heat.** An event's one race is its feature. The format pays as usual, and
+  the pages list a heat only for an event that ran one.
+- **Championship status** is never set by hand. A championship is complete when every round on
+  its schedule has an uploaded event.
+- **What the admin decides is allowed.** An event can be uploaded as a round that is not on the
+  schedule, or as a round that already has an event, and a schedule can be changed at any time.
+  The upload says what was unusual and records it as asked. A round off the schedule counts in
+  the standings and toward stake, but not toward the championship's status.
+- **Points formats** are versioned: Fast Four v1, Fast Four v2 and Incremental v1 today. A
+  championship names one for all its rounds; a single session or special event is assigned one at
+  upload. A rule change is a new version, never an edit.
+- **Seasons** are windows of time. An event belongs to the season its start time falls in, and
+  its points count toward that season's stake unless it was left out at upload.
+- **Dropped rounds and double points** belong to the championship and its schedule, and are
+  applied when standings and stake are worked out.
+
+## Polls
+
+A poll is a named decision put to the drivers: each places their stake points on its options
+while it is open, and one or more options win. The admin makes and runs polls at `/admin/polls`,
+and drivers vote at `/polls`. The arithmetic is in `src/lib/server/poll/tally.js` and the rest in
+`src/lib/server/poll/index.js`.
+
+- **Stake points.** When a poll is created, 100 points (or the total the admin sets) are shared
+  among the drivers who hold stake in the chosen season, in proportion to it, as whole numbers
+  that add up exactly. They are fixed then; "Take stake points again" takes them afresh until the
+  poll closes.
+- **Ballots.** A driver splits their points across the options in whole numbers, need not place
+  them all, and can change the ballot until the poll closes. Only an account linked to a driver
+  who holds stake points can save one.
+- **Window.** A poll opens and closes at set times on the club's clock (Pacific). The admin can
+  move either, or close it at once.
+- **Winners.** The options with the most points win, up to the winner count. Level on points, the
+  option more drivers backed ranks higher, then the one listed first. An option with no points
+  never wins.
+- **What shows when.** Everyone sees a poll's options and how many ballots are in. The tally
+  shows once the poll has closed. The admin sees the tally and each driver's ballot throughout.
+- **Shortlist.** A poll can take its options from the winners of another poll.
+- **Two stages.** A car or track poll can be made in two stages: stage 1 narrows the options to
+  the number given and closes at its time; the final between those is made at the same moment
+  but not started. It starts when the admin starts it and gives it a closing time, from zero,
+  with every driver holding their full stake points again.
+- **Schedule polls** decide the tracks of named rounds of a championship. The admin gives the
+  round count and the rounds being voted on ("1, 7" or "2-6"). With "one poll per round" each
+  round gets its own poll, held at the same time and shown side by side; otherwise one poll
+  fills every round, the track with the most points taking the earliest round. "Put winners on
+  the schedule" writes the winning tracks to the championship's schedule and lengthens it to
+  the round count if it is shorter.
+- **No-repeat rule.** A track fills at most one round of a championship. Polls that close at the
+  same moment are decided together: the round where the track holds more points keeps it, and
+  the other takes its next track. A poll that closes later passes over tracks already placed.
+  "Close now" on one of a pair closes both at the same moment, so they stay together.
+
+## The concept graph on the pages
+
+`vocab/concepts.ttl` is loaded into the named graph `graph/concepts` every time the app starts
+(an unchanged file commits nothing). To change what a tooltip says, edit the concept's
+`skos:definition` or `skos:example` in that file and restart the app.
+
+- `src/lib/concepts.js` lists the concepts the pages show, and which label each one explains.
+- `ConceptTip.svelte` is the "i" button with a concept's definition and example, as on the Stake
+  page title. Table headers and form labels carry the definition as their hover text.
+- `/api/concepts` returns every concept as stored in Fluree, and `/api/concepts/<slug>` one.
+
+A label with no concept keeps its own hand-written text.
+
+A concept added or changed since the owner last reviewed the scheme carries a
+`skos:editorialNote` that starts "For review." and says what to check, and is listed in the
+collection `collection-for-review`. `/api/concepts` returns the note as `review`.
 
 ## Layout
 
 ```
 src/routes/            SvelteKit pages (+page.svelte / +page.server.js) and JSON endpoints (+server.js)
-  /  standings  results  videos  drivers  about  admin  admin/login  admin/logout
+  /  results  standings  stake  polls  about  profile  login  logout  join/<token>
+  admin  admin/polls  admin/accounts
   api/...              the public JSON API;  api/admin/...  the admin API (gated)
-  assets/rounds/...    streams admin-uploaded race photos from disk
-src/lib/               shared Svelte components + browser-safe helpers (format.js, api.js)
-src/lib/server/        server-only domain code: db, import (ingest), scoring, standings, power,
-                       event-types, images, videos (YouTube), admin/{auth,access,ops}, views (read models)
-src/hooks.server.js    legacy .html redirects, DB handle per request, the admin gate
-src/app.css            the site stylesheet (global);  static/assets/  brand images
-test/                  node --test suites for the domain modules
+src/lib/               shared Svelte components and browser-safe helpers (format.js, seasons.js, stake-rules.js)
+src/lib/server/
+  graph/               the Fluree client, and the names and terms the app writes
+  store/               the file store client (S3)
+  lift/                the RML mapping and the step that runs it
+  process/             classification, session kinds and points for one event (pure)
+  points/              the points formats
+  club/                seasons, championships, schedules, what each event is, championship status
+  concepts/            loading the concept graph into Fluree and reading concepts back
+  upload/              the upload steps, and the command-line upload
+  read/                the read model the pages share, rebuilt only when the ledger moves
+  standings/  stake/   the folds over a championship's rounds and a season's events
+  profile/             a driver's ranks, stake and record for a season
+  poll/                polls: stake points, ballots, tally, winners, schedule polls
+  account/             sign-in (Better Auth), driver accounts, invitations
+src/hooks.server.js    legacy .html redirects, who is signed in, the admin gate, loading the points formats
+vocab/                 the concept graph and the ontology draft
+data/                  the test set of event files
+test/                  node --test suites
 ```
 
-Pages load their data in `+page.server.js` (rendered on the server, then hydrated); the admin
-page mutates through `/api/admin/*` and re-runs its load.
+Pages load their data in `+page.server.js`. The admin page changes things through
+`/api/admin/*` and runs its load again.
 
-## Series, events, and points
+## Tests
 
-Everything scored is a **series** with a **type**:
+```sh
+npm test                 # everything, with the graph and the file store held in memory
+npm run test:stack       # the same pipeline against a running Fluree and file store
+```
 
-| Type | Use |
-|---|---|
-| `event` | a one-off single session (defaults to 1 round) |
-| `season` | a seasonal series |
-| `championship` | the annual championship |
+`npm test` needs no server. `test/rebuild.test.js` uploads the test set and checks championship
+status at every stage from 0 to 6 rounds, events without a heat, and stake. Its standings check
+compares the Fall 2026 table with the one the live site showed on 20 December 2026, row for row.
+`npm run test:stack` needs `fluree` and `store` running with their ports published (the
+development command above) and writes to a ledger of its own.
 
-Any number can be **active** at once (status `upcoming` → `active` → `complete`). Each series
-carries its **own points format** — a copy of a named preset, or a custom JSON scale edited in
-admin — so a season and the championship can score differently. Changing a series' format
-rescores its stored results from the original JSON.
+- `test/polls.test.js` runs the polls end to end: the admin creates each poll through the route
+  the admin page calls, with the request the page builds; drivers save ballots through the route
+  the polls page calls; and the clock is moved to open and close them. It covers a car poll with
+  four winners and the poll between those four, a two-stage car poll, schedule polls for rounds
+  1 and 7 of seven held together, and the middle five rounds in one poll.
+- `test/driver-accounts.test.js` covers the driver link, invitations, the join page and the
+  profile page, each run on a fresh accounts file in the temp folder.
+- `test/profile.test.js` checks the ranks against the stake and standings pages.
 
-An event that counts toward two series (a season round that is also a championship round) is
-simply uploaded to both; each series scores it under its own format.
+`npm test` loads `test/helpers/register.js` first, which lets a test import the site's route
+modules (`$lib` and the `$app` stand-ins). To run one file: `npm test -- test/polls.test.js`.
 
-### ARC standard format (the default preset)
+## Accounts
 
-| Session | Points |
-|---|---|
-| Qualifying | P1–P4: **7, 5, 3, 1** |
-| Sprint | No finishing points |
-| Feature | P1–P16: **20, 18, 16, 14, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1** |
-| Sprint or feature | **1 point for leading a lap** |
+Everyone signs in the same way, with an email address and a password, at `/login`. Accounts are
+kept by [Better Auth](https://better-auth.com) in one SQLite file (`ACCOUNTS_DB`, default
+`data/accounts.sqlite`; the `accounts` volume in the Compose stack), with passwords stored hashed.
+Nothing about an account is written to the graph (`src/lib/server/account/`).
 
-The lap-led bonus is worth **1 point per round**: a driver who leads in both the sprint and
-the feature still scores a single point, not two.
+- **Privileges.** An account's privileges decide what it can do. `admin` is the only privilege
+  for now, and `/admin` and `/api/admin/*` open only to an account that holds it.
+- **Driver accounts.** An account can be linked to one driver in the driver registry, and a
+  driver has at most one account. Linked, it holds that driver's stake points in polls and shows
+  their profile.
+- **Profile.** Anyone signed in has a profile icon at the right of the header (on a phone, a
+  Profile line in the menu). It opens `/profile`: the driver's performance rank, cleanliness
+  rank, stake and record for a season, a sign-out button and, for an admin, the way into the
+  admin page. A profile is shown only to its own account.
 
-AI cars are stripped before scoring and positions re-ranked among humans. So are **entrants
-who completed no laps**: iRacing lists every registered driver in every session and gives each
-a finish position, even one who never left the pits, so a no-show would otherwise be scored as
-a finisher. The check is per session — a driver who sits out qualifying but races still counts
-in the race. Presets live in
-`src/scoring/formats.js`; add one there to offer it in the admin "New series" form.
+There is no public sign-up, so that nobody can claim another driver's stake points.
 
-> Changing a preset only affects **new** series — each series stores its own copy of the
-> config at creation. To apply it to an existing series, open it in the admin page and
-> re-pick the format (saving rescores every stored result in that series).
+**The admin's account** is made from the command line; the password is typed at a prompt and
+never echoed:
 
-### Power rankings
+```sh
+npm run account -- create you@example.com --admin    # in Compose: docker compose exec app npm run account -- ...
+npm run account -- password you@example.com          # replace a forgotten password, and sign it out everywhere
+npm run account -- list
+```
 
-`/drivers` ranks every driver across **all seasons**, not just the current one. Each
-metric is averaged over a driver's events, then **the field is ranked on it and spread evenly
-from 100 (best) to 0 (worst)**. Because every category lands on the same scale whatever its
-units — placings, lap positions, cars passed — the weights mean what they say, and no single
-runaway value can dominate.
+Then link it to your own driver at `/admin/accounts`, under "Accounts with no driver".
 
-| Weight | Metric | |
-|---|---|---|
-| 35% | Average finishing place per event | lower is better |
-| 15% | Average cars passed (start − finish) | higher is better |
-| 15% | Average **best**-lap placing per session | lower is better |
-| 15% | Average **mean**-lap placing per session | lower is better |
-| 15% | Share of the race's led laps | higher is better |
+**A driver's account** is made by invitation, at `/admin/accounts`: press Invite beside the
+driver and send them the link it shows. The link is shown once (only its hash is kept), works
+once and lasts 14 days. The driver opens it, chooses their own email address and password, and
+is signed in. A new link for the same driver stops the earlier one working. A driver appears in
+the list once an event they raced in has been uploaded.
 
-**Overall** is the result of the weekend as a whole, and what that means depends on the
-event: a scored series round is decided on **total points**, while a single session awards
-none, so the **feature finish** is the result (falling back to the sprint if there was no
-feature). `overallOrder()` detects which applies from whether any points were awarded, so it
-handles a scored series whose format happens to pay nothing.
+- `BETTER_AUTH_SECRET` signs the session cookie and is required in production
+  (`openssl rand -hex 32`). `ORIGIN` is the site's public address.
+- Ten failed sign-ins from one address lock it out for 15 minutes. Wrong invitation links count
+  the same way.
+- Under `npm run dev` the admin area also opens to requests from the same machine with nobody
+  signed in, so it can be worked on before any account exists. The built server never does this.
+- Node 22.13 or newer is needed: the accounts file is read with Node's built-in SQLite, which
+  prints an "experimental feature" warning at start-up on Node 22.
+- An accounts file made before driver accounts existed is brought up to date when the app
+  starts: it keeps its accounts and gains the driver link and the invitations table.
 
-**Lap-time placings** are computed twice per session — once on each driver's *best* lap and
-once on their *mean* lap (iRacing's `average_lap`, stored as `averageLapTime`) — then averaged
-across qualifying, sprint and feature. Best lap captures outright speed; mean lap captures
-pace over a full run, so a driver with one hot lap and a scruffy race does not out-rate a
-consistently quick one.
+## Not on the new stack yet
 
-**Cars passed** is `start − finish` over every official session, so qualifying counts wherever
-a grid slot was recorded.
+These parts of the old site are not in this branch. Their code is on `main`.
 
-The published rating is then mapped onto **45–100** (`RATING_FLOOR`) rather than 0–100. The
-scale is rank-based, so someone is always last and would otherwise post a bare 0; the floor
-keeps the bottom of the table readable without changing anyone's order. The underlying
-component scores stay on the raw 0–100 scale in the API.
+- Race photos and the featured photo, and the photo strip on the home page.
+- Race videos and the followed YouTube channels.
+- Schedule posts and the power rankings API.
+- Track selection by picking drivers (each round's track chosen by a named driver). Polls,
+  schedule polls included, are on the new stack; the picks are not.
+- The car and track catalogs: a poll's options are typed in by the admin.
 
-Ranking deliberately discards margin — a narrow win scores the same as a runaway one — so the
-table also reports **Gap**: how far each driver's average finish sits behind the leader's.
-
-**Only the league's last five races count** (`WINDOW`), and every race inside the window counts
-the same — there is no recency weighting. A driver's numbers are plain averages over the races
-they entered among those five, so sitting one out neither helps nor hurts until it pushes their
-results off the back of the window, and a driver drops off the table once none of the last five
-are theirs. Every stat the ranking reports (races, wins, podiums, averages) covers that window.
-
-The site itself does not expose the weights: `/drivers` shows only the rating, with a
-plain-language "How it works" note. The full breakdown stays in `GET /api/power`.
-
-Drivers below `minEvents` (default 2, `MIN_EVENTS`) within the window are flagged
-**provisional** and sorted last, so a newcomer with one win does not top the table. Two races
-earn a ranking; a driver keeps it only while at least two of the last five are theirs, so a
-regular who stops racing is unranked on their fourth consecutive miss. Tunables live in
-`src/power/index.js`; `GET /api/power` accepts `?series=` and `?minEvents=`.
-
-### Uploading a result
-
-The **Upload results** panel takes one iRacing event-result JSON, then asks what it was:
-
-- **Round of a series** — pick the series and round number. An event counting toward two
-  series (a season round that is also a championship round) is uploaded to each, and scored
-  under each one's format.
-- **One-off single session** — just type a name. The event is created on the fly as unscored
-  with a single round; no series setup needed. It then appears on the results page like any
-  other race, photos and all, and on the home page while it is the latest race.
-
-Re-uploading the same session to the same series replaces it rather than duplicating.
-
-### What each page shows
-
-The site never assumes an event ran qualifying, a sprint and a feature. Both the home page
-and the results page read the sessions actually present in the uploaded result, so a single
-event that is only a feature gets one tab and one winner, not three with two empty. Columns
-with nothing in them (points on an unscored event, grid slots that were never recorded) drop
-out too.
-
-**Fast Four** is the exception, because it is a *points-format* feature rather than a session
-one: it names the qualifying places the series actually pays. `publicSeries` exposes
-`qualifyingPlaces` from the format's `qualifying.base`, so the ARC standard (7-5-3-1) shows a
-Fast Four card, and a format scoring no qualifying places shows none.
-
-### Race photos
-
-Each stored result has a **Photos** panel in the admin results list: upload one or more
-images (JPEG/PNG/GIF/WebP) and they appear as a gallery on the race's results page, with a
-click-to-enlarge lightbox. Oversized files are downscaled in the browser
-before upload, so phone and camera shots go up as-is.
-
-Mark one photo per round as **★ Featured** and it becomes the site's link-preview image while
-that round is the newest (see *Link previews*). Removing the featured photo clears the flag;
-with none set, the preview falls back to the logo.
-Files are stored under `public/assets/rounds/<subsession>/`, named by content hash (so
-re-uploading the same file is a no-op) and kept in the `round-images` volume.
-
-### Race videos (YouTube)
-
-The **YouTube channels** panel in the admin follows the channels that stream or upload the
-league's races: paste a channel URL, an `@handle` or a channel id and it is resolved to its
-`UC…` id. The server reads each channel's public Atom feed (its latest ~15 uploads; no API
-key, no quota) every `VIDEO_POLL_MINUTES` (default 30, `0` turns the poll off) and on the
-panel's **Check now**. Any upload with `analogracingclub.com` in its **description** is stored
-in `videos`; everything else is ignored — the title doesn't count, so creators opt a video
-in by linking the site.
-
-A video is not pinned to a race when stored. It belongs to whichever stored event was the
-latest to start before it was published (with a three-hour lead so a stream that goes live
-ahead of the green flag counts for that race), worked out on every read — so a result
-uploaded the morning after still claims the night's videos. Matched videos appear as
-click-to-play thumbnails under **Videos** on the race's results page, and all together,
-newest first, at `/videos`. The
-admin's video list shows which race each one lands on; **Hide** keeps a false positive off
-the site, and removing a channel removes its videos.
-
-### Deleting a series
-
-The **Delete** button in the *Edit series* panel removes the series **and every result filed
-under it**, including uploaded photos, then drops drivers no longer referenced by any result.
-It asks you to type the series slug before doing anything. The API mirrors that:
-`DELETE /api/admin/series/:slug` without `?confirm=<slug>` is a dry run that answers 409 with the
-result count; with it, the cascade runs and the response reports how many results and photos
-went. Deleting a single result (`DELETE /api/admin/subsessions/:id`) also removes its photos.
-
-### Home page
-
-The home page shows, side by side on a wide screen and stacked on a phone, the **latest
-race's top ten** on points (a link leads to its full results) and the **championship's top
-ten** after the rounds run so far ("After Round 3 of 8", linking to the full standings). The
-championship shown is the current season's once it has run a round; until then it is the
-season before's, so the page never shows an empty table while a new season waits for its
-first race. Under the tables, one sideways-scrolling strip of the newest race photos (each
-round's featured one, linking to the race) and videos (playing in place), newest on the
-left, then the Discord invite and the iRacing referral link.
-
-### Link previews
-
-Every page carries Open Graph / Twitter tags. The image is the newest result's featured photo
-(else the logo), rendered on demand to 1200×630 by `sharp` at `/og/<name>.jpg` and cached under
-the photo store; the name encodes the source file, so it changes when the featured photo does.
-
-## Admin auth
-
-`/admin` and `/api/admin/*` are gated by `requireAdmin` (`src/admin/auth.js`), which picks a
-mode from the environment:
-
-1. **Cloudflare Access** (production — same scheme as league): set `CF_ACCESS_TEAM_DOMAIN` and
-   `CF_ACCESS_AUD`. Access challenges the visitor at the edge (GitHub via the Zero Trust identity
-   provider) and forwards a signed JWT; the origin verifies it against the team JWKS (signature,
-   audience, issuer, expiry — fail-closed, `src/admin/access.js`). The password form is bypassed
-   and "Log out" goes to Cloudflare's `/cdn-cgi/access/logout`.
-2. **Password form**: `ADMIN_PASSWORD` set, Access unset. A signed, expiring cookie
-   (`SESSION_SECRET`) keeps you logged in; 10 failed attempts lock an IP for 15 minutes.
-3. **Dev mode**: nothing set — admin works only from loopback.
-
-### Cloudflare Access setup
-
-1. Zero Trust dashboard → **Access → Applications → Add an application → Self-hosted**.
-   Domain `analogracingclub.com`, and add the paths `/admin` and `/api/admin`
-   (each as its own public hostname entry, path prefix). The identity provider (GitHub) and
-   team domain already exist from the league app; reuse them.
-2. **Policy**: Allow, include your GitHub login / email (copy league's policy).
-3. Copy the application's **Audience (AUD) tag** into `.env` alongside the team domain
-   (`connorcantrell.cloudflareaccess.com`), then `docker compose up -d`.
-4. Verify: `/admin` in a fresh browser triggers the GitHub login; `curl https://analogracingclub.com/api/admin/series`
-   with no token gets a Cloudflare login redirect at the edge, and hitting the origin directly
-   (`curl -H 'Host: analogracingclub.com' localhost/api/admin/series`) is refused with 403.
-
-## Car vote (`/vote`)
-
-A hidden page (no nav link, `noindex`) where drivers pick next season's car by spending the
-championship points they earned this season. Everything lives under `src/lib/server/vote/` and
-`src/routes/vote/`; admin controls are at `/admin/vote` (behind the usual admin gate).
-
-**Voter flow:** each driver gets a random passcode (`XXXX-XXXX`), generated on `/admin/vote` —
-the Copy button puts a DM-ready line on the clipboard. Entering it on `/vote` signs the driver
-in (signed cookie, same `SESSION_SECRET` as admin; the code is also kept in localStorage so a
-returning browser signs back in by itself). The driver's budget is their final points total in
-the series the vote was created from, scaled down by a tenth and rounded up (43 → 5, 50 → 5);
-they spend it on the bars themselves (+/−/Clear/Max per car) and can re-save until the window
-closes. Sign-in attempts share the admin form's per-IP throttle, and Regenerate kills a leaked
-code instantly.
-
-**Live tally:** the page holds a Server-Sent Events stream (`/vote/stream`) that re-reads the
-ballots every 3 s and pushes changes into the bar graph (bars are proportional to the leader;
-rows re-sort live); a heartbeat keeps Cloudflare/Caddy from cutting the idle connection. When
-the window ends the page flips to the winner banner on its own.
-
-**Running one:** on `/admin/vote` — title, source series, the eligible cars (checked from a
-fixed catalog in `src/lib/server/vote/index.js`), optional start (blank = now), duration in days
-(default 3). "End vote now" closes it early; delete removes the ballots too. No external setup:
-passcodes replace OAuth, so nothing else to configure.
+Photos uploaded to the old site are still served from `/assets/rounds/...`, and link previews
+use the logo.
 
 ## Deploy (behind the connorcantrell.com foundation)
 
@@ -295,29 +283,35 @@ Runs as a Docker Compose stack on the Orange Pi; Cloudflare Tunnel → Caddy →
 ```
 
 The image is built in two stages (`npm run build` → `node build`). Compose passes `ORIGIN`
-(default `https://analogracingclub.com`), which SvelteKit checks on form posts such as the admin
-login; `BODY_SIZE_LIMIT` is raised in the Dockerfile for result and photo uploads. Uploaded photos
-live in the `round-images` volume at `/app/public/assets/rounds` (`IMAGES_DIR` to override).
+(default `https://analogracingclub.com`), which SvelteKit checks on form posts such as sign-in.
+`deploy.sh` refuses to run unless the deploy dir's `.env` sets `BETTER_AUTH_SECRET`,
+`STORE_ACCESS_KEY` and `STORE_SECRET_KEY`.
 
-`deploy.sh` refuses to run unless the deploy dir's `.env` configures admin auth (the
-`CF_ACCESS_*` pair, or `ADMIN_PASSWORD`).
+Fluree is `fluree/server`, pinned by digest to 5.0.2, and the store is `versity/versitygw` v1.12.0.
+Both publish arm64 images. Neither is published through Caddy or mapped to a host port: only the
+app talks to them. `FLUREE_CACHE_MAX_MB` (default 512) caps Fluree's cache on the Pi.
+
 `add-route.sh` adds `analogracingclub.com` + `www` to the tunnel ingress (repo template and
 `/etc/cloudflared/config.yml`), a Caddy site block (www → apex redirect), reloads both, then
 creates the zone's CNAMEs via `cloudflared tunnel route dns` or prints the two records to add
 in the dashboard (`@` and `www` → `<TUNNEL_UUID>.cfargotunnel.com`, proxied).
 
 **Rollback:** remove the Caddy block + ingress rules and reload; `docker compose down` (the
-`mongo-data` and `round-images` volumes are retained).
+named volumes are retained).
 
-**Backup:** state lives in two volumes — `mongo-data` (results, series, drivers) and
-`round-images` (admin-uploaded race photos). Back up both.
+**Backup:** state lives in four volumes.
+
+- `store-data` holds every original file. Every event graph can be rebuilt from it.
+- `fluree-data` holds the ledger. What the club enters itself (seasons, championships, schedules,
+  what each event is) exists nowhere else.
+- `accounts` holds the sign-in file.
+- `round-images` holds photos uploaded to the old site.
+
 ```sh
-# Database
-docker compose exec mongo mongodump --db arc --archive | gzip > arc-$(date +%F).gz
-# Uploaded photos
-docker run --rm -v analogracingclub_round-images:/src -v "$PWD":/out alpine \
-  tar czf /out/arc-photos-$(date +%F).tgz -C /src .
+for v in store-data fluree-data accounts round-images; do
+  docker run --rm -v "analogracingclub_$v:/src" -v "$PWD":/out alpine tar czf "/out/arc-$v-$(date +%F).tgz" -C /src .
+done
 ```
 
-> `docker compose down -v` destroys both volumes, photos included. Use plain
-> `docker compose down` unless you intend to wipe all state.
+> `docker compose down -v` destroys every volume. Use plain `docker compose down` unless you
+> intend to wipe all state.

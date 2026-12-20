@@ -80,6 +80,14 @@ export const wallClock = (at, tz = LEAGUE_TZ) => {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 };
 
+// An instant (Date/ISO/ms) on the league's clock with its zone, e.g.
+// "Sun, Dec 27, 8:00 PM PST": when a poll opens or closes.
+export const fmtInstant = (at, tz = LEAGUE_TZ) => {
+  const d = new Date(at);
+  if (at == null || Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+};
+
 // A schedule round's start ("YYYY-MM-DDTHH:mm", league wall-clock) shown in a
 // given zone with its abbreviation, e.g. "Thu, Sep 17, 7:30 PM PDT". The
 // server renders the league zone; the browser re-renders in the viewer's.

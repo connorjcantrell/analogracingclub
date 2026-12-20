@@ -1,67 +1,31 @@
 import { json } from '@sveltejs/kit';
-import { collections } from '$lib/server/db/index.js';
-import { ingestEventResult } from '$lib/server/import/ingest.js';
-import { isEventType, isContainerType } from '$lib/server/event-types.js';
+import { uploadEvent } from '$lib/server/upload/index.js';
+import { EVENT_KINDS } from '$lib/server/club/index.js';
 import { UPLOAD_MAX_BYTES } from '$lib/server/config.js';
-import { FORMATS } from '$lib/server/scoring/formats.js';
 
-// POST — body: iRacing event-result JSON.
-//   ?series=&round=                file it as a round of an existing series
-//                                  (scored under the series' format), or
-//   ?special=1&eventType=&title=&format=
-//                                  file it as a standalone single session (no
-//                                  series, its own event type, scored under the
-//                                  named points format — the type's default
-//                                  when omitted).
-//   &stake=0                       leave the session out of stake. Otherwise it
-//                                  pays into the season its start time falls
-//                                  in (see season.js).
-export async function POST({ locals, request, url }) {
+// POST: the body is an iRacing event file. The address says what the event is:
+//   ?championship=<slug>&round=<n>         a championship round, scored under
+//                                          the championship's points format
+//   ?single=1&name=&format=<id>            a single session
+//   ?special=1&name=&format=<id>           a special event
+//   &stake=0                               leave the event out of stake
+// A single session or special event is assigned its points format here, by
+// its short id (such as incremental/v1).
+export async function POST({ request, url }) {
   const q = url.searchParams;
-  let ingestOpts;
-  if (q.get('special') === '1') {
-    const eventType = q.get('eventType');
-    if (!isEventType(eventType) || isContainerType(eventType)) {
-      return json({ error: 'single sessions need a one-off (non-series) event type' }, { status: 400 });
-    }
-    const format = q.get('format') || null;
-    if (format && !FORMATS[format]) return json({ error: `format must be one of ${Object.keys(FORMATS).join(', ')}` }, { status: 400 });
-    ingestOpts = { eventType, title: (q.get('title') ?? '').trim() || null, format };
+  const stakeExcluded = q.get('stake') === '0';
+  let what;
+  if (q.get('single') === '1' || q.get('special') === '1') {
+    what = { kind: q.get('special') === '1' ? EVENT_KINDS.special : EVENT_KINDS.single, name: q.get('name'), pointsFormat: q.get('format'), stakeExcluded };
   } else {
-    const slug = q.get('series') || null;
-    const round = q.get('round') ? Number(q.get('round')) : null;
-    if (!slug) return json({ error: 'series (or special=1) required' }, { status: 400 });
-    if (!Number.isInteger(round) || round < 1) return json({ error: 'round (integer >= 1) required' }, { status: 400 });
-    ingestOpts = { seriesSlug: slug, round };
+    if (!q.get('championship')) return json({ error: 'say what the event is: championship and round, or single=1, or special=1' }, { status: 400 });
+    what = { kind: EVENT_KINDS.round, championship: q.get('championship'), round: Number(q.get('round')), stakeExcluded };
   }
-  ingestOpts.stakeExcluded = q.get('stake') === '0';
-
-  let payload;
+  const bytes = Buffer.from(await request.arrayBuffer());
+  if (bytes.length > UPLOAD_MAX_BYTES) return json({ error: 'invalid upload: file too large' }, { status: 400 });
   try {
-    const text = await request.text();
-    if (text.length > UPLOAD_MAX_BYTES) throw new Error('payload too large');
-    payload = JSON.parse(text);
+    return json({ ok: true, ...(await uploadEvent(bytes, what)) });
   } catch (e) {
-    return json({ error: `invalid upload: ${e.message}` }, { status: 400 });
-  }
-  try {
-    const result = await ingestEventResult(locals.db, payload, ingestOpts);
-    // A league round auto-populates its slot in the series schedule, growing
-    // it if needed and filling in the track — so rounds appear without being
-    // pre-created.
-    if (ingestOpts.seriesSlug) {
-      const { series } = collections(locals.db);
-      const s = await series.findOne({ slug: ingestOpts.seriesSlug });
-      if (s) {
-        const schedule = s.schedule ?? [];
-        while (schedule.length < ingestOpts.round) schedule.push({ round: schedule.length + 1, track: null, date: null, multiplier: 1 });
-        const row = schedule[ingestOpts.round - 1];
-        if (row && !row.track && result.track) row.track = result.track;
-        await series.updateOne({ slug: ingestOpts.seriesSlug }, { $set: { schedule } });
-      }
-    }
-    return json({ ok: true, series: ingestOpts.seriesSlug ?? null, format: ingestOpts.format ?? null, ...result });
-  } catch (e) {
-    return json({ error: `ingest failed: ${e.message}` }, { status: 400 });
+    return json({ error: `upload failed: ${e.message}` }, { status: 400 });
   }
 }

@@ -1,21 +1,20 @@
-import { collections } from './db/index.js';
 import { startEpoch } from '../format.js';
 import { seasonAt, seasonWindows, seasonConflict } from '../seasons.js';
+import { saveSeason, removeSeason, slugify, SLUG_RE } from './club/index.js';
+import { snapshot } from './read/index.js';
+import { reprocessAll } from './upload/index.js';
 
-export { seasonAt, seasonWindows, seasonConflict };
+export { seasonAt, seasonWindows, seasonConflict, slugify };
 
-// Seasons (the `seasons` collection, _id the slug): a start date and an
-// optional end, see ../seasons.js for the window rules. Windows never overlap,
-// so at any instant at most one season is current. Every uploaded session —
-// a league round or a single session — pays its points into the season its
-// start time falls in (`stakeSeason` on the subsession, see ./stake) unless
-// the admin excluded it at upload (`stakeExcluded`). A series is the
-// official "<season> series - <car>" of a season, linked by `series.season`.
+// Seasons: a window of time with a start date and an optional end (see
+// ../seasons.js for the window rules). Windows never overlap, so at any
+// instant at most one season is current. Every event belongs to the season
+// its start time falls in; processing records that link, so every stored
+// event is processed again whenever a season is created, moved or deleted.
 
-export const SEASON_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-export const slugify = (name) => String(name ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+export const SEASON_SLUG_RE = SLUG_RE;
 
-// A season date is a league-calendar day ("YYYY-MM-DD", from a date picker):
+// A season date is a club-calendar day ("YYYY-MM-DD", from a date picker):
 // the window opens or closes at midnight Pacific. Blank → null; unreadable →
 // undefined (callers reject it).
 export const seasonDate = (raw) => {
@@ -26,83 +25,53 @@ export const seasonDate = (raw) => {
 };
 
 export const publicSeason = (s) => (s ? {
-  slug: s._id, name: s.name,
+  slug: s.slug, name: s.name,
   startsAt: new Date(s.startsAt).toISOString(), endsAt: s.endsAt ? new Date(s.endsAt).toISOString() : null,
 } : null);
 
-/** Every season, newest first, each with slug and its effective end. */
-export async function listSeasons(db) {
-  const rows = await collections(db).seasons.find({}).toArray();
-  return seasonWindows(rows.map((s) => ({ ...s, slug: s._id }))).reverse();
+/** Every season, newest first, each with its slug and its effective end. */
+export async function listSeasons() {
+  return seasonWindows((await snapshot()).club.seasons).reverse();
 }
 
 /** The season running at `at` (now by default), or null. */
-export async function currentSeason(db, at = new Date()) {
-  return seasonAt(await listSeasons(db), at);
-}
-
-/** The season a session's points count toward: none when excluded, else the one its start time falls in. Pure. */
-export const stakeSeasonFor = (seasons, { startTime, stakeExcluded }) =>
-  (stakeExcluded ? null : seasonAt(seasons, startTime ?? NaN)?.slug ?? null);
-
-/**
- * Re-file every stored session into the season its start time falls in. Run
- * whenever a season is created, moved or deleted (and once at startup, for
- * sessions stored before stake was filed per session). Idempotent; returns
- * how many sessions moved.
- */
-export async function refileStake(db) {
-  const seasons = await listSeasons(db);
-  const { subsessions } = collections(db);
-  const ops = [];
-  for await (const d of subsessions.find({}, { projection: { startTime: 1, stakeExcluded: 1, stakeSeason: 1 } })) {
-    const excluded = d.stakeExcluded === true;
-    const season = stakeSeasonFor(seasons, { startTime: d.startTime, stakeExcluded: excluded });
-    if (d.stakeExcluded === undefined || (d.stakeSeason ?? null) !== season) {
-      ops.push({ updateOne: { filter: { _id: d._id }, update: { $set: { stakeExcluded: excluded, stakeSeason: season } } } });
-    }
-  }
-  if (ops.length) await subsessions.bulkWrite(ops);
-  return ops.length;
+export async function currentSeason(at = new Date()) {
+  return seasonAt(await listSeasons(), at);
 }
 
 /** Create a season. Throws an admin-facing message. */
-export async function createSeason(db, { name, startsAt, endsAt = null }) {
+export async function createSeason({ name, startsAt, endsAt = null }) {
   const n = String(name ?? '').trim();
   const slug = slugify(n);
   if (!n || !SEASON_SLUG_RE.test(slug)) throw new Error('Name the season (letters or digits), e.g. "Fall 2026".');
-  const candidate = { slug, name: n, startsAt, endsAt };
-  const conflict = seasonConflict(candidate, await listSeasons(db));
+  const all = await listSeasons();
+  if (all.some((s) => s.slug === slug)) throw new Error(`A season with the slug ${slug} already exists.`);
+  const conflict = seasonConflict({ slug, name: n, startsAt, endsAt }, all);
   if (conflict) throw new Error(conflict);
-  const { seasons } = collections(db);
-  if (await seasons.findOne({ _id: slug })) throw new Error(`A season with the slug ${slug} already exists.`);
-  await seasons.insertOne({ _id: slug, name: n, startsAt, endsAt, createdAt: new Date() });
-  await refileStake(db);
+  await saveSeason({ slug, name: n, startsAt, endsAt });
+  await reprocessAll();
   return slug;
 }
 
 /** Rename or move a season (endsAt null clears the end). Throws an admin-facing message. */
-export async function updateSeason(db, slug, { name, startsAt, endsAt } = {}) {
-  const { seasons } = collections(db);
-  const cur = await seasons.findOne({ _id: slug });
+export async function updateSeason(slug, { name, startsAt, endsAt } = {}) {
+  const all = await listSeasons();
+  const cur = all.find((s) => s.slug === slug);
   if (!cur) throw new Error('Season not found.');
   const set = {};
   if (name !== undefined) { const n = String(name).trim(); if (!n) throw new Error('A season needs a name.'); set.name = n; }
   if (startsAt !== undefined) set.startsAt = startsAt;
   if (endsAt !== undefined) set.endsAt = endsAt;
-  const candidate = { slug, name: set.name ?? cur.name, startsAt: set.startsAt ?? cur.startsAt, endsAt: 'endsAt' in set ? set.endsAt : cur.endsAt };
-  const conflict = seasonConflict(candidate, await listSeasons(db));
+  const next = { slug, name: set.name ?? cur.name, startsAt: set.startsAt ?? cur.startsAt, endsAt: 'endsAt' in set ? set.endsAt : cur.endsAt };
+  const conflict = seasonConflict(next, all);
   if (conflict) throw new Error(conflict);
-  if (Object.keys(set).length) await seasons.updateOne({ _id: slug }, { $set: set });
-  await refileStake(db);
+  if (Object.keys(set).length) { await saveSeason(next); await reprocessAll(); }
   return set;
 }
 
-/** Delete a season: its series stay (unassigned) and its sessions re-file. */
-export async function deleteSeason(db, slug) {
-  const { seasons, series } = collections(db);
-  const del = await seasons.deleteOne({ _id: slug });
-  if (!del.deletedCount) throw new Error('Season not found.');
-  await series.updateMany({ season: slug }, { $set: { season: null } });
-  await refileStake(db);
+/** Delete a season: its championship stays, without a season, and every event is processed again. */
+export async function deleteSeason(slug) {
+  if (!(await listSeasons()).some((s) => s.slug === slug)) throw new Error('Season not found.');
+  await removeSeason(slug);
+  await reprocessAll();
 }

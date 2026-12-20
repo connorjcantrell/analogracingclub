@@ -2,22 +2,26 @@
   "name": "analogracingclub",
   "version": "2.0.0",
   "private": true,
-  "description": "Analog Racing Club — iRacing league site (analogracingclub.com). SvelteKit + MongoDB, admin upload of iRacing event-result JSON, computed standings.",
+  "description": "Analog Racing Club: the club's site (analogracingclub.com). SvelteKit over an RDF graph in Fluree, with original files in an S3-style store. Admin upload of iRacing event files, with results, standings and stake worked out from them.",
   "type": "module",
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22.13"
   },
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
     "start": "node build",
-    "ingest": "node src/lib/server/import/cli.js",
-    "tracks": "node src/lib/server/tracks/cli.js",
-    "test": "node --test"
+    "ingest": "node src/lib/server/upload/cli.js",
+    "account": "node src/lib/server/account/cli.js",
+    "test": "node --import ./test/helpers/register.js --test",
+    "test:stack": "STACK_TEST=1 node --import ./test/helpers/register.js --test test/stack.test.js"
   },
   "dependencies": {
-    "mongodb": "^6.12.0",
+    "aws4fetch": "^1.0.20",
+    "better-auth": "^1.7.31",
+    "n3": "^1.26.0",
+    "rocketrml": "^3.0.0",
     "sharp": "^0.35.4"
   },
   "devDependencies": {
@@ -26,5 +30,8 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
     "svelte": "^5.57.0",
     "vite": "^8.2.2"
+  },
+  "overrides": {
+    "jsonld": "^9.0.0"
   }
 }

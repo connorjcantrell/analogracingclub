@@ -1,27 +1,43 @@
-import crypto from 'node:crypto';
+import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 
 // Central runtime config from the environment, with dev-friendly defaults.
-// In the Compose stack, MONGO_URL is mongodb://mongo:27017; locally it defaults
-// to a Mongo published on localhost.
-export const PORT = Number(process.env.PORT ?? 8004);
-export const MONGO_URL = process.env.MONGO_URL ?? 'mongodb://localhost:27017';
-export const MONGO_DB = process.env.MONGO_DB ?? 'arc';
+//
+// In the Compose stack every value arrives in the environment. `npm run dev`
+// and the command-line tools run outside Compose, so outside production the
+// graph and store settings fall back to the project's .env: the same file
+// Compose reads, so the file store's keys are written down once.
+const local = (() => {
+  if (process.env.NODE_ENV === 'production') return {};
+  try { return parseEnv(readFileSync(join(process.cwd(), '.env'), 'utf8')); } catch { return {}; }
+})();
+const env = (name, fallback) => process.env[name] ?? (local[name] || undefined) ?? fallback;
 
-// Admin auth, in order of precedence (see requireAdmin):
-//   1. Cloudflare Access — set both CF_ACCESS_* and the edge handles login
-//      (GitHub via the Zero Trust IdP); the app verifies the forwarded JWT.
-//   2. Password login — ADMIN_PASSWORD set, Access unset.
-//   3. Dev mode — neither set: admin is permitted ONLY for loopback requests.
-export const CF_ACCESS_TEAM_DOMAIN = process.env.CF_ACCESS_TEAM_DOMAIN ?? ''; // e.g. connorcantrell.cloudflareaccess.com
-export const CF_ACCESS_AUD = process.env.CF_ACCESS_AUD ?? ''; // Access application audience tag
-export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? '';
-// Signs the admin session cookie. Without a configured secret a random one is
-// generated per process, so a restart invalidates every session.
-export const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
-export const SESSION_TTL_MS = Number(process.env.SESSION_TTL_HOURS ?? 24 * 7) * 60 * 60 * 1000;
+export const PORT = Number(process.env.PORT ?? 8004);
+
+// The graph (see ./graph): one Fluree ledger holds every fact. In the Compose
+// stack Fluree is http://fluree:8090; locally it defaults to a Fluree
+// published on localhost (see docker-compose.dev.yml).
+export const FLUREE_URL = env('FLUREE_URL', 'http://localhost:8090');
+export const FLUREE_LEDGER = env('FLUREE_LEDGER', 'arc:main');
+
+// The file store (see ./store): original files, kept unchanged, behind the S3
+// API. In the Compose stack it is VersityGW at http://store:7070. The keys
+// are the store's own root keys, set in .env and never committed.
+export const STORE_ENDPOINT = env('STORE_ENDPOINT', 'http://localhost:7070');
+export const STORE_ACCESS_KEY = env('STORE_ACCESS_KEY', '');
+export const STORE_SECRET_KEY = env('STORE_SECRET_KEY', '');
+export const STORE_REGION = env('STORE_REGION', 'us-east-1');
+
+// Accounts (see ./account): Better Auth keeps every account, with its hashed
+// password, in one SQLite file. Its own settings are read straight from the
+// environment: BETTER_AUTH_SECRET signs the session cookie (required in
+// production) and ORIGIN is the site's public address.
+export const ACCOUNTS_DB = process.env.ACCOUNTS_DB ?? join(process.cwd(), 'data', 'accounts.sqlite');
+
+// The concept graph (see ./concepts): the club's vocabulary, loaded into the
+// graph when the app starts.
+export const CONCEPTS_FILE = process.env.CONCEPTS_FILE ?? join(process.cwd(), 'vocab', 'concepts.ttl');
 
 export const UPLOAD_MAX_BYTES = Number(process.env.UPLOAD_MAX_BYTES ?? 5_000_000); // 5 MB
-
-// How often the YouTube channels are re-read for new race videos; 0 turns the
-// background poll off (the admin's "Check now" button still works).
-export const VIDEO_POLL_MINUTES = Number(process.env.VIDEO_POLL_MINUTES ?? 30);

@@ -19,6 +19,6 @@ export const post = (path, body, method = 'POST') => fetch(path, {
   headers: { 'content-type': 'application/json' },
   body: body == null ? undefined : JSON.stringify(body),
 }).then(async (r) => {
-  if (r.status === 401) location.href = '/admin/login';
+  if (r.status === 401) location.href = '/login?returnTo=%2Fadmin';
   return readJson(r);
 });

@@ -1,7 +1,6 @@
 import { json } from '@sveltejs/kit';
-import { listSpecialEvents } from '$lib/server/api/queries.js';
+import { specialEventsView } from '$lib/server/views.js';
 
-// Standalone single sessions, grouped as one "Single Sessions" collection.
-export async function GET({ locals }) {
-  return json(await listSpecialEvents(locals.db));
+export async function GET() {
+  return json(await specialEventsView());
 }

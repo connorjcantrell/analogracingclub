@@ -35,12 +35,5 @@ export const countedCorners = (track) => {
  */
 export const cleanLevel = (multiplier) => Math.min(1, Math.max(0, (multiplier - 1) / (MULT_MAX - 1)));
 
-/**
- * The hot hand: the most points per championship round, among drivers who
- * have raced at least this many rounds (the multiplier's minimum, so a
- * single win does not take it).
- */
-export const MIN_ROUNDS = MIN_RACES;
-
 /** A multiplier for display: 1.2 reads 1.20x. */
 export const multText = (multiplier) => `${multiplier.toFixed(2)}x`;

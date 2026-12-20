@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
-import { adminMeta } from '$lib/server/admin/ops.js';
+import { listPointsFormats } from '$lib/server/points/index.js';
 
 export async function GET() {
-  return json(adminMeta());
+  return json(await listPointsFormats());
 }

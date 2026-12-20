@@ -1,7 +1,8 @@
-# Analog Racing Club — full stack: Node app + MongoDB.
-#   docker compose up -d --build   bring up app + mongo
-#   docker compose down            stop (named volume retained)
+# Analog Racing Club: the app, the graph (Fluree) and the file store (VersityGW).
+#   docker compose up -d --build   bring up all three
+#   docker compose down            stop (named volumes retained)
 # Caddy on the host reverse-proxies analogracingclub.com -> localhost:${APP_PORT}.
+# Only the app is published. Fluree and the store are reachable from the app alone.
 services:
   app:
     build: .
@@ -9,43 +10,69 @@ services:
     environment:
       PORT: 8004
       # SvelteKit needs the public origin to accept its own form posts (the
-      # admin login) from behind the tunnel + Caddy.
+      # sign-in page) from behind the tunnel + Caddy.
       ORIGIN: ${ORIGIN:-https://analogracingclub.com}
-      MONGO_URL: mongodb://mongo:27017
-      MONGO_DB: ${MONGO_DB:-arc}
-      # Admin auth. Cloudflare Access (GitHub login at the edge) when both
-      # CF_ACCESS_* are set; otherwise password login. With everything empty
-      # the admin area is loopback-only (dev mode) — which, from inside a
-      # container, means it is unreachable.
-      CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:-}
-      CF_ACCESS_AUD: ${CF_ACCESS_AUD:-}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      # Signs the admin session cookie. Leave empty to generate one per boot
-      # (every restart logs the admin out).
-      SESSION_SECRET: ${SESSION_SECRET:-}
-      # Minutes between checks of the followed YouTube channels (0 = off).
-      VIDEO_POLL_MINUTES: ${VIDEO_POLL_MINUTES:-30}
+      # The graph: every fact, in one Fluree ledger.
+      FLUREE_URL: http://fluree:8090
+      FLUREE_LEDGER: ${FLUREE_LEDGER:-arc:main}
+      # The file store: original files, behind the S3 API.
+      STORE_ENDPOINT: http://store:7070
+      STORE_ACCESS_KEY: ${STORE_ACCESS_KEY:?set STORE_ACCESS_KEY in .env (see .env.example)}
+      STORE_SECRET_KEY: ${STORE_SECRET_KEY:?set STORE_SECRET_KEY in .env (see .env.example)}
+      # Accounts. Better Auth signs the session cookie with this secret and
+      # refuses to start in production without it. Accounts and their hashed
+      # passwords live in a SQLite file on the `accounts` volume.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
+      ACCOUNTS_DB: /data/accounts.sqlite
     ports:
       - "${APP_PORT:-8004}:8004"
     volumes:
-      # Admin-uploaded race photos must outlive image rebuilds.
+      # Race photos uploaded to the old site, and link-preview images.
       - round-images:/app/public/assets/rounds
+      # Accounts must outlive image rebuilds.
+      - accounts:/data
     depends_on:
-      mongo:
+      fluree:
         condition: service_healthy
+      store:
+        condition: service_started
 
-  mongo:
-    image: mongo:7
+  fluree:
+    # Fluree DB 5.0.2, pinned by digest (fluree/server:latest on 20 December 2026; amd64 and arm64).
+    image: fluree/server@sha256:45073a76f5ad88a04ed846b8fa42809f2666e197c913304501cf73da7db60f8b
     restart: unless-stopped
+    environment:
+      FLUREE_LISTEN_ADDR: 0.0.0.0:8090
+      # Background indexing (on by default) folds new commits into the index.
+      # Without it they pile up until commits are refused.
+      FLUREE_INDEXING_ENABLED: "true"
+      # Left alone, Fluree sizes its cache from the machine's memory. Keep it small on the Pi.
+      FLUREE_CACHE_MAX_MB: ${FLUREE_CACHE_MAX_MB:-512}
     volumes:
-      - mongo-data:/data/db
+      # The ledger. Everything the club enters itself exists nowhere else: back this up.
+      - fluree-data:/var/lib/fluree
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ping:1}).ok"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
+      test: ["CMD", "curl", "-fsS", "http://localhost:8090/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  store:
+    # VersityGW: the S3 API in front of a folder. Each bucket is a folder under /data.
+    image: versity/versitygw:v1.12.0
+    restart: unless-stopped
+    environment:
+      VGW_BACKEND: posix
+      VGW_BACKEND_ARG: /data
+      ROOT_ACCESS_KEY: ${STORE_ACCESS_KEY:?set STORE_ACCESS_KEY in .env (see .env.example)}
+      ROOT_SECRET_KEY: ${STORE_SECRET_KEY:?set STORE_SECRET_KEY in .env (see .env.example)}
+    volumes:
+      # Every original file. The event graphs can always be rebuilt from it.
+      - store-data:/data
 
 volumes:
-  mongo-data:
+  fluree-data:
+  store-data:
   round-images:
+  accounts:

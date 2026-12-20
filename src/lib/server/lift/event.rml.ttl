@@ -1,0 +1,66 @@
+@prefix rr:  <http://www.w3.org/ns/r2rml#> .
+@prefix rml: <http://semweb.mmlab.be/ns/rml#> .
+@prefix ql:  <http://semweb.mmlab.be/ns/ql#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix arc: <https://analogracingclub.com/ns#> .
+@base <https://analogracingclub.com/mapping/event#> .
+
+# Lifts one flattened event file into RDF exactly as iRacing reported it.
+# Draft terms from vocab/ontology.ttl; no club rule is applied here.
+
+<#Event> a rr:TriplesMap ;
+  rml:logicalSource [ rml:source "rows.json" ; rml:referenceFormulation ql:JSONPath ; rml:iterator "$.event[*]" ] ;
+  rr:subjectMap [ rr:template "https://analogracingclub.com/id/event/{subsession_id}" ; rr:class arc:Event ] ;
+  rr:predicateObjectMap [ rr:predicate arc:iracingId ; rr:objectMap [ rml:reference "subsession_id" ; rr:datatype xsd:integer ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:startTime ; rr:objectMap [ rml:reference "start_time" ; rr:datatype xsd:dateTime ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:layout ; rr:objectMap [ rr:template "https://analogracingclub.com/id/layout/{track_id}" ; rr:termType rr:IRI ] ] .
+
+<#Layout> a rr:TriplesMap ;
+  rml:logicalSource [ rml:source "rows.json" ; rml:referenceFormulation ql:JSONPath ; rml:iterator "$.event[*]" ] ;
+  rr:subjectMap [ rr:template "https://analogracingclub.com/id/layout/{track_id}" ; rr:class arc:Layout ] ;
+  rr:predicateObjectMap [ rr:predicate arc:iracingId ; rr:objectMap [ rml:reference "track_id" ; rr:datatype xsd:integer ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:trackName ; rr:objectMap [ rml:reference "track_name" ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:layoutName ; rr:objectMap [ rml:reference "config_name" ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:trackCategory ; rr:objectMap [ rml:reference "category" ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:cornersPerLap ; rr:objectMap [ rml:reference "corners_per_lap" ; rr:datatype xsd:integer ] ] .
+
+<#Session> a rr:TriplesMap ;
+  rml:logicalSource [ rml:source "rows.json" ; rml:referenceFormulation ql:JSONPath ; rml:iterator "$.sessions[*]" ] ;
+  rr:subjectMap [ rr:template "https://analogracingclub.com/id/event/{subsession_id}/session/{simsession_number}" ; rr:class arc:Session ] ;
+  rr:predicateObjectMap [ rr:predicate arc:sessionNumber ; rr:objectMap [ rml:reference "simsession_number" ; rr:datatype xsd:integer ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:sessionName ; rr:objectMap [ rml:reference "simsession_name" ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:sessionType ; rr:objectMap [ rml:reference "simsession_type" ; rr:datatype xsd:integer ] ] .
+
+<#EventSession> a rr:TriplesMap ;
+  rml:logicalSource [ rml:source "rows.json" ; rml:referenceFormulation ql:JSONPath ; rml:iterator "$.sessions[*]" ] ;
+  rr:subjectMap [ rr:template "https://analogracingclub.com/id/event/{subsession_id}" ] ;
+  rr:predicateObjectMap [ rr:predicate arc:session ; rr:objectMap [ rr:template "https://analogracingclub.com/id/event/{subsession_id}/session/{simsession_number}" ; rr:termType rr:IRI ] ] .
+
+<#Entry> a rr:TriplesMap ;
+  rml:logicalSource [ rml:source "rows.json" ; rml:referenceFormulation ql:JSONPath ; rml:iterator "$.entries[*]" ] ;
+  rr:subjectMap [ rr:template "https://analogracingclub.com/id/event/{subsession_id}/session/{simsession_number}/driver/{cust_id}" ; rr:class arc:Entry ] ;
+  rr:predicateObjectMap [ rr:predicate arc:iracingCustomerId ; rr:objectMap [ rml:reference "cust_id" ; rr:datatype xsd:integer ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:driver ; rr:objectMap [ rr:template "https://analogracingclub.com/id/driver/{driver_cust_id}" ; rr:termType rr:IRI ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:driverName ; rr:objectMap [ rml:reference "display_name" ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:aiCar ; rr:objectMap [ rml:reference "ai" ; rr:datatype xsd:boolean ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:lapsCompleted ; rr:objectMap [ rml:reference "laps_complete" ; rr:datatype xsd:integer ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:finishingPosition ; rr:objectMap [ rml:reference "finish_position" ; rr:datatype xsd:integer ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:startingPosition ; rr:objectMap [ rml:reference "starting_position" ; rr:datatype xsd:integer ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:incidents ; rr:objectMap [ rml:reference "incidents" ; rr:datatype xsd:integer ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:lapsLed ; rr:objectMap [ rml:reference "laps_lead" ; rr:datatype xsd:integer ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:bestLapTime ; rr:objectMap [ rml:reference "best_lap_time" ; rr:datatype xsd:integer ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:averageLapTime ; rr:objectMap [ rml:reference "average_lap" ; rr:datatype xsd:integer ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:gap ; rr:objectMap [ rml:reference "interval" ; rr:datatype xsd:integer ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:reasonOut ; rr:objectMap [ rml:reference "reason_out" ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:car ; rr:objectMap [ rr:template "https://analogracingclub.com/id/car/{car_id}" ; rr:termType rr:IRI ] ] .
+
+<#SessionEntry> a rr:TriplesMap ;
+  rml:logicalSource [ rml:source "rows.json" ; rml:referenceFormulation ql:JSONPath ; rml:iterator "$.entries[*]" ] ;
+  rr:subjectMap [ rr:template "https://analogracingclub.com/id/event/{subsession_id}/session/{simsession_number}" ] ;
+  rr:predicateObjectMap [ rr:predicate arc:entry ; rr:objectMap [ rr:template "https://analogracingclub.com/id/event/{subsession_id}/session/{simsession_number}/driver/{cust_id}" ; rr:termType rr:IRI ] ] .
+
+<#Car> a rr:TriplesMap ;
+  rml:logicalSource [ rml:source "rows.json" ; rml:referenceFormulation ql:JSONPath ; rml:iterator "$.entries[*]" ] ;
+  rr:subjectMap [ rr:template "https://analogracingclub.com/id/car/{car_id}" ; rr:class arc:Car ] ;
+  rr:predicateObjectMap [ rr:predicate arc:iracingId ; rr:objectMap [ rml:reference "car_id" ; rr:datatype xsd:integer ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:carName ; rr:objectMap [ rml:reference "car_name" ] ] .

@@ -8,7 +8,7 @@ const seasons = [
 ];
 const series = [{
   slug: 'fall-2026-series', name: 'Fall 2026 Series', eventType: 'league-fast-four', season: 'fall-2026',
-  pointsConfig: { qualifying: { base: { 1: 4, 2: 3, 3: 2, 4: 1 } } },
+  qualifyingPlaces: 4,
   schedule: [{ round: 1, track: 'Spa', date: '2026-09-10', multiplier: 1 }, { round: 2, track: 'Monza', date: '2026-09-17', multiplier: 2 }, { round: 3, track: 'Suzuka', date: '2026-09-24', multiplier: 1 }],
 }];
 const docs = [

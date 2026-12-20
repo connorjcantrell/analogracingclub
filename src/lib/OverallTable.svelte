@@ -1,4 +1,6 @@
 <script>
+  import { page } from '$app/state';
+  import { definitionOf } from './concepts.js';
   // Points across a round: the qualifying and feature positions (the heat is
   // left to its own tab — the grid it sets is implied by the feature result),
   // the places made up from the heat grid to the feature flag, laps led across
@@ -8,7 +10,6 @@
   // results page; the homepage feed's per-type posts render their own tables
   // (see FastFourPost / SpecialEventPost).
   import { driverName, sessionKindsOf, sessionLabel, roundTable, posCell, roundPositionsGained, signed, raceSessions } from './format.js';
-  import { roundBadges } from './badges.js';
   import DriverName from './DriverName.svelte';
 
   let { sub, mult = 1, limit = Infinity, qualifyingPlaces = 0 } = $props();
@@ -23,10 +24,12 @@
   // named in the Laps led header's tooltip when the format pays one.
   const lapBonus = (d) => raceSessions(sub.eventType).reduce((n, s) => n + (d[s.kind]?.points?.bonus ?? 0), 0);
   const bonusPaid = $derived(Math.max(0, ...rows.map(lapBonus)));
+  // Term summaries come from the concept graph (see ./concepts.js); the
+  // hand-written text is what shows if the graph has no definition.
+  const define = (slug, fallback) => definitionOf(page.data.terms, slug, fallback);
   const lapsLedTip = $derived(bonusPaid
-    ? `Laps led across the round's races. Leading at least one lap earns a ${bonusPaid}-point bonus, paid once per round and included in Points.`
+    ? `Laps led across the round's races. ${define('lap-led-bonus', `Leading at least one lap earns a ${bonusPaid}-point bonus, paid once per round.`)} It is included in Points.`
     : "Laps led across the round's races");
-  const badges = $derived(roundBadges(sub, { qualifyingPlaces }));
 </script>
 
 <table>
@@ -37,9 +40,9 @@
       <!-- `more` marks what a phone drops in the results list: everything but
            the deciding race's finish and the points. -->
       {#each kinds as k (k)}<th class={['num', { more: k !== 'feature' }]}>{sessionLabel(sub.eventType, k)}</th>{/each}
-      {#if gained}<th class="num more" title="Places made up from the heat grid to the feature finish">Positions gained</th>{/if}
+      {#if gained}<th class="num more" title={define('positions-gained', 'Places made up from the grid to the feature finish')}>Positions gained</th>{/if}
       <th class="num more" title={lapsLedTip}>Laps led</th>
-      {#if scored}<th class="num">{mult > 1 ? 'Points 2×' : 'Points'}</th>{/if}
+      {#if scored}<th class="num" title={mult > 1 ? define('double-points') : undefined}>{mult > 1 ? 'Points 2×' : 'Points'}</th>{/if}
     </tr>
   </thead>
   <tbody>
@@ -47,7 +50,7 @@
       {@const led = lapsLed(d)}
       <tr>
         <td class="pos"><span class="pos-box">{i + 1}</span></td>
-        <td class="drv"><DriverName name={driverName(d.name)} keys={badges.get(d.custId)} /></td>
+        <td class="drv"><DriverName name={driverName(d.name)} /></td>
         {#each kinds as k (k)}<td class={['num', { more: k !== 'feature' }]}>{posCell(d[k])}</td>{/each}
         {#if gained}{@const g = roundPositionsGained(d)}<td class={['num', 'more', { muted: g == null }]}>{signed(g)}</td>{/if}
         <td class={['num', 'more', { muted: !led }]}>{led || '—'}</td>

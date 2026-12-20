@@ -55,7 +55,7 @@
   <h3>Stake</h3>
   <p>What we drive and where we race is decided by the club’s stakeholders, and anyone who drives becomes one. How much say you have is your <a class="link" href="/stake">Stake</a>, and it is earned one season at a time.</p>
   <p>Seasons follow the calendar: Spring, Summer, Fall, and Winter. Each has an official championship, plus single sessions and special events open to anyone in the club. All of them pay points, and your Stake is your share of every point paid out that season.</p>
-  <p>As a season nears its end, voting opens, and your Stake becomes your weight in it. The <a class="link" href="/vote">car vote</a> decides what the next championship races. The <a class="link" href="/track-selection">schedule</a> is set round by round, each track chosen by a top driver in the championship or by community vote. Then Stake resets to zero and everyone starts the new season level.</p>
+  <p>As a season nears its end, <a class="link" href="/polls">voting opens</a>, and your Stake becomes your weight in it. The car vote decides what the next championship races. The schedule is set round by round, each track chosen by a top driver in the championship or by community vote. Then Stake resets to zero and everyone starts the new season level.</p>
 </section>
 
 <section class="about-block" id="format">

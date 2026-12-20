@@ -1,23 +1,23 @@
-import { collections } from '../db/index.js';
 import { publicSeries } from '../views.js';
-import { publicSeason } from '../season.js';
+import { publicSeason, listSeasons } from '../season.js';
+import { listSeries } from '../api/queries.js';
 import { resolveEventType } from '../event-types.js';
-import { MIN_RACES, MIN_ROUNDS, WINDOW_RACES, MULT_MIN, MULT_MAX, countedCorners } from '../../stake-rules.js';
+import { snapshot } from '../read/index.js';
+import { MIN_RACES, WINDOW_RACES, MULT_MIN, MULT_MAX, countedCorners } from '../../stake-rules.js';
 
 // Stake: a driver's share of every point the season has paid out, scaled by
-// how cleanly they raced, as a percentage. It is the club's steering weight —
-// when a season closes, a driver's stake is what they spend in the vote on the
-// cars and tracks that follow (see src/lib/server/vote, ../track-selection) —
-// so the page shows not just where it stands but how it moved, session by
-// session.
+// how cleanly they raced, as a percentage. It is the club's steering weight:
+// when a season closes, a driver's stake becomes the stake points they place
+// in the polls that shape the next one, so the page shows not just where it
+// stands but how it moved, event by event.
 //
-// A season is a window of time (see ../season.js), and every session that ran
-// inside it counts — the rounds of its series and any single session — unless
-// the admin excluded it at upload (`stakeSeason` on the subsession). Nothing
-// is dropped: the standings' drop rule is a championship rule, not a stake
-// one. Points are each session's scored totals (a round's multiplier
-// included), so the pool is simply everything paid, and a one-off counts
-// exactly what its own points format paid.
+// A season is a window of time (see ../season.js), and every event that ran
+// inside it counts (the rounds of its championship, single sessions and
+// special events) unless the admin left it out at upload (`stakeSeason` on
+// the event). Nothing is dropped: dropped rounds are a championship rule,
+// not a stake one. Points are each event's totals (double points included),
+// so the pool is simply everything paid, and a one-off counts exactly what
+// its own points format paid.
 //
 // The clean-driving multiplier (constants in src/lib/stake-rules.js): each
 // driver's incidents per corner over their last WINDOW_RACES races, placed
@@ -45,12 +45,8 @@ import { MIN_RACES, MIN_ROUNDS, WINDOW_RACES, MULT_MIN, MULT_MAX, countedCorners
 // qualifies them. Stake is what a driver spends in the vote, so a newcomer
 // has no say until they have raced a few times.
 //
-// Two honours ride on top: the cleanest driver (the lowest rate among those
-// with a calculated multiplier, provided it beats the median) and the hot
-// hand: the most points per championship round, over the same limitless
-// rolling window (the driver's last WINDOW_RACES rounds of any series, in
-// any season, with MIN_ROUNDS rounds or more). A round's points are what
-// its session paid, before any finale multiplier. The page animates both.
+// One honour rides on top: the cleanest driver, the lowest rate among those
+// with a calculated multiplier, provided it beats the median.
 
 // The standings' order: by stake, then points, then name.
 const byStake = (a, b) => b.stake - a.stake || b.points - a.points || a.displayName.localeCompare(b.displayName);
@@ -129,7 +125,7 @@ export function multipliers(drivers) {
  *   pool     — the final pool
  *   drivers  — sorted by current stake, then points: { custId, displayName,
  *              points, races, history, entered, eligible, ipc, multiplier,
- *              fixed, cleanest, rounds, pointsPerRound, hottest, stake,
+ *              fixed, cleanest, stake,
  *              change, ipcChange, posChange, path: [{ id, points, stake,
  *              earned, finish, ipc, pos }] }. `races` is the
  *              season's sessions the driver took part in (a finish, or
@@ -140,10 +136,7 @@ export function multipliers(drivers) {
  *              the stake they would hold if it had; null once eligible),
  *              `ipc`, `multiplier` and `fixed` the multiplier's parts after
  *              the latest session, and `cleanest` marks the lowest rate in the
- *              field (ties share it). `rounds` is how many championship
- *              rounds the driver has raced in all, `pointsPerRound` their
- *              average over the last WINDOW_RACES of them (null under
- *              MIN_ROUNDS), and `hottest` marks the field's best.
+ *              field (ties share it).
  *              `path` starts at the driver's first session
  *              and has an entry for every session since, sat out or not;
  *              `earned` is what the session paid them, `finish` where they
@@ -160,10 +153,8 @@ export function multipliers(drivers) {
 export function foldStake(docs, { isRound = (d) => d.round != null, multiplier = () => 1, kindOf = () => 'single', history = [] } = {}) {
   const byDriver = new Map();
   // Every driver's races on file, oldest first: { incidents, corners } per
-  // event (corners being laps × the layout's counted corners per lap); and
-  // the points each championship round paid them, oldest first.
+  // event (corners being laps × the layout's counted corners per lap).
   const racesOf = new Map();
-  const roundsOf = new Map();
   // And how many races in all each driver has completed a lap of, for stake's gate.
   const enteredOf = new Map();
   const push = (map, key, v) => (map.get(key) ?? map.set(key, []).get(key)).push(v);
@@ -173,26 +164,22 @@ export function foldStake(docs, { isRound = (d) => d.round != null, multiplier =
   let pool = 0;
   const prior = new Set(history.map((d) => d._id));
   for (const d of [...docs, ...history].sort(byStart)) {
-    // A session outside the season: only its races (and, for a round of
-    // some series, its points) are recorded.
+    // A session outside the season: only its races are recorded.
     const cpl = countedCorners(d.track);
     if (prior.has(d._id)) {
       const raced = new Map();
       for (const s of d.simsessions ?? []) {
         for (const r of s.results ?? []) {
-          const run = raced.get(r.custId) ?? { incidents: 0, laps: 0, points: 0, finished: false };
-          run.points += r.points?.total ?? 0;
           if (s.kind !== 'feature' && s.kind !== 'sprint') continue;
+          const run = raced.get(r.custId) ?? { incidents: 0, laps: 0 };
           run.incidents += r.incidents ?? 0;
           run.laps += r.lapsComplete ?? 0;
-          if (r.finish != null) run.finished = true;
           raced.set(r.custId, run);
         }
       }
       for (const [custId, run] of raced) {
         if (run.laps > 0) bump(enteredOf, custId);
         if (run.laps > 0 && cpl != null) push(racesOf, custId, { incidents: run.incidents, corners: run.laps * cpl });
-        if (d.round != null && d.seriesSlug && (run.finished || run.points > 0)) push(roundsOf, custId, run.points);
       }
       continue;
     }
@@ -201,10 +188,8 @@ export function foldStake(docs, { isRound = (d) => d.round != null, multiplier =
     const mult = own ? multiplier(d) ?? 1 : 1;
     const paid = new Map();
     const finishes = new Map();
-    // The event as one race: incidents and laps across its heat and feature,
-    // and what it paid before the round's multiplier.
+    // The event as one race: incidents and laps across its heat and feature.
     const raced = new Map();
-    const rawPaid = new Map();
     for (const s of d.simsessions ?? []) {
       const isRace = s.kind === 'feature' || s.kind === 'sprint';
       for (const r of s.results ?? []) {
@@ -215,7 +200,6 @@ export function foldStake(docs, { isRound = (d) => d.round != null, multiplier =
         }
         drv.displayName = r.displayName;
         paid.set(r.custId, (paid.get(r.custId) ?? 0) + (r.points?.total ?? 0) * mult);
-        rawPaid.set(r.custId, (rawPaid.get(r.custId) ?? 0) + (r.points?.total ?? 0));
         if (isRace) {
           const run = raced.get(r.custId) ?? { incidents: 0, laps: 0 };
           run.incidents += r.incidents ?? 0;
@@ -235,12 +219,6 @@ export function foldStake(docs, { isRound = (d) => d.round != null, multiplier =
     for (const [custId, run] of raced) {
       if (run.laps > 0) bump(enteredOf, custId);
       if (run.laps > 0 && cpl != null) push(racesOf, custId, { incidents: run.incidents, corners: run.laps * cpl });
-    }
-    // A championship round the driver raced (or that paid them) joins their record.
-    if (own) {
-      for (const drv of byDriver.values()) {
-        if (finishes.get(drv.custId) != null || (rawPaid.get(drv.custId) ?? 0) > 0) push(roundsOf, drv.custId, rawPaid.get(drv.custId) ?? 0);
-      }
     }
     const step = {
       id: d._id, seriesSlug: d.seriesSlug ?? null, round, title: d.title ?? null, kind: own ? 'league' : kindOf(d),
@@ -281,54 +259,39 @@ export function foldStake(docs, { isRound = (d) => d.round != null, multiplier =
     });
   }
 
-  const average = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
   const drivers = [...byDriver.values()]
-    .map((drv) => {
-      const rounds = roundsOf.get(drv.custId) ?? [];
-      return {
-        ...drv, races: drv.path.filter((p) => p.finish != null || p.earned > 0).length,
-        history: racesOf.get(drv.custId)?.length ?? 0, entered: enteredOf.get(drv.custId) ?? 0, cleanest: false, hottest: false,
-        rounds: rounds.length, pointsPerRound: rounds.length >= MIN_ROUNDS ? average(rounds.slice(-WINDOW_RACES)) : null,
-      };
-    })
+    .map((drv) => ({
+      ...drv, races: drv.path.filter((p) => p.finish != null || p.earned > 0).length,
+      history: racesOf.get(drv.custId)?.length ?? 0, entered: enteredOf.get(drv.custId) ?? 0, cleanest: false,
+    }))
     .sort(byStake);
-  // The honours: the cleanest calculated rate, if it beats the median
-  // (multiplier above 1), and the best points per round, if anyone has one.
+  // The honour: the cleanest calculated rate, if it beats the median
+  // (multiplier above 1).
   const rated = drivers.filter((d) => !d.fixed && d.multiplier > 1);
   const best = Math.min(...rated.map((d) => d.ipc));
   for (const d of rated) if (d.ipc === best) d.cleanest = true;
-  const averaged = drivers.filter((d) => d.pointsPerRound > 0);
-  const top = Math.max(...averaged.map((d) => d.pointsPerRound));
-  for (const d of averaged) if (d.pointsPerRound === top) d.hottest = true;
   return { steps, pool, drivers };
 }
 
 /**
- * Stake for a season — named by `seasonSlug`, or by `seriesSlug` as the season
- * that series belongs to (the vote and track selection name a series). The
- * chart's axis comes alongside: every session that has run, in order, then
- * the scheduled rounds of the season's series still to come, so the chart can
- * lay out the whole season and name each step's track. Steps carry the
- * series they belong to; `axis` items are steps plus { run }, a round still
- * to come having run: false. A season with nothing filed folds to nothing;
- * no season at all gives season: null.
+ * Stake for a season, named by `seasonSlug`, or by `seriesSlug` as the season
+ * that championship belongs to. The chart's axis comes alongside: every event
+ * that has run, in order, then the scheduled rounds of the season's
+ * championship still to come. `axis` items are steps plus { run }, a round
+ * still to come having run: false. A season with nothing filed folds to
+ * nothing; no season at all gives season: null.
  */
-export async function computeStake(db, { seasonSlug = null, seriesSlug = null }) {
-  const { subsessions, series, seasons } = collections(db);
-  if (!seasonSlug && seriesSlug) seasonSlug = (await series.findOne({ slug: seriesSlug }, { projection: { season: 1 } }))?.season ?? null;
-  const season = seasonSlug ? await seasons.findOne({ _id: seasonSlug }) : null;
+export async function computeStake({ seasonSlug = null, seriesSlug = null }) {
+  const [{ docs: all }, championships, seasons] = await Promise.all([snapshot(), listSeries(), listSeasons()]);
+  if (!seasonSlug && seriesSlug) seasonSlug = championships.find((c) => c.slug === seriesSlug)?.season ?? null;
+  const season = seasonSlug ? seasons.find((s) => s.slug === seasonSlug) ?? null : null;
   if (!season) return { season: null, series: [], steps: [], pool: 0, drivers: [], axis: [] };
 
-  const docs = await subsessions.find({ stakeSeason: seasonSlug }, { projection: { raw: 0 } }).toArray();
-  // Every other session on file, for the drivers' incident records: just the
-  // race rows' incidents and laps, and the layout's corners.
-  const history = await subsessions.find({ stakeSeason: { $ne: seasonSlug } }, { projection: {
-    startTime: 1, round: 1, seriesSlug: 1, 'track.corners': 1, 'track.category': 1, 'simsessions.kind': 1,
-    'simsessions.results.custId': 1, 'simsessions.results.incidents': 1, 'simsessions.results.lapsComplete': 1, 'simsessions.results.finish': 1, 'simsessions.results.points.total': 1,
-  } }).toArray();
-  const own = await series.find({ season: seasonSlug }).sort({ createdAt: 1 }).toArray();
-  const slugs = new Set([...own.map((x) => x.slug), ...docs.map((d) => d.seriesSlug).filter(Boolean)]);
-  const bySlug = new Map((await series.find({ slug: { $in: [...slugs] } }).toArray()).map((x) => [x.slug, x]));
+  const docs = all.filter((d) => d.stakeSeason === seasonSlug);
+  // Every other event on file, for the drivers' incident records.
+  const history = all.filter((d) => d.stakeSeason !== seasonSlug);
+  const own = championships.filter((c) => c.season === seasonSlug);
+  const bySlug = new Map(championships.map((c) => [c.slug, c]));
   const ownSlugs = new Set(own.map((x) => x.slug));
   const multiplierOf = (d) => (bySlug.get(d.seriesSlug)?.schedule ?? []).find((r) => r.round === d.round)?.multiplier ?? 1;
 
@@ -340,7 +303,7 @@ export async function computeStake(db, { seasonSlug = null, seriesSlug = null })
   const nameOf = (slug) => (slug ? bySlug.get(slug)?.name ?? slug : null);
   for (const st of out.steps) st.seriesName = nameOf(st.seriesSlug);
 
-  // Rounds of the season's series still to come, after everything that has run.
+  // Rounds of the season's championship still to come, after everything that has run.
   const run = new Set(out.steps.filter((st) => st.round != null).map((st) => `${st.seriesSlug}:${st.round}`));
   const upcoming = own.flatMap((x) => (x.schedule ?? [])
     .filter((r) => !run.has(`${x.slug}:${r.round}`))

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pickChampionship, cleanestOf, pickStakeSeason } from '../src/lib/server/home.js';
 
-// Three seasons, each with a championship series; which one the homepage
+// Three seasons, each with a championship; which one the homepage
 // shows depends on what has raced.
 const seasons = [
   { slug: 'spring', name: 'Spring', startsAt: '2026-03-01T00:00:00Z' },
@@ -13,7 +13,6 @@ const series = [
   { slug: 'spring-gt', season: 'spring', eventType: 'league-fast-four', status: 'complete' },
   { slug: 'summer-gt', season: 'summer', eventType: 'league-fast-four', status: 'complete' },
   { slug: 'fall-gt', season: 'fall', eventType: 'league-fast-four', status: 'active' },
-  { slug: 'fall-cup', season: 'fall', eventType: 'hosted-qual-race', status: 'active' },
 ];
 const inFall = new Date('2026-10-01T00:00:00Z');
 
@@ -32,8 +31,7 @@ test('back past a season with no raced championship', () => {
   assert.equal(pickChampionship({ seasons, series, roundsRun, now: inFall })?.slug, 'spring-gt');
 });
 
-test('never a single-session series, and null with nothing raced', () => {
-  assert.equal(pickChampionship({ seasons, series, roundsRun: new Map([['fall-cup', 3]]), now: inFall }), null);
+test('null with nothing raced', () => {
   assert.equal(pickChampionship({ seasons, series, roundsRun: new Map(), now: inFall }), null);
 });
 

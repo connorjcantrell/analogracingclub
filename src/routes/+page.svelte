@@ -122,7 +122,6 @@
   <section class="home-media">
     <div class="media-head">
       <p class="sched-round">From the track</p>
-      <a class="link" href="/videos">All videos →</a>
     </div>
     <MediaStrip items={data.media} />
   </section>

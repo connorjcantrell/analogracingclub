@@ -1,9 +1,14 @@
 <script>
+  import { page } from '$app/state';
+  import ConceptTip from '$lib/ConceptTip.svelte';
+  import { definitionOf } from '$lib/concepts.js';
   import SeriesPicker, { hasChoices } from '$lib/SeriesPicker.svelte';
   import PageTitle from '$lib/PageTitle.svelte';
   import { driverName, trackName, resultsLink } from '$lib/format.js';
 
   let { data } = $props();
+  // Term summaries come from the concept graph (see $lib/concepts.js).
+  const define = (slug, fallback) => definitionOf(page.data.terms, slug, fallback);
   const d = $derived(data.standings);
   // The Fast Four tally only means something for a Fast Four series.
   const isFastFour = $derived(!!d?.series?.eventType?.display?.cards?.includes('fast-four'));
@@ -48,14 +53,14 @@
 <div class="tv">
   <!-- Page title + season picker (picker only shows with more than one season). -->
   <div class="tv-head">
-    <PageTitle inline>Standings</PageTitle>
+    <PageTitle inline>Standings<ConceptTip slug="standings" /></PageTitle>
     <div class="tv-pick"><SeriesPicker containers={data.pick.containers} value={data.pick.slug} /></div>
   </div>
 
   {#if d}
     <div class="tv-meta">
       {#if showName}<span class="tv-series">{d.series.name}</span>{/if}
-      {#each metaChips as c (c)}<span class="tv-chip">{c}</span>{/each}
+      {#each metaChips as c (c)}<span class="tv-chip" title={c.startsWith('Drops') ? define('dropped-round') : undefined}>{c}</span>{/each}
     </div>
     {#if d.latest}
       <!-- The round these standings stand after, linking to that race's page. -->
@@ -75,8 +80,8 @@
             <th class="num more" title="Rounds finished in the overall top 10">Top 10</th>
             <th class="num more" title="Rounds finished in the overall top 5">Top 5</th>
             <th class="num more" title="Rounds won on the overall order">Wins</th>
-            <th class="num more">Laps Led</th>
-            <th class="num pts">Total</th>
+            <th class="num more" title={define('lap-led')}>Laps Led</th>
+            <th class="num pts" title={define('standings')}>Total</th>
           </tr>
         </thead>
         <tbody>

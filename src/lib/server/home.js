@@ -2,16 +2,13 @@
 // championship's top five and the stake's top five, with a strip of the
 // newest race photos and videos beneath. (The feed it replaced lives on in
 // feed.js for /api/feed.)
-import { collections } from './db/index.js';
-import { listSeries } from './api/queries.js';
+import { listSeries, latestRaceBySeries } from './api/queries.js';
 import { resultsIndex } from './results.js';
 import { computeStandings } from './standings/index.js';
 import { computeStake } from './stake/index.js';
 import { listSeasons } from './season.js';
 import { seasonAt } from '../seasons.js';
-import { resolveEventType } from './event-types.js';
 import { publicSeries } from './views.js';
-import { listVideosPublic } from './videos/index.js';
 import { KIND_NAMES, eventTitle, resultsLink, session } from '../format.js';
 
 export const TOP = 5;
@@ -21,8 +18,8 @@ export const MEDIA = 10;
 export const heroOf = (doc) => doc?.featuredImage || doc?.images?.[0]?.url || null;
 
 /** The most recent race the club has run, as the results page shapes it, or null. */
-export async function latestResult(db) {
-  const { events } = await resultsIndex(db);
+export async function latestResult() {
+  const { events } = await resultsIndex();
   return events[0] ?? null;
 }
 
@@ -66,12 +63,12 @@ export function cleanestOf(sub) {
  * season-filed championship raced, the one that raced most recently. Null
  * when no championship has raced at all.
  *   seasons   — every season (any order)
- *   series    — series docs (slug, season, eventType, status)
- *   roundsRun — Map slug → distinct rounds with a result
+ *   series    — championships (slug, season)
+ *   roundsRun — Map slug → rounds uploaded
  *   latest    — Map slug → latest race start time (ISO)
  */
 export function pickChampionship({ seasons, series, roundsRun, latest = new Map(), now = new Date() }) {
-  const champs = series.filter((s) => resolveEventType(s.eventType).category === 'league');
+  const champs = series;
   const raced = (s) => (roundsRun.get(s.slug) ?? 0) > 0;
   const bySeason = new Map(champs.map((s) => [s.season, s]));
   const newestFirst = [...seasons].sort((a, b) => new Date(b.startsAt) - new Date(a.startsAt));
@@ -84,31 +81,21 @@ export function pickChampionship({ seasons, series, roundsRun, latest = new Map(
   return champs.filter(raced).sort((a, b) => (latest.get(b.slug) ?? '').localeCompare(latest.get(a.slug) ?? ''))[0] ?? null;
 }
 
-/** Distinct rounds with a stored result, per series slug. */
-async function roundsRunBySeries(db) {
-  const rows = await collections(db).subsessions.aggregate([
-    { $match: { seriesSlug: { $ne: null } } },
-    { $group: { _id: { s: '$seriesSlug', r: '$round' } } },
-    { $group: { _id: '$_id.s', n: { $sum: 1 } } },
-  ]).toArray();
-  return new Map(rows.map((r) => [r._id, r.n]));
-}
-
 /**
- * The championship card: the series, its season, how far through its
- * schedule it is, and its top ten. Null when no championship has raced.
+ * The championship card: the championship, its season, how far through its
+ * schedule it is, and its top five. Null when no championship has raced.
  */
-export async function championship(db) {
-  const [seasons, series, roundsRun] = await Promise.all([listSeasons(db), listSeries(db), roundsRunBySeries(db)]);
-  const s = pickChampionship({ seasons, series, roundsRun });
+export async function championship() {
+  const [seasons, series, latest] = await Promise.all([listSeasons(), listSeries(), latestRaceBySeries()]);
+  const roundsRun = new Map(series.map((s) => [s.slug, s.roundsUploaded]));
+  const s = pickChampionship({ seasons, series, roundsRun, latest });
   if (!s) return null;
-  const { standings } = await computeStandings(db, { seriesSlug: s.slug });
-  const run = roundsRun.get(s.slug) ?? 0;
+  const { standings } = await computeStandings({ seriesSlug: s.slug });
   return {
     series: publicSeries(s),
     seasonName: seasons.find((x) => x.slug === s.season)?.name ?? null,
-    roundsRun: run,
-    roundsTotal: Math.max(s.schedule?.length ?? 0, run),
+    roundsRun: s.roundsUploaded,
+    roundsTotal: s.roundsSpecified,
     standings: standings.slice(0, TOP).map(({ custId, displayName, total, change }) => ({ custId, displayName, total, change })),
   };
 }
@@ -130,11 +117,11 @@ export function pickStakeSeason(seasons, now = Date.now()) {
  * five on stake. A driver under the race minimum holds none and sits out.
  * Null when no season has run a session.
  */
-export async function stakeTop(db) {
-  const seasons = await listSeasons(db);
+export async function stakeTop() {
+  const seasons = await listSeasons();
   const season = pickStakeSeason(seasons);
   if (!season) return null;
-  const st = await computeStake(db, { seasonSlug: season.slug });
+  const st = await computeStake({ seasonSlug: season.slug });
   if (!st.steps.length) return null;
   return {
     season: st.season,
@@ -165,8 +152,8 @@ export function mediaItems({ events, videos }) {
     .map((m) => ({ ...m, date: new Date(m.date).toISOString() }));
 }
 
-/** The media strip's items from the database. */
-export async function mediaStrip(db) {
-  const [{ events }, videos] = await Promise.all([resultsIndex(db), listVideosPublic(db)]);
-  return mediaItems({ events, videos });
+/** The media strip's items. Photos and videos are not on the new stack yet, so the strip is empty until they are. */
+export async function mediaStrip() {
+  const { events } = await resultsIndex();
+  return mediaItems({ events, videos: [] });
 }

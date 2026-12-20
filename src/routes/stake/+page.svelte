@@ -2,10 +2,15 @@
   import { goto } from '$app/navigation';
   import PageTitle from '$lib/PageTitle.svelte';
   import InfoTip from '$lib/InfoTip.svelte';
+  import ConceptTip from '$lib/ConceptTip.svelte';
+  import { page } from '$app/state';
+  import { definitionOf } from '$lib/concepts.js';
   import { MIN_RACES, WINDOW_RACES, cleanLevel } from '$lib/stake-rules.js';
   import { driverName, fmtDate, realConfig, resultsLink } from '$lib/format.js';
 
   let { data } = $props();
+  // Term summaries come from the concept graph (see $lib/concepts.js).
+  const define = (slug, fallback) => definitionOf(page.data.terms, slug, fallback);
   const d = $derived(data.stake);
   const seasons = $derived(data.seasons ?? []);
   const drivers = $derived(d?.drivers ?? []);
@@ -95,9 +100,7 @@
 
 <div class="tv">
   <div class="tv-head">
-    <PageTitle inline>Stake<InfoTip label="What Stake is">
-      <p>Stake is how the club is steered. After every season, the club votes on the next championship’s car and tracks, and your Stake is how much say you have. You earn it through performance and clean driving.</p>
-    </InfoTip></PageTitle>
+    <PageTitle inline>Stake<ConceptTip slug="stake" /></PageTitle>
     {#if seasons.length > 1}
       <div class="tv-pick">
         <select class="series-pick" value={d?.season?.slug ?? ''} onchange={pickSeason} aria-label="Season">
@@ -121,8 +124,8 @@
             <th class="drv">Driver</th>
             <th class="num wide">Races</th>
             <th class="num wide">Points</th>
-            <th class="num wide" title="Incidents per corner over the last {WINDOW_RACES} races">Incidents/corner</th>
-            <th class="num">Stake</th>
+            <th class="num wide" title={define('incidents-per-corner', `Incidents per corner over the last ${WINDOW_RACES} races`)}>Incidents/corner</th>
+            <th class="num" title={define('stake')}>Stake</th>
           </tr>
         </thead>
         <tbody>
@@ -135,7 +138,7 @@
               <td class="num wide">{x.races}</td>
               <td class="num wide">{x.points}</td>
               <td class="num wide ipc">{ipcText(x)}</td>
-              <td class="num total">{#if x.eligible}<span class="fig">{pctText(x.stake)}</span><span class={['chg', { 'chg-up': x.change > 0, 'chg-down': x.change < 0 }]}>{moveText(x.change)}</span>{:else}<span class="prov-slot"><InfoTip label="Provisional: {moreText(x)}">{#snippet button()}<span class="tv-chip">Provisional</span>{/snippet}<p>{moreText(x)}.</p><p>Projected Stake: <strong>{pctText(x.wouldBe)}</strong></p></InfoTip></span>{/if}</td>
+              <td class="num total">{#if x.eligible}<span class="fig">{pctText(x.stake)}</span><span class={['chg', { 'chg-up': x.change > 0, 'chg-down': x.change < 0 }]}>{moveText(x.change)}</span>{:else}<span class="prov-slot"><InfoTip label="Provisional: {moreText(x)}">{#snippet button()}<span class="tv-chip">Provisional</span>{/snippet}{#if define('provisional')}<p>{define('provisional')}</p>{/if}<p>{moreText(x)}.</p><p>Projected Stake: <strong>{pctText(x.wouldBe)}</strong></p></InfoTip></span>{/if}</td>
             </tr>
           {/each}
         </tbody>
@@ -199,7 +202,6 @@
     </div>
   {/if}
 
-  <p class="format-note"><a class="link" href="/vote">The next-season vote →</a></p>
 </div>
 
 <style>

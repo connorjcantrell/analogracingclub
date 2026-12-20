@@ -7,7 +7,6 @@
   // has no grid positions. Shared by the results page; the homepage feed's
   // per-type posts render their own tables.
   import { driverName, session, SESSION_COLS } from './format.js';
-  import { roundBadges } from './badges.js';
   import DriverName from './DriverName.svelte';
 
   let { sub, kind, mult = 1, limit = Infinity, qualifyingPlaces = 0 } = $props();
@@ -17,7 +16,6 @@
   const cols = $derived((SESSION_COLS[kind] ?? []).filter((c) => all.some((x) => c.cell(x, all) != null)));
   const pts = (x) => x.points?.base ?? x.points?.total ?? 0;
   const scored = $derived(all.some((x) => pts(x) !== 0));
-  const badges = $derived(roundBadges(sub, { qualifyingPlaces }));
 </script>
 
 {#if !all.length}
@@ -36,7 +34,7 @@
       {#each rows as x (x.custId)}
         <tr>
           <td class="pos"><span class="pos-box">{x.finish == null ? '—' : x.finish}</span></td>
-          <td class="drv"><DriverName name={driverName(x.displayName)} keys={badges.get(x.custId)} /></td>
+          <td class="drv"><DriverName name={driverName(x.displayName)} /></td>
           {#each cols as c (c.head)}
             {@const v = c.cell(x, all)}
             <td class={['num', { muted: v == null }]}>{v ?? '—'}</td>
