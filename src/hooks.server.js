@@ -5,6 +5,8 @@ import { accountFrom, siteAuth } from '$lib/server/account/site.js';
 import { gate, isLoopback } from '$lib/server/account/gate.js';
 import { loadPointsFormats } from '$lib/server/points/index.js';
 import { loadConcepts } from '$lib/server/concepts/index.js';
+import { DEMO, useDemoStores, seedDemoClub } from '$lib/server/demo/index.js';
+import { accountsReady } from '$lib/server/account/site.js';
 
 // The old static site lived at /standings.html and friends; links in the
 // wild (and Discord) still point there. The stake page was /drivers.
@@ -18,10 +20,18 @@ const LEGACY = { '/index.html': '/', '/standings.html': '/standings', '/results.
 // Better Auth's session cookie, with its secure prefix on https.
 const SESSION_COOKIE = /(?:^|;\s*)(?:__Secure-)?better-auth\.session_token=/;
 
+// Demo mode (`npm run demo`, see $lib/server/demo) runs the site on data held
+// in memory, with two placeholder accounts. It is for the dev server only: the
+// built server refuses to start with it, so those accounts cannot exist on
+// the deployed site.
+if (DEMO && !dev && !building) throw new Error('ARC_DEMO=1 is for the dev server only (npm run demo). Unset it to start the built site.');
+
 let loaded = null;
 const load = async () => {
+  if (DEMO) useDemoStores();
   await loadPointsFormats();
   await loadConcepts().catch((e) => console.error(`concept graph not loaded: ${e.message}`));
+  if (DEMO) await seedDemoClub();
 };
 const ready = () => (loaded ??= load().catch((e) => { loaded = null; throw e; }));
 
@@ -30,6 +40,9 @@ export async function handle({ event, resolve }) {
   const path = event.url.pathname.replace(/\/+$/, '') || '/';
   if (LEGACY[path]) redirect(301, `${LEGACY[path]}${event.url.search}`);
   if (building) return resolve(event);
+
+  // In demo mode the placeholder accounts are made before anyone can sign in.
+  if (DEMO) await accountsReady();
 
   // Who is signed in. The accounts file is only asked when the request
   // carries a session cookie, or is for the admin area.
@@ -43,7 +56,8 @@ export async function handle({ event, resolve }) {
   // at /login, outside the gate.
   if (adminPage || adminApi) {
     const account = event.locals.account;
-    const decision = gate({ account, dev, loopback: isLoopback(event.getClientAddress()) });
+    // The demo is there to show what each kind of account sees, so it keeps the admin area closed to visitors.
+    const decision = gate({ account, dev: dev && !DEMO, loopback: isLoopback(event.getClientAddress()) });
     event.locals.admin = decision;
     if (!decision.ok) {
       if (adminApi) return json({ error: decision.error }, { status: decision.status });

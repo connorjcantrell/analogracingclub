@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "vite dev",
+    "demo": "ARC_DEMO=1 vite dev",
     "build": "vite build",
     "preview": "vite preview",
     "start": "node build",

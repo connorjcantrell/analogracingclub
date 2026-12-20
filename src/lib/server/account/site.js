@@ -1,17 +1,20 @@
 import { getRequestEvent } from '$app/server';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { accountOf, createAuth, migrate } from './auth.js';
+import { DEMO, demoAuthOptions, seedDemoAccounts } from '../demo/index.js';
 
 // The site's own Better Auth instance. It is made on first use, so building
 // the site never opens the accounts file, and it carries Better Auth's
 // SvelteKit cookie plugin, which lets a form action set the session cookie.
+// In demo mode (see ../demo) the accounts file is in memory and starts with
+// the two placeholder accounts.
 let auth;
 let ready;
 
-export const siteAuth = () => (auth ??= createAuth({ plugins: [sveltekitCookies(getRequestEvent)] }));
+export const siteAuth = () => (auth ??= createAuth({ plugins: [sveltekitCookies(getRequestEvent)], ...(DEMO ? demoAuthOptions() : {}) }));
 
 /** Resolves once the accounts file has its tables. */
-export const accountsReady = () => (ready ??= migrate(siteAuth()));
+export const accountsReady = () => (ready ??= migrate(siteAuth()).then(() => (DEMO ? seedDemoAccounts(siteAuth()) : undefined)));
 
 /** The account signed in on this request, or null. */
 export async function accountFrom(event) {

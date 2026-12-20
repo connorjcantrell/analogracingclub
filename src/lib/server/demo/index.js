@@ -1,0 +1,97 @@
+// Demo mode: the whole site on data held in memory, for looking around and
+// signing in without Docker, Fluree, the file store, a .env or an accounts
+// file.
+//
+//   npm run demo          (the dev server with ARC_DEMO=1)
+//
+// What it starts with:
+//   - the graph and the file store in memory (see ../graph and ../store), so
+//     nothing is read from or written to Fluree or the store;
+//   - the Fall 2026 championship (six rounds) and the Long Beach single
+//     session, uploaded from data/ through the same path the admin page uses,
+//     and an empty Winter Series to try a schedule poll on;
+//   - one open car poll with a few ballots already placed;
+//   - two placeholder accounts in an accounts file that is also in memory:
+//     an admin linked to one driver and a plain driver account (see ACCOUNTS).
+//
+// Everything is gone when the server stops, and comes back as it was on the
+// next start.
+//
+// The placeholder sign-ins below are test values for this mode only. They are
+// made in memory, never in data/accounts.sqlite, and the built server refuses
+// to start in demo mode (see src/hooks.server.js), so they cannot exist on
+// the deployed site.
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { useGraph, memoryGraph } from '../graph/index.js';
+import { useStore, memoryStore } from '../store/index.js';
+import { createSeason, seasonDate } from '../season.js';
+import { createChampionship, updateChampionship } from '../club/championships.js';
+import { uploadEvent } from '../upload/index.js';
+import { createPoll, saveBallot } from '../poll/index.js';
+import { createAccount } from '../account/auth.js';
+
+export const DEMO = process.env.ARC_DEMO === '1';
+
+// The placeholder sign-ins. One password for both; the sign-in page shows
+// them while the site runs in demo mode.
+const PASSWORD = 'analog-demo';
+export const ACCOUNTS = [
+  { role: 'Admin', name: 'Connor Cantrell', email: 'connor@demo.test', admin: true, driverId: 37498 },
+  { role: 'Driver', name: 'Nick Beaver', email: 'nick@demo.test', admin: false, driverId: 74088 },
+];
+
+/** What the sign-in page shows in demo mode: who can sign in, and with what. Null outside it. */
+export const demoSignIns = () => (DEMO ? { password: PASSWORD, accounts: ACCOUNTS.map(({ role, name, email }) => ({ role, name, email })) } : null);
+
+/**
+ * Better Auth's settings in demo mode: an accounts file in memory and a
+ * signing secret made up at each start, so a demo session is worth nothing
+ * anywhere else and nothing is read from the environment.
+ */
+export const demoAuthOptions = () => ({ file: ':memory:', secret: randomBytes(32).toString('hex') });
+
+/** Make the placeholder accounts in a new (in-memory) accounts file. */
+export async function seedDemoAccounts(auth) {
+  for (const { name, email, admin, driverId } of ACCOUNTS) await createAccount(auth, { email, password: PASSWORD, name, admin, driverId });
+  console.log(`\n  Demo mode. Sign in at /login as:\n${ACCOUNTS.map((a) => `    ${a.role.padEnd(6)} ${a.email}  (${a.name})`).join('\n')}\n    Password for both: ${PASSWORD}\n`);
+}
+
+/** Point the app at a graph and a file store held in memory. Call before anything reads either. */
+export function useDemoStores() {
+  useGraph(memoryGraph());
+  useStore(memoryStore());
+}
+
+// The Fall 2026 championship as the club ran it: Fast Four v1, one dropped
+// round, double points at the finale. The files are the repo's own test set.
+const ROUNDS = [88714493, 88888269, 89058005, 89227314, 89399910, 89569309];
+const LONG_BEACH = 90244665;
+const SCHEDULE = [
+  { track: 'Lime Rock - Classic', date: '9/17' }, { track: 'Sebring - Club', date: '9/24' }, { track: 'Homestead Miami - Road Course B', date: '10/1' },
+  { track: 'Belle Isle', date: '10/8' }, { track: 'Road America', date: '10/15' }, { track: 'Knockhill - Reverse', date: '10/22', doublePoints: true },
+];
+const eventFile = (id) => readFileSync(join(process.cwd(), 'data', `eventresult-${id}.json`));
+
+const CARS = ['Supercar Gen 3', "'87 Stock Car", 'Lotus 49', 'Lotus 79', 'Skip Barber', 'Legends Coupe', 'Late Model Stock', 'Street Stock'];
+// A few drivers have already placed their stake points; the two with demo accounts have not.
+const BALLOTS = [
+  [118581, { 'lotus-49': 15 }], [17869, { '87-stock-car': 6, 'legends-coupe': 4 }], [1126243, { 'supercar-gen-3': 5, 'lotus-79': 2 }],
+  [1142650, { 'lotus-79': 6 }], [16632, { 'legends-coupe': 6 }], [886440, { '87-stock-car': 4 }],
+];
+
+/** Fill the (in-memory) graph: seasons, championships, the events and a poll. The points formats are loaded first. */
+export async function seedDemoClub() {
+  await createSeason({ name: 'Fall 2026', startsAt: seasonDate('2026-09-01') });
+  await createSeason({ name: 'Winter 26/27', startsAt: seasonDate('2026-10-24') });
+  await createChampionship({ slug: 'fall-2026', name: 'Fall 2026', season: 'fall-2026', pointsFormat: 'fast-four/v1', droppedRounds: 1, rounds: 6 });
+  await updateChampionship('fall-2026', { schedule: SCHEDULE });
+  for (const [i, id] of ROUNDS.entries()) await uploadEvent(eventFile(id), { kind: 'championship-round', championship: 'fall-2026', round: i + 1 });
+  await uploadEvent(eventFile(LONG_BEACH), { kind: 'single-session', pointsFormat: 'incremental/v1' });
+  await createChampionship({ slug: 'winter-series', name: 'Winter Series', season: 'winter-26-27', pointsFormat: 'fast-four/v2', droppedRounds: 1, rounds: 6 });
+
+  const week = 7 * 24 * 60 * 60 * 1000;
+  const { polls: [slug] } = await createPoll({ kind: 'car-poll', name: 'Winter car poll (demo)', options: CARS, winnerCount: 4, closesAt: new Date(Date.now() + week), stakeSeason: 'fall-2026' });
+  for (const [custId, allocations] of BALLOTS) await saveBallot(slug, custId, allocations);
+}

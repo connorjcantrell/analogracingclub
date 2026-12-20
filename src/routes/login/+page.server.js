@@ -2,13 +2,15 @@ import { fail, redirect } from '@sveltejs/kit';
 import { accountFrom, accountsReady, siteAuth } from '$lib/server/account/site.js';
 import { safeReturnTo } from '$lib/server/account/gate.js';
 import { clientIp, loginLocked, recordLogin } from '$lib/server/account/throttle.js';
+import { demoSignIns } from '$lib/server/demo/index.js';
 
 // Sign-in for every account: an email address and a password. Someone already
 // signed in is sent straight on.
 export async function load(event) {
   const returnTo = safeReturnTo(event.url.searchParams.get('returnTo'));
   if (event.locals.account ?? await accountFrom(event)) redirect(303, returnTo);
-  return { returnTo };
+  // In demo mode the page lists the placeholder sign-ins (null otherwise).
+  return { returnTo, demo: demoSignIns() };
 }
 
 export const actions = {

@@ -29,6 +29,21 @@ Then sign in at `/login`, open `/admin`, create a season and a championship, and
 file. The test set lives in `data/`: the six rounds of the Fall 2026 championship and the Long
 Beach single session.
 
+To look around without Docker, Fluree, the file store or a `.env`, run the demo:
+
+```sh
+npm install
+npm run demo                    # http://localhost:5173, on data held in memory
+```
+
+It starts with the Fall 2026 championship and the Long Beach single session uploaded from `data/`,
+an empty Winter Series, one open car poll, and two placeholder accounts: an admin linked to a
+driver, and a plain driver account. The sign-in page lists both while the demo runs, and the
+terminal prints them at the first request. Everything is held in memory and comes back as it was
+at the next start; nothing is read from or written to Fluree, the store or `data/accounts.sqlite`.
+The demo is the dev server only: the built site refuses to start with `ARC_DEMO=1`, so the
+placeholder accounts cannot exist on the deployed site (see `src/lib/server/demo`).
+
 For development with hot reload, run Fluree and the store in Docker and the app outside it:
 
 ```sh
