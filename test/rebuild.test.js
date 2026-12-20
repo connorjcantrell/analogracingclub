@@ -246,6 +246,9 @@ test('stake: a season\'s events pay the pool, and every race on file feeds the c
   const provisional = fall.drivers.filter((d) => !d.eligible);
   assert.deepEqual(provisional.map((d) => d.displayName).sort(), ['Alexander Stoker', 'Grant Hughes4', 'Ryan Long3', 'William Hammesfahr Jr']);
   assert.ok(provisional.every((d) => d.stake > 0 && d.multiplier === 1 && d.races === 1));
+  // Long Beach ran after Fall 2026 closed, so it does not move the season's figures: Grant Hughes
+  // raced it, and in Fall 2026 he has still run one race of the two he needed.
+  assert.deepEqual(provisional.map((d) => d.entered), [1, 1, 1, 1]);
   // The whole field's stakes are shares of one whole (each is rounded to a tenth).
   assert.ok(Math.abs(fall.drivers.reduce((a, d) => a + d.stake, 0) - 100) < 0.5);
 

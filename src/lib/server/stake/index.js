@@ -332,8 +332,13 @@ export async function computeStake({ seasonSlug = null, seriesSlug = null }) {
   if (!season) return { season: null, series: [], steps: [], pool: 0, drivers: [], axis: [] };
 
   const docs = all.filter((d) => d.stakeSeason === seasonSlug);
-  // Every other event on file, for the drivers' incident records.
-  const history = all.filter((d) => d.stakeSeason !== seasonSlug);
+  // Every other event on file, for the drivers' incident records, up to the
+  // moment the season closed (the next season's start). A race run after
+  // that belongs to a later season's window: it must not move a closed
+  // season's figures, or a driver who was provisional when the season ended
+  // would read as needing no more races.
+  const closes = seasons.map((s) => new Date(s.startsAt)).filter((t) => t > new Date(season.startsAt)).sort((a, b) => a - b)[0] ?? null;
+  const history = all.filter((d) => d.stakeSeason !== seasonSlug && (!closes || !(new Date(d.startTime ?? 0) >= closes)));
   const own = championships.filter((c) => c.season === seasonSlug);
   const bySlug = new Map(championships.map((c) => [c.slug, c]));
   const ownSlugs = new Set(own.map((x) => x.slug));

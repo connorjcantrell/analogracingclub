@@ -10,6 +10,10 @@
 //               position pays, from first place down
 //   fieldSize   kinds of session paid by the field-size scale: last place
 //               scores 1 and every place above it one more
+//   forInversion kinds of session whose table is points for inversion: it pays
+//               only when the race after that session started from an
+//               inverted grid. The Fast Four's qualifying points are these.
+//               A table not listed here pays whatever the grid was.
 //   lapLedBonus points for leading at least one lap in a race, paid once per
 //               event however many races the driver leads
 //
@@ -21,12 +25,14 @@ export const POINTS_FORMATS = [
     name: 'fast-four', version: 1, label: 'Fast Four v1',
     description: 'Qualifying 7-5-3-1, paid only when the next race starts from an inverted grid. Feature 20-18-16-14-12, then 11 down to 1 for 16th. One point for leading a lap in the heat or feature.',
     tables: { qualifying: [7, 5, 3, 1], feature: [20, 18, 16, 14, 12, ...upTo(11, 1)] },
+    forInversion: ['qualifying'],
     lapLedBonus: 1,
   },
   {
     name: 'fast-four', version: 2, label: 'Fast Four v2',
     description: 'Qualifying 7-5-3-1, paid only when the next race starts from an inverted grid. Feature 22-19-17-15-13, then 12 down to 2 for 16th, and 1 for every place from 17th to 32nd. One point for leading a lap in the heat or feature.',
     tables: { qualifying: [7, 5, 3, 1], feature: [22, 19, 17, 15, 13, ...upTo(12, 2), ...Array(16).fill(1)] },
+    forInversion: ['qualifying'],
     lapLedBonus: 1,
   },
   {

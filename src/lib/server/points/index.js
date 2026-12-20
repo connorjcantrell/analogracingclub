@@ -1,7 +1,7 @@
 // Points formats in the graph: loading the repo's formats into it, and reading
 // a format's rules back for processing.
 import { graph } from '../graph/index.js';
-import { graphs, ids, arc, con, index, triple, ref, int, str, RDF_TYPE, RDFS_LABEL, tail } from '../graph/terms.js';
+import { graphs, ids, arc, con, index, triple, ref, int, str, bool, RDF_TYPE, RDFS_LABEL, tail } from '../graph/terms.js';
 import { POINTS_FORMATS } from './formats.js';
 
 export const RDFS_COMMENT = 'http://www.w3.org/2000/01/rdf-schema#comment';
@@ -24,6 +24,8 @@ export function formatTriples(f) {
   for (const [kind, pays] of Object.entries(f.tables ?? {})) {
     const rule = `${iri}/${kind}`;
     out.push(triple(iri, arc('rule'), ref(rule)), triple(rule, RDF_TYPE, ref(arc('PointsTable'))), triple(rule, arc('sessionKind'), ref(con(kind))));
+    // Points for inversion: this table pays only when the race after the session started inverted.
+    if (f.forInversion?.includes(kind)) out.push(triple(rule, arc('paidForInversion'), bool(true)));
     pays.forEach((points, i) => {
       const row = `${rule}/${i + 1}`;
       out.push(triple(rule, arc('row'), ref(row)), triple(row, arc('classifiedFinish'), int(i + 1)), triple(row, arc('points'), int(points)));
@@ -44,21 +46,22 @@ export async function loadPointsFormats(formats = POINTS_FORMATS) {
 
 /**
  * Read formats out of the graph's triples. Pure. Each is
- *   { iri, id, label, description, version, lapLedBonus, tables: { kind: { finish: points } }, fieldSize: [kind] }
+ *   { iri, id, label, description, version, lapLedBonus, tables: { kind: { finish: points } }, fieldSize: [kind], forInversion: [kind] }
  * where `id` is the short form used in forms and URLs, such as "fast-four/v1".
  */
 export function readFormats(triples) {
   const g = index(triples);
   return g.typed(arc('PointsFormat')).map((iri) => {
-    const tables = {}, fieldSize = [];
+    const tables = {}, fieldSize = [], forInversion = [];
     for (const rule of g.links(iri, arc('rule'))) {
       const kind = tail(g.link(rule, arc('sessionKind')));
       if (g.all(rule, RDF_TYPE).some((o) => o.iri === arc('FieldSizeScale'))) { fieldSize.push(kind); continue; }
+      if (g.flag(rule, arc('paidForInversion'))) forInversion.push(kind);
       tables[kind] = Object.fromEntries(g.links(rule, arc('row')).map((row) => [g.number(row, arc('classifiedFinish')), g.number(row, arc('points'))]));
     }
     return {
       iri, id: iri.split('/points-format/')[1], label: g.text(iri, RDFS_LABEL), description: g.text(iri, RDFS_COMMENT),
-      version: g.number(iri, arc('formatVersion')), lapLedBonus: g.number(iri, arc('lapLedBonus')) ?? 0, tables, fieldSize,
+      version: g.number(iri, arc('formatVersion')), lapLedBonus: g.number(iri, arc('lapLedBonus')) ?? 0, tables, fieldSize, forInversion,
     };
   }).sort((a, b) => a.id.localeCompare(b.id));
 }

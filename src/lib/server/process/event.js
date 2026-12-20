@@ -126,15 +126,17 @@ export function processEvent(raw, { format, season = null }) {
     for (const r of rows) { r.points = positionPoints(format, kind, r.finish, field); r.lapLedBonus = 0; }
     return { ...s, kind, rows };
   });
-  // Qualifying points make up for the invert: the Fast Four bank points for the
-  // grid places the inverted start takes from them. When the race after
-  // qualifying grids in qualifying order (or there is no race), nothing was
-  // taken, so qualifying pays nothing. The session records which.
+  // Every qualifying session records whether the race after it started from an
+  // inverted grid. What that does to the points is the format's to say: a
+  // format can define its qualifying table as points for inversion (the Fast
+  // Four bank points for the grid places the invert takes from them), and
+  // then the table pays only when there was an invert. A format that does not
+  // say so pays its qualifying table whatever the grid was.
   sessions.forEach((s, i) => {
     if (s.kind !== 'qualifying') return;
     const next = sessions.slice(i + 1).find((x) => RACE_KINDS.includes(x.kind));
     s.inverted = gridInverted(s.rows, next?.rows ?? []);
-    if (!s.inverted) for (const r of s.rows) r.points = 0;
+    if (!s.inverted && format.forInversion?.includes('qualifying')) for (const r of s.rows) r.points = 0;
   });
   // The lap-led bonus is paid once per event: in the earliest race the driver led.
   if (format.lapLedBonus) {

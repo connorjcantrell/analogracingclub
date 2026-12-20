@@ -63,16 +63,12 @@
     </table>
   </div>
 
-  <h4 id="standard">Standard</h4>
-  <p>A 10-minute heat, then a 20-minute feature.</p>
+  <h4 id="heat-and-feature">Heat and Feature</h4>
+  <p>A heat, then a feature. Their lengths are set for each event.</p>
   <ul>
     <li><strong>Heat:</strong> Starts from the inverted grid. It pays no points. Your heat finish sets your feature grid.</li>
-    <li><strong>Feature:</strong> 20 minutes, paid on the table below.</li>
+    <li><strong>Feature:</strong> The main race, paid on the table below.</li>
   </ul>
-
-  <h4 id="long">Long</h4>
-  <p>No heat. One 40-minute feature that starts from the inverted grid, with limited fuel, so every driver
-  has to make a pit stop.</p>
 
   <h4 id="feature-points">Feature Points</h4>
   <div class="scroll-x">

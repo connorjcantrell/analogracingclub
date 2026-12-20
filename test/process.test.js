@@ -125,6 +125,15 @@ test('qualifying points are paid only when the race after qualifying starts from
   const back = readProcessedEvent(triples, out.triples);
   assert.deepEqual(back.sessions.map((s) => s.inverted), out.sessions.map((s) => s.inverted ?? null));
 
+  // The rule is the format's own: only a table the format defines as points for inversion waits for
+  // an invert. The same table without that says pays whatever the grid was.
+  const road = (await rawOf(89399910)).raw;
+  assert.deepEqual(format('fast-four/v1').forInversion, ['qualifying']);
+  assert.deepEqual(format('incremental/v1').forInversion, []);
+  const plain = processEvent(road, { format: { ...format('fast-four/v1'), forInversion: [] } });
+  assert.equal(plain.sessions[1].inverted, false);
+  assert.deepEqual(plain.sessions[1].rows.slice(0, 4).map((r) => r.points), [7, 5, 3, 1]);
+
   // The rule itself, on rows: the drivers who ran both sessions, in qualifying order.
   const row = (custId, finish, start) => ({ entry: { custId }, finish, start });
   const qual = [row(1, 1), row(2, 2), row(3, 3), row(4, 4)];
