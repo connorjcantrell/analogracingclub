@@ -26,7 +26,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { useGraph, memoryGraph } from '../graph/index.js';
 import { useStore, memoryStore } from '../store/index.js';
-import { createSeason, seasonDate } from '../season.js';
+import { createSeason, seasonDate, listSeasons } from '../season.js';
 import { createChampionship, updateChampionship } from '../club/championships.js';
 import { uploadEvent } from '../upload/index.js';
 import { createPoll, saveBallot } from '../poll/index.js';
@@ -81,14 +81,36 @@ const BALLOTS = [
   [1142650, { 'lotus-79': 6 }], [16632, { 'legends-coupe': 6 }], [886440, { '87-stock-car': 4 }],
 ];
 
-/** Fill the (in-memory) graph: seasons, championships, the events and a poll. The points formats are loaded first. */
-export async function seedDemoClub() {
+/**
+ * The club's test set, through the same upload path the admin page uses: the
+ * Fall 2026 and Winter 26/27 seasons, the Fall 2026 championship with its
+ * schedule and six rounds, and the Long Beach single session. The points
+ * formats are loaded first.
+ */
+export async function seedClub() {
   await createSeason({ name: 'Fall 2026', startsAt: seasonDate('2026-09-01') });
   await createSeason({ name: 'Winter 26/27', startsAt: seasonDate('2026-10-24') });
   await createChampionship({ slug: 'fall-2026', name: 'Fall 2026', season: 'fall-2026', pointsFormat: 'fast-four/v1', droppedRounds: 1, rounds: 6 });
   await updateChampionship('fall-2026', { schedule: SCHEDULE });
   for (const [i, id] of ROUNDS.entries()) await uploadEvent(eventFile(id), { kind: 'championship-round', championship: 'fall-2026', round: i + 1 });
   await uploadEvent(eventFile(LONG_BEACH), { kind: 'single-session', pointsFormat: 'incremental/v1' });
+}
+
+/**
+ * For a test stack (TEST_SEED=1 in .env.test, see ../config.js): put the test
+ * set into the real graph and file store, once. A graph that already has a
+ * season is left alone, whatever is in it. True when it seeded.
+ */
+export async function seedIfEmpty() {
+  if ((await listSeasons()).length) return false;
+  await seedClub();
+  console.log('  Test stack seeded: Fall 2026 (six rounds) and the Long Beach single session, from data/.');
+  return true;
+}
+
+/** Fill the (in-memory) graph for the demo: the test set, an empty Winter Series and a poll. */
+export async function seedDemoClub() {
+  await seedClub();
   await createChampionship({ slug: 'winter-series', name: 'Winter Series', season: 'winter-26-27', pointsFormat: 'fast-four/v2', droppedRounds: 1, rounds: 6 });
 
   const week = 7 * 24 * 60 * 60 * 1000;

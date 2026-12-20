@@ -41,6 +41,10 @@ export const STORE_REGION = env('STORE_REGION', 'us-east-1');
 export const ACCOUNTS_DB = process.env.ACCOUNTS_DB ?? (process.env.ARC_ENV_FILE ? local.ACCOUNTS_DB : undefined) ?? join(process.cwd(), 'data', 'accounts.sqlite');
 export const AUTH_SECRET = env('BETTER_AUTH_SECRET', undefined);
 
+// TEST_SEED=1 (in .env.test) has the dev server put the test set from data/
+// into an empty graph at start (see ./demo). The built site never does.
+export const TEST_SEED = process.env.NODE_ENV !== 'production' && env('TEST_SEED') === '1';
+
 // Test accounts for the dev server (see ./account/test-accounts.js): an admin
 // and a driver account, made at start when these are set. The built site never
 // reads them.

@@ -6,7 +6,8 @@ import { gate, isLoopback } from '$lib/server/account/gate.js';
 import { loadPointsFormats } from '$lib/server/points/index.js';
 import { loadConcepts } from '$lib/server/concepts/index.js';
 import { loadCatalog } from '$lib/server/catalog/index.js';
-import { DEMO, useDemoStores, seedDemoClub } from '$lib/server/demo/index.js';
+import { DEMO, useDemoStores, seedDemoClub, seedIfEmpty } from '$lib/server/demo/index.js';
+import { TEST_SEED } from '$lib/server/config.js';
 import { accountsReady } from '$lib/server/account/site.js';
 
 // The old static site lived at /standings.html and friends; links in the
@@ -34,6 +35,8 @@ const load = async () => {
   await loadConcepts().catch((e) => console.error(`concept graph not loaded: ${e.message}`));
   await loadCatalog().catch((e) => console.error(`car and track catalogs not loaded: ${e.message}`));
   if (DEMO) await seedDemoClub();
+  // A test stack can ask for the test set too (TEST_SEED=1 in .env.test): once, into an empty graph.
+  else if (TEST_SEED) await seedIfEmpty();
 };
 const ready = () => (loaded ??= load().catch((e) => { loaded = null; throw e; }));
 

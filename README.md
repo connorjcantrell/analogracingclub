@@ -46,7 +46,8 @@ placeholder accounts cannot exist on the deployed site (see `src/lib/server/demo
 
 To test against the real stack with values of its own, keep them in `.env.test` (gitignored; the
 block to copy is at the end of `.env.example`): its own three secrets, its own ledger and accounts
-file, and two test accounts the dev server makes at start, an admin and a driver account.
+file, and two test accounts the dev server makes at start, an admin and a driver account. With
+`TEST_SEED=1` it also uploads the test set from `data/` into the graph when the graph is empty.
 
 ```sh
 docker compose --env-file .env.test -f docker-compose.yml -f docker-compose.dev.yml up -d fluree store

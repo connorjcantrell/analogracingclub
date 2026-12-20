@@ -5,7 +5,7 @@ import './helpers/accounts-env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DEMO, ACCOUNTS, demoSignIns, demoAuthOptions, seedDemoAccounts, useDemoStores, seedDemoClub } from '../src/lib/server/demo/index.js';
+import { DEMO, ACCOUNTS, demoSignIns, demoAuthOptions, seedDemoAccounts, useDemoStores, seedDemoClub, seedIfEmpty } from '../src/lib/server/demo/index.js';
 import { createAuth, migrate, listAccounts, accountOf, holds } from '../src/lib/server/account/auth.js';
 import { loadPointsFormats } from '../src/lib/server/points/index.js';
 import { forgetSnapshot, snapshot } from '../src/lib/server/read/index.js';
@@ -70,4 +70,21 @@ test('the club it starts with: Fall 2026, Long Beach, an empty Winter Series and
   assert.deepEqual([mine.get(74088).points, mine.get(74088).allocations, mine.get(37498).points, mine.get(37498).allocations], [20, null, 10, null]);
   // All of it is in memory: the graph in use is not Fluree.
   assert.equal(typeof graph().stats?.reread, 'undefined');
+});
+
+test('a test stack is seeded once: an empty graph gets the test set, and a graph with a season is left alone', async () => {
+  useDemoStores(); forgetSnapshot(); forgetPolls();
+  await loadPointsFormats();
+  const log = console.log; console.log = () => {};
+  try {
+    assert.equal(await seedIfEmpty(), true);
+    const before = await graph().version();
+    assert.equal(await seedIfEmpty(), false);
+    assert.equal(await graph().version(), before);
+  } finally { console.log = log; }
+  const { docs, championships } = await snapshot();
+  assert.equal(docs.length, 7);
+  // The events only: no Winter Series and no poll, which belong to the demo.
+  assert.deepEqual(championships.map((c) => [c.slug, c.roundsUploaded]), [['fall-2026', 6]]);
+  assert.deepEqual(await pollsFor({ admin: true }), []);
 });
