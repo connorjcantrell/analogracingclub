@@ -19,7 +19,7 @@
   const scored = $derived(all.some((x) => pts(x) !== 0));
   // The result's own green: drivers under the field's incidents-per-corner median in this event.
   const clean = $derived(eventCleanLevels(sub));
-  // The event's rate per driver, for the yellow and red bands against the club's limit (near it, and over it).
+  // The event's rate per driver, for the amber and red bands against the club's limit (near it, and over it).
   const tally = $derived(eventTally(sub));
 </script>
 

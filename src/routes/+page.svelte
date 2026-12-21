@@ -55,7 +55,7 @@
   // pages show them.
   const arrow = (v) => (v > 0 ? '▲' : '▼');
   const finish = (r) => (r.finish ? `P${r.finish}` : '—');
-  // A rate near the club's limit is yellow, one at or over it red, instead (see stake-rules.js rowBand).
+  // A rate near the club's limit is amber, one at or over it red, instead (see stake-rules.js rowBand).
   const rowAttrs = (ipc, lv, scope, title) => { const b = rowBand({ ipc, level: lv, scope, cleanTitle: title }); return { class: b.band ?? undefined, style: b.level > 0 ? `--clean:${b.level}` : undefined, title: b.title }; };
   const CHAMP_CLEAN_TITLE = 'Cleaner than the field\'s median in this championship';
 </script>
