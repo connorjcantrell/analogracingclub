@@ -174,11 +174,11 @@
   }
   tbody tr:hover .pos-box { color: var(--text); }
 
-  /* The points figure in Analog amber, like the stake page (selector matched
-     to table.tower td above, which would otherwise win with the plain colour). */
+  /* The points figure, heavier and larger than the row, in the page's own ink:
+     amber here sat beside the incidents-per-corner warning and blurred it. */
   table.tower td.total {
     font-family: var(--display); font-weight: 600;
-    color: var(--accent-ink); font-size: 1.1rem;
+    color: var(--text); font-size: 1.1rem;
   }
   /* Clean driving beside the result: the rate in the muted ink, the total in full. */
   td.inc { font-family: var(--display); font-weight: 500; color: var(--muted); }

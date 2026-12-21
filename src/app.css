@@ -15,13 +15,13 @@
   --text: #ebe9e3;
   --muted: #9c9a94;
   --accent: #f4a102;
-  --accent-ink: var(--accent); /* amber as text: links, totals, the live figure */
+  --accent-ink: var(--accent); /* amber as text: links and the live figure (not points: see .total) */
   --accent-soft: #ffc24d; /* amber text on hover */
   --accent-dim: rgba(244, 161, 2, 0.13);
   --on-accent: #141516;
   --green: #86b584;
   --red: #d98b73;
-  --yellow: #d6b964;
+  --yellow: #f7d730; /* the caution flag's yellow: a warning, and plainly not the club's amber */
   /* A deeper red than the palette's salmon, for the row of a driver over the club's limit. */
   --red-deep: #9e2f24;
   --hover: rgba(255, 255, 255, 0.03); /* a table row under the pointer */
@@ -163,7 +163,9 @@ tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover td { background-image: linear-gradient(var(--hover), var(--hover)); }
 td { color: var(--text); font-weight: 400; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-.total { font-family: var(--display); font-weight: 600; font-size: 1.05rem; color: var(--accent-ink); }
+/* Points are in the page's own ink, not amber: beside the incidents-per-corner
+   column an amber total made its yellow warning hard to tell from it. */
+.total { font-family: var(--display); font-weight: 600; font-size: 1.05rem; color: var(--text); }
 /* A standings round discarded by the series' drop rule. */
 .dropped { color: var(--muted); text-decoration: line-through; }
 /* Round-column headers deep-link to that round on the results page. */

@@ -249,7 +249,7 @@
      decimals line up. A provisional driver's figure sits in the same place
      in the muted ink, italic, dotted beneath as the thing to tap for why. The
      move since the last session shows only by the position. */
-  table.tower td.total { font-family: var(--display); font-weight: 600; font-size: 1.1rem; font-variant-numeric: tabular-nums; color: var(--accent-ink); }
+  table.tower td.total { font-family: var(--display); font-weight: 600; font-size: 1.1rem; font-variant-numeric: tabular-nums; color: var(--text); }
   /* The stake header, set left, starts where the widest figure does while
      the figures keep their right edge. */
   table.tower th.stake-head { text-align: left; }
