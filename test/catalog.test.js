@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { useGraph, memoryGraph, graph } from '../src/lib/server/graph/index.js';
 import { graphs } from '../src/lib/server/graph/terms.js';
-import { parseCatalog, loadCatalog, readCatalog, nameSeries, SERIES_NS, TRACKS_NS } from '../src/lib/server/catalog/index.js';
+import { parseCatalog, loadCatalog, readCatalog, nameSeries, pictureIndex, optionPictures, forgetPictures, nameKey, SERIES_NS, TRACKS_NS } from '../src/lib/server/catalog/index.js';
 
 test('a nested car or layout gets an address under its series or track', () => {
   const triples = parseCatalog(`@prefix arc: <https://analogracingclub.com/ns#> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix dct: <http://purl.org/dc/terms/> .
@@ -59,4 +59,36 @@ test('the admin can give a series a name of their own: it is what the site shows
   // An empty name goes back to the catalog's.
   assert.equal((await nameSeries('nascar-o-reilly', '')).name, "NASCAR O'Reilly");
   assert.deepEqual((await graph().getGraph(graphs.carNames)).filter((t) => t.s.endsWith('nascar-o-reilly')), []);
+});
+
+test('a poll option finds its picture by name: a series by any of its names, a layout by its label', async () => {
+  useGraph(memoryGraph());
+  forgetPictures();
+  await loadCatalog();
+  let pictures = await optionPictures();
+  const at = (name) => pictures.get(nameKey(name));
+  // A series is pictured by its first car that has a picture; case and spacing do not matter.
+  assert.match(at('Supercars Gen 3'), /^\/catalog\/cars\/supercars-.+\.jpg$/);
+  assert.equal(at('  lotus   79 '), '/catalog/cars/lotus-79.jpg');
+  // A track layout by the label the picker writes, pictured by its track; the bare track name answers too.
+  const { tracks } = await readCatalog();
+  const track = tracks.find((t) => t.image && t.layouts.length > 1);
+  assert.equal(at(track.layouts[1].label), track.image);
+  assert.equal(at(track.name), track.image);
+  // A name the catalogs do not know has none.
+  assert.equal(at('A car that was typed in'), undefined);
+
+  // The admin's own name for a series finds the same picture, as soon as it is given.
+  await nameSeries('lotus-79', 'Lotus 79 (ground effect)');
+  pictures = await optionPictures();
+  assert.equal(pictures.get(nameKey('Lotus 79 (ground effect)')), '/catalog/cars/lotus-79.jpg');
+  assert.equal(pictures.get(nameKey('Lotus 79')), '/catalog/cars/lotus-79.jpg');
+  await nameSeries('lotus-79', '');
+});
+
+test('with no catalogs loaded there are no pictures, and nothing fails', async () => {
+  useGraph(memoryGraph());
+  forgetPictures();
+  assert.equal((await optionPictures()).size, 0);
+  assert.equal(pictureIndex([], []).size, 0);
 });

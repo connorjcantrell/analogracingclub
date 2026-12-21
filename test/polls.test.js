@@ -282,10 +282,16 @@ test('drivers place their stake points, and only theirs', async () => {
   ]) assert.equal((await places(slug, custId, allocations)).status, 200);
 });
 
-test('while a poll is open the tally is the admin\'s alone, and a driver sees their own ballot', async () => {
+test('while a poll is open everyone sees the tally as it stands; the result waits for the close, ballots are the admin\'s alone, and a driver sees their own', async () => {
   const slug = 'winter-car-poll';
   const visitor = await anyoneSees(slug);
   assert.equal(visitor.status, 'open');
+  // The tally, live: which options lead, with the points on each and how many drivers put them there.
+  assert.deepEqual(visitor.standing.map((r) => [r.key, r.points, r.supporters]), [
+    ['87-stock-car', 29, 4], ['supercar-gen-3', 15, 2], ['lotus-49', 15, 1], ['legends-coupe', 13, 4], ['lotus-79', 13, 3],
+    ['street-stock', 4, 2], ['skip-barber', 4, 1], ['late-model-stock', 3, 1],
+  ]);
+  // No winners are named until it closes, and nobody's ballot is shown.
   assert.equal(visitor.result, null);
   assert.equal(visitor.admin, null);
   assert.equal(visitor.mine, null);
@@ -316,6 +322,8 @@ test('the admin creates the next poll: only the four winners are voted on, and o
   assert.equal(res.status, 200, res.body.error);
   const p = await adminSees('winter-car-final');
   assert.equal(p.status, 'scheduled');
+  // A poll that has not opened has no tally to show.
+  assert.equal(p.standing, null);
   assert.deepEqual(p.shortlistOf, { slug: 'winter-car-poll', name: 'Winter car poll', closed: false });
   assert.deepEqual(p.options, []);
   assert.match((await places('winter-car-final', NB, {})).body.error, /has not opened yet/);
@@ -340,6 +348,8 @@ test('the car poll closes at its time, and its four winners stand', async () => 
     ["'87 Stock Car", 29], ['Supercar Gen 3', 15], ['Lotus 49', 15], ['Legends Coupe', 13], ['Lotus 79', 13], ['Street Stock', 4], ['Skip Barber', 4], ['Late Model Stock', 3],
   ]);
   assert.deepEqual(p.result.winners.map((w) => w.label), ["'87 Stock Car", 'Supercar Gen 3', 'Lotus 49', 'Legends Coupe']);
+  // The tally shown while it was open is the one the result is read from.
+  assert.deepEqual(p.standing, p.result.tally);
   assert.equal(p.admin, null);
 });
 

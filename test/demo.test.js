@@ -13,6 +13,7 @@ import { computeStandings } from '../src/lib/server/standings/index.js';
 import { computeStake } from '../src/lib/server/stake/index.js';
 import { forgetPolls, pollsFor } from '../src/lib/server/poll/index.js';
 import { graph } from '../src/lib/server/graph/index.js';
+import { loadCatalog, forgetPictures } from '../src/lib/server/catalog/index.js';
 
 test('demo mode is off unless ARC_DEMO=1, and then the sign-in page is told nothing', () => {
   assert.equal(DEMO, false);
@@ -98,12 +99,30 @@ test('a running poll is shown at the top of the home page and has a page of its 
   // Home: the open poll, and for a signed-in driver how many stake points they have placed.
   const home = await import('../src/routes/+page.server.js');
   assert.deepEqual((await home.load({ locals: {} })).polls.map((p) => [p.slug, p.name, p.points]), [['winter-car-poll-demo', 'Winter car poll (demo)', null]]);
+  // And who leads it now: the top of the tally, three at most.
+  assert.deepEqual((await home.load({ locals: {} })).polls[0].leading, ['Lotus 49', 'NASCAR Legends (1987)', 'Legends']);
   assert.deepEqual((await home.load({ locals: { account: driver } })).polls.map((p) => [p.points, p.placed]), [[20, 0]]);
   // Its own page, by its address.
   const one = await import('../src/routes/polls/[slug]/+page.server.js');
-  const data = await one.load({ locals: { account: driver }, params: { slug: 'winter-car-poll-demo' } });
+  // The page asks for this again every few seconds under the name it declares, which keeps its tally live.
+  const named = [];
+  const depends = (name) => named.push(name);
+  const data = await one.load({ locals: { account: driver }, params: { slug: 'winter-car-poll-demo' }, depends });
   assert.deepEqual([data.poll.name, data.polls.length, data.polls[0].status, data.signedIn, data.linked], ['Winter car poll (demo)', 1, 'open', true, true]);
-  await assert.rejects(async () => one.load({ locals: {}, params: { slug: 'no-such-poll' } }), (e) => e.status === 404);
+  assert.deepEqual(named, ['arc:poll']);
+  // The tally as it stands, for a driver who has placed nothing yet.
+  assert.deepEqual(data.polls[0].standing.slice(0, 4).map((r) => [r.label, r.points]), [['Lotus 49', 15], ['NASCAR Legends (1987)', 10], ['Legends', 10], ['Lotus 79', 8]]);
+  assert.deepEqual([data.polls[0].mine.points, data.polls[0].mine.placed], [20, 0]);
+  // Each option comes with a picture where the catalogs have one for its name, and none where they are not loaded.
+  assert.ok(data.polls[0].options.every((o) => o.image === null));
+  forgetPictures();
+  await loadCatalog();
+  const pictured = await one.load({ locals: {}, params: { slug: 'winter-car-poll-demo' }, depends });
+  const images = pictured.polls[0].options.map((o) => o.image);
+  assert.match(images[0], /^\/catalog\/cars\/supercars-.+\.jpg$/);
+  assert.equal(images[2], '/catalog/cars/classic-lotus-49.jpg');
+  assert.ok(images.every((i) => i?.startsWith('/catalog/cars/')), 'every car in the demo poll is named as the catalog names it');
+  await assert.rejects(async () => one.load({ locals: {}, params: { slug: 'no-such-poll' }, depends }), (e) => e.status === 404);
   // /polls itself lists nothing: it goes to the one open poll.
   const index = await import('../src/routes/polls/+server.js');
   await assert.rejects(async () => index.GET({ locals: {} }), (e) => e.status === 303 && e.location === '/polls/winter-car-poll-demo');

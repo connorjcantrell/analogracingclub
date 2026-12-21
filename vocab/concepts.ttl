@@ -1257,6 +1257,8 @@ arc:tally
     a skos:Concept ;
     skos:prefLabel "Tally"@en ;
     skos:definition "The stake points placed on each option of a poll, added up across its ballots."@en ;
+    skos:scopeNote "Shown to everyone as it stands from the moment the poll opens, and final once it closes. Who placed what is shown to the admin alone."@en ;
+    skos:editorialNote "For review. Changed 21 December 2026 at Connor's request for a live poll page: the tally is now shown to drivers while a poll is open, where it used to be hidden until the close."@en ;
     skos:related arc:poll, arc:allocation, arc:poll-winner, arc:tie-break ;
     dct:source "src/lib/server/vote/index.js" ;
     dct:source "src/lib/server/track-selection/index.js" ;
@@ -1304,7 +1306,7 @@ arc:poll-status
     skos:example "The final stage of a car poll is not started until the admin starts it."@en ;
     skos:related arc:poll, arc:ballot, arc:stage, arc:poll-window ;
     dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
-    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: the tally is hidden from drivers while a poll is open and shown to everyone once it closes; the admin sees it throughout, with each driver's ballot."@en ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: each driver's ballot is the admin's alone. (The tally is shown to everyone while a poll is open, as of 21 December 2026: see Tally.)"@en ;
     skos:inScheme <https://analogracingclub.com/concept> ;
     skos:topConceptOf <https://analogracingclub.com/concept> .
 

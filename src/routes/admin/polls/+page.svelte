@@ -299,7 +299,7 @@
 
 <section class="panel">
   <h3>Polls</h3>
-  <p class="desc">Newest first. Drivers see a poll's tally once it has closed; here it shows throughout, with each driver's ballot.</p>
+  <p class="desc">Newest first. Drivers see a poll's tally as it stands while it is open; here it shows with each driver's ballot.</p>
   {#if !polls.length}
     <p class="empty">No polls yet.</p>
   {:else}

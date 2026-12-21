@@ -15,6 +15,8 @@ import { pollsFor } from '$lib/server/poll/index.js';
 // stake points they have placed.
 export async function load({ locals }) {
   const [latest, champ, media, videos, rate, polls] = await Promise.all([latestResult(), championship(), recentMedia(), recentVideos(), clubRate(), pollsFor({ account: locals?.account ?? null })]);
-  const running = polls.filter((p) => p.status === 'open').map((p) => ({ slug: p.slug, name: p.name, closesAt: p.closesAt, points: p.mine?.points ?? null, placed: p.mine?.placed ?? null }));
+  // Who leads each: the options that would win if it closed now, three at most.
+  const leading = (p) => (p.standing ?? []).filter((r) => r.points > 0).slice(0, Math.min(3, p.kind === 'schedule-poll' ? p.rounds.length : p.winnerCount)).map((r) => r.label);
+  const running = polls.filter((p) => p.status === 'open').map((p) => ({ slug: p.slug, name: p.name, closesAt: p.closesAt, points: p.mine?.points ?? null, placed: p.mine?.placed ?? null, leading: leading(p) }));
   return { polls: running, upcoming: null, eventsOn: false, latest, championship: champ, media, videos, top: TOP, clubRate: rate };
 }

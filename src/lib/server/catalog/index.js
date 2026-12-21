@@ -58,6 +58,7 @@ export async function loadCatalog(dir = process.cwd()) {
   const [cars, tracks] = await Promise.all([CATALOG_FILES.cars, CATALOG_FILES.tracks].map(async (f) => parseCatalog(await readFile(join(dir, f), 'utf8'))));
   await graph().putGraph(graphs.cars, cars);
   await graph().putGraph(graphs.tracks, tracks);
+  forgetPictures();
   return { series: readSeries(cars).length, tracks: readTracks(tracks).length };
 }
 
@@ -101,6 +102,51 @@ export async function readCatalog() {
 }
 
 /** Give a car series the admin's own name, or with an empty name go back to the catalog's. */
+/** How a name is looked up: case and spacing do not matter. */
+export const nameKey = (name) => String(name ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * A picture for every name the catalogs know, so a poll's option can be shown
+ * with one. Pure. An option is a name the admin picked from the catalog: a
+ * series by the name the site shows (or the catalog's own, or its source's),
+ * or a track layout by its label; a bare car or track name answers too. A
+ * series is pictured by its first car that has one, a layout by its track.
+ *   →  Map of nameKey(name) → path under static/
+ */
+export function pictureIndex(series, tracks) {
+  const out = new Map();
+  const add = (name, image) => { const k = nameKey(name); if (k && image && !out.has(k)) out.set(k, image); };
+  for (const s of series) {
+    const image = s.cars.find((c) => c.image)?.image ?? null;
+    for (const name of [s.name, s.preferredName, s.catalogName, s.sourceName]) add(name, image);
+  }
+  // A car's own name, where no series goes by it.
+  for (const s of series) for (const c of s.cars) add(c.name, c.image);
+  for (const t of tracks) {
+    for (const l of t.layouts) add(l.label, t.image);
+    add(t.name, t.image);
+  }
+  return out;
+}
+
+// The pictures are asked for on every look at a poll, and the catalogs change
+// only when the app loads them or the admin names a series, so they are kept
+// for a while once read.
+const PICTURES_KEPT_MS = 5 * 60 * 1000;
+let pictures = null; // { graph, at, value }
+/** Forget the pictures read (the catalogs or a series name changed; tests swap graphs under it). */
+export const forgetPictures = () => { pictures = null; };
+
+/** The picture index, read from the catalogs in the graph. Empty when they are not loaded. */
+export async function optionPictures() {
+  const g = graph();
+  if (pictures && pictures.graph === g && Date.now() - pictures.at < PICTURES_KEPT_MS) return pictures.value;
+  const { series, tracks } = await readCatalog();
+  const value = pictureIndex(series, tracks);
+  pictures = { graph: g, at: Date.now(), value };
+  return value;
+}
+
 export async function nameSeries(slug, name) {
   const { series } = await readCatalog();
   const found = series.find((s) => s.slug === slug);
@@ -112,5 +158,6 @@ export async function nameSeries(slug, name) {
     ...before.filter((t) => !(t.s === found.iri && t.p === PREF_LABEL)),
     ...(clean && clean !== found.catalogName ? [triple(found.iri, PREF_LABEL, str(clean))] : []),
   ]);
+  forgetPictures();
   return (await readCatalog()).series.find((s) => s.slug === slug);
 }

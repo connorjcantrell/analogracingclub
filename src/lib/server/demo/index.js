@@ -74,11 +74,13 @@ const SCHEDULE = [
 ];
 const eventFile = (id) => readFileSync(join(process.cwd(), 'data', `eventresult-${id}.json`));
 
-const CARS = ['Supercar Gen 3', "'87 Stock Car", 'Lotus 49', 'Lotus 79', 'Skip Barber', 'Legends Coupe', 'Late Model Stock', 'Street Stock'];
+// Named as the car catalog names them, which is how the admin's picker writes
+// them, so the poll page finds their pictures.
+const CARS = ['Supercars Gen 3', 'NASCAR Legends (1987)', 'Lotus 49', 'Lotus 79', 'Mazda MX-5 Cup', 'Legends', 'Late Model Stock', 'Street Stock'];
 // A few drivers have already placed their stake points; the two with demo accounts have not.
 const BALLOTS = [
-  [118581, { 'lotus-49': 15 }], [17869, { '87-stock-car': 6, 'legends-coupe': 4 }], [1126243, { 'supercar-gen-3': 5, 'lotus-79': 2 }],
-  [1142650, { 'lotus-79': 6 }], [16632, { 'legends-coupe': 6 }], [886440, { '87-stock-car': 4 }],
+  [118581, { 'lotus-49': 15 }], [17869, { 'nascar-legends-1987': 6, legends: 4 }], [1126243, { 'supercars-gen-3': 5, 'lotus-79': 2 }],
+  [1142650, { 'lotus-79': 6 }], [16632, { legends: 6 }], [886440, { 'nascar-legends-1987': 4 }],
 ];
 
 /**

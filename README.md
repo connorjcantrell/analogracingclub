@@ -170,8 +170,16 @@ running is shown at the top of the home page; there is no page that lists polls.
 - **Winners.** The options with the most points win, up to the winner count. Level on points, the
   option more drivers backed ranks higher, then the one listed first. An option with no points
   never wins.
-- **What shows when.** Everyone sees a poll's options and how many ballots are in. The tally
-  shows once the poll has closed. The admin sees the tally and each driver's ballot throughout.
+- **What shows when.** Everyone sees a poll's options, how many ballots are in and, from the
+  moment it opens, the tally as it stands: which options lead, live. The result (the winners)
+  is named once the poll has closed. Each driver's ballot is the admin's alone throughout.
+- **Placing points.** On the poll's page a driver places stake points with + and - on each
+  option (press and hold to keep going), takes them all back with Clear, and finds an option
+  with the search. Nothing is typed and there is no save button: each change is saved a moment
+  after it is made, and can be changed until the poll closes. The options are listed in the
+  order they stand, with a line under the last one that would win, and the page asks for the
+  tally again every few seconds while the poll is open, so other drivers' points arrive by
+  themselves. An option is shown with its picture where the catalogs have one for its name.
 - **Shortlist.** A poll can take its options from the winners of another poll.
 - **Picking options.** The admin picks a car poll's options from the car series in the catalog
   (analog series by default) and a track poll's from the track layouts, instead of typing them;

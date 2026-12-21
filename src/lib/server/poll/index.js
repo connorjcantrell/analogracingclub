@@ -228,10 +228,11 @@ const row = (r) => ({ key: r.key, label: r.label, points: r.points, supporters: 
 /**
  * The polls as one account may see them, newest first.
  *
- * Everyone sees a poll's name, window, options and how many ballots are in.
- * The tally is shown once the poll has closed. A driver sees what they hold
- * and have placed (`mine`). The admin also sees the tally while the poll is
- * open, and every driver's ballot (`admin`).
+ * Everyone sees a poll's name, window, options, how many ballots are in and,
+ * from the moment it opens, the tally as it stands (`standing`). The result
+ * (the winners, and for schedule polls the rounds they fill) is shown once
+ * the poll has closed. A driver sees what they hold and have placed (`mine`).
+ * The admin also sees every driver's ballot (`admin`).
  */
 export async function pollsFor({ account = null, admin = false, at = now() } = {}) {
   const [{ views, names }, club] = await Promise.all([pollViews({ at }), loadClub()]);
@@ -256,6 +257,11 @@ export async function pollsFor({ account = null, admin = false, at = now() } = {
       ballots: v.ballots.size, holders: v.holdings.size, held, placed: placedAll,
       // Schedule polls of one championship that share a window are shown side by side.
       group: isSchedule(v) && v.closesAt ? `${v.championship}|${v.opensAt}|${v.closesAt}` : null,
+      // The tally as it stands, for everyone, from the moment the poll opens:
+      // drivers see which options lead while they place their points. Who
+      // placed what stays the admin's (below). Before a poll opens there is
+      // nothing to count.
+      standing: v.status === 'open' || closed ? v.ranked.map(row) : null,
       result: closed ? {
         tally: v.ranked.map(row),
         winners: v.winners.map((w) => ({ key: w.key, label: w.label, points: w.points, round: w.round ?? null })),

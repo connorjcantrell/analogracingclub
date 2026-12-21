@@ -71,6 +71,7 @@
       <a class="poll-running" href={`/polls/${p.slug}`}>
         <span class="poll-eyebrow">Poll open</span>
         <strong>{p.name}</strong>
+        <span class="poll-lead">{#if p.leading?.length}Leading: {p.leading.join(', ')}{:else}No stake points placed yet{/if}</span>
         <span class="poll-meta">Closes {fmtInstant(p.closesAt)}{#if p.points}{' · '}{p.placed} of {p.points} stake points placed{/if}</span>
         <span class="poll-go">{p.points ? 'Place your stake points' : 'See the poll'} →</span>
       </a>
@@ -286,7 +287,8 @@
   .poll-running:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
   .poll-eyebrow { grid-column: 1 / -1; color: var(--accent); font-family: var(--display); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; }
   .poll-running strong { font-family: var(--display); font-weight: 500; font-size: 1.25rem; text-transform: uppercase; letter-spacing: 0.03em; }
-  .poll-go { grid-row: 2 / span 2; grid-column: 2; color: var(--accent); font-family: var(--display); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.85rem; white-space: nowrap; }
+  .poll-lead { color: var(--text); font-size: 0.98rem; }
+  .poll-go { grid-row: 2 / span 3; grid-column: 2; color: var(--accent); font-family: var(--display); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.85rem; white-space: nowrap; }
   .poll-meta { color: var(--muted); font-size: 0.95rem; }
   @media (max-width: 640px) { .poll-running { grid-template-columns: 1fr; } .poll-go { grid-row: auto; grid-column: 1; margin-top: 0.3rem; } }
 </style>
