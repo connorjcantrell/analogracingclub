@@ -1,8 +1,8 @@
 <script>
   // One frame of the club's newest photos, 16:9, three quarters of the page
   // wide with an arrow either side, moving on by itself every few seconds;
-  // the arrows and the dots beneath move it by hand. Each photo leads to its
-  // race. The carousel holds while the pointer or focus is on it, while the
+  // the arrows and the dots beneath move it by hand, and so does a swipe
+  // across it (on a phone, the only way). Each photo leads to its race. The carousel holds while the pointer or focus is on it, while the
   // tab is hidden, and altogether for a reader who asks for less motion.
   import { onMount } from 'svelte';
 
@@ -16,6 +16,24 @@
   const current = $derived(items[index] ?? null);
 
   const go = (i) => { index = ((i % n) + n) % n; };
+
+  // A swipe across the frame moves it on by hand: a touch that travels this
+  // far sideways, and further sideways than up or down, is a swipe. The tap
+  // that would follow it is not a tap on the photo's link.
+  const SWIPE_PX = 40;
+  let touch = null;
+  let swiped = false;
+  const touchStart = (e) => { const t = e.changedTouches[0]; touch = { x: t.clientX, y: t.clientY }; swiped = false; };
+  const touchEnd = (e) => {
+    if (!touch) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touch.x, dy = t.clientY - touch.y;
+    touch = null;
+    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy)) return;
+    swiped = true;
+    go(index + (dx < 0 ? 1 : -1));
+  };
+  const picClick = (e) => { if (swiped) { e.preventDefault(); swiped = false; } };
 
   onMount(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -44,10 +62,10 @@
     {#if n > 1}
       <button class="arrow prev" type="button" aria-label="Previous" onclick={() => go(index - 1)}>‹</button>
     {/if}
-    <div class="stage">
+    <div class="stage" ontouchstart={touchStart} ontouchend={touchEnd} ontouchcancel={() => (touch = null)}>
       {#each items as m, i (m.key)}
         <div class={['slide', { active: i === index }]} inert={i !== index} aria-hidden={i !== index}>
-          <a class="pic" href={m.href}><img src={m.image} alt={m.caption} loading={i === 0 ? 'eager' : 'lazy'}></a>
+          <a class="pic" href={m.href} onclick={picClick}><img src={m.image} alt={m.caption} loading={i === 0 ? 'eager' : 'lazy'}></a>
         </div>
       {/each}
     </div>
@@ -78,7 +96,8 @@
   .arrow { grid-row: 1; justify-self: center; }
   /* The frame: every slide stacked in it, the active one shown, the rest
      faded out beneath and inert. */
-  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 28px; background: var(--panel); }
+  /* touch-action keeps a sideways swipe for the carousel and leaves scrolling up and down to the page. */
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 28px; background: var(--panel); touch-action: pan-y; }
   .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s ease; }
   .slide.active { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { .slide { transition: none; } }
@@ -112,10 +131,10 @@
     .arrow.next { justify-self: end; }
   }
   /* A phone: the frame runs edge to edge of the screen, square-cornered,
-     over the page's gutters; the caption beneath keeps to the column. */
+     over the page's gutters; the caption beneath keeps to the column. The
+     reader swipes the frame, so there are no arrows and no dots. */
   @media (max-width: 640px) {
     .stage { width: auto; margin: 0 calc(-1 * var(--gutter)); border-radius: 0; }
-    .dots { display: none; }
-    .arrow { width: 2.2rem; height: 2.2rem; font-size: 1.4rem; margin: 0 0.5rem; }
+    .dots, .arrow { display: none; }
   }
 </style>
