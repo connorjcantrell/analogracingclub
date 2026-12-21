@@ -31,5 +31,5 @@
   .swatch { flex: none; width: 0.85rem; height: 0.85rem; margin-top: 0.2em; border-radius: 3px; }
   .swatch.green { background: color-mix(in srgb, var(--green) 55%, transparent); }
   .swatch.yellow { background: color-mix(in srgb, var(--yellow) 60%, transparent); }
-  .swatch.red { background: color-mix(in srgb, var(--red) 65%, transparent); }
+  .swatch.red { background: color-mix(in srgb, var(--red-deep) 85%, transparent); }
 </style>
