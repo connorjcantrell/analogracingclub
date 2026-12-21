@@ -11,10 +11,13 @@
   const pct = (x) => `${(x ?? 0).toFixed(1)}%`;
   const ipc = (x) => (x == null ? '-' : x.toFixed(3));
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-  const eventName = (e) => (e.round != null ? `Round ${e.round}` : e.title || 'Single session');
+  // A round by its number; any other event by its own name, unless that is only the track's (shown beside it).
+  const eventName = (e) => (e.round != null ? `Round ${e.round}` : e.title && e.title !== e.track ? e.title : 'Single session');
   function pickSeason(e) {
     goto(`?season=${encodeURIComponent(e.currentTarget.value)}`, { replaceState: true, noScroll: true, keepFocus: true });
   }
+  // Where a rank sits on its rail: first at the left end, last at the right.
+  const place = (rank, of) => `${of > 1 ? ((rank - 1) / (of - 1)) * 100 : 0}%`;
 </script>
 
 <svelte:head>
@@ -30,15 +33,13 @@
     </select>
   {/if}
 </div>
-<div class="tv-meta">
-  <span class="tv-series">{me.email}</span>
-  {#if data.driver}<span class="tv-chip">Driver account</span>{/if}
-  {#if me.admin}<span class="tv-chip">Admin</span>{/if}
-</div>
-
-<div class="account-row">
-  {#if me.admin}<a class="btn primary" href="/admin">Admin page</a>{/if}
-  <form method="post" action="/logout"><button class="btn" type="submit">Sign out</button></form>
+<!-- The account, on one quiet line: who is signed in, and the two things they can do about it. -->
+<div class="who">
+  <p>Signed in as {me.email}{#if me.admin}, an admin{/if}{#if !data.driver}, not linked to a driver{/if}</p>
+  <div class="who-acts">
+    {#if me.admin}<a class="btn sm primary" href="/admin">Admin page</a>{/if}
+    <form method="post" action="/logout"><button class="btn sm" type="submit">Sign out</button></form>
+  </div>
 </div>
 
 {#if !data.driver}
@@ -65,15 +66,18 @@
     <div class="tile">
       <h3>Performance<ConceptTip slug="performance-rank" /></h3>
       <p class="big">{ordinal(p.performance.rank)} <span class="of">of {p.performance.of}</span></p>
+      <div class="rail" aria-hidden="true"><i style:left={place(p.performance.rank, p.performance.of)}></i></div>
       <p class="muted">{plural(p.performance.points, 'point')} paid in {data.season.name}</p>
     </div>
     <div class="tile">
       <h3>Cleanliness<ConceptTip slug="cleanliness-rank" /></h3>
       {#if p.cleanliness.rank != null}
         <p class="big">{ordinal(p.cleanliness.rank)} <span class="of">of {p.cleanliness.of}</span></p>
+        <div class="rail" aria-hidden="true"><i style:left={place(p.cleanliness.rank, p.cleanliness.of)}></i></div>
         <p class="muted">{ipc(p.cleanliness.ipc)} incidents per corner{p.cleanliness.cleanest ? ', the cleanest in the club' : ''}</p>
       {:else}
         <p class="big prov">Provisional</p>
+        <div class="rail open" aria-hidden="true"></div>
         <p class="muted">{p.cleanliness.races} of {plural(p.cleanliness.needed, 'race')} needed for a rank, out of the club’s last {p.cleanliness.window}{p.cleanliness.ipc != null ? `. So far ${ipc(p.cleanliness.ipc)} incidents per corner` : ''}</p>
       {/if}
     </div>
@@ -81,9 +85,11 @@
       <h3>Stake<ConceptTip slug="stake" /></h3>
       {#if p.stake.eligible}
         <p class="big">{pct(p.stake.stake)}</p>
+        <div class="rail" aria-hidden="true"><b style:width={`${Math.min(100, p.stake.stake)}%`}></b></div>
         <p class="muted">{ordinal(p.stake.rank)} of {p.stake.of} drivers holding stake</p>
       {:else}
         <p class="big prov">{pct(p.stake.stake)}</p>
+        <div class="rail open" aria-hidden="true"><b style:width={`${Math.min(100, p.stake.stake)}%`}></b></div>
         <p class="muted">Provisional: {p.stake.entered} of {plural(p.stake.needed, 'race')} needed, out of the club’s last {p.stake.window}. A stake still provisional when the season closes is removed.</p>
       {/if}
     </div>
@@ -96,7 +102,7 @@
         <div><dt>Position</dt><dd>{ordinal(c.position)} <span class="of">of {c.of}</span></dd></div>
         <div><dt>Points</dt><dd>{c.total}</dd></div>
         <div><dt>Starts</dt><dd>{c.starts}</dd></div>
-        <div><dt>Wins</dt><dd>{c.wins}</dd></div>
+        <div title="Heats and features won"><dt>Race wins</dt><dd>{c.wins}</dd></div>
         <div><dt>Top 5</dt><dd>{c.top5}</dd></div>
         <div><dt>Top 10</dt><dd>{c.top10}</dd></div>
         <div><dt>Poles</dt><dd>{c.poles}</dd></div>
@@ -123,16 +129,24 @@
         {/each}
       </tbody>
     </table>
-    <p class="muted foot">{plural(p.record.events, 'event')}, {plural(p.record.wins, 'win')}, {p.record.top5} in the top 5, {p.record.top10} in the top 10{p.record.best != null ? `, best finish P${p.record.best}` : ''}.</p>
+    <p class="muted foot">Across {plural(p.record.events, 'event')}: {p.record.wins} won, {p.record.top5} in the top 5, {p.record.top10} in the top 10{p.record.best != null ? `, best finish P${p.record.best}` : ''}.</p>
   </section>
 {/if}
 
 <style>
   .tv-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-  .tv-meta { margin-bottom: 1.2rem; }
-  .tv-series { text-transform: none; letter-spacing: 0; color: var(--muted); font-size: 0.95rem; }
-  .account-row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-bottom: 2.4rem; }
-  .account-row a.btn { text-decoration: none; display: inline-block; }
+  /* The account line under the name. */
+  .who { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1.5rem; margin: 0.2rem 0 2rem; padding-bottom: 1.2rem; border-bottom: 1px solid var(--border); }
+  .who p { margin: 0; color: var(--muted); font-size: 0.95rem; overflow-wrap: anywhere; }
+  .who-acts { display: flex; gap: 0.5rem; align-items: center; }
+  .who-acts form { margin: 0; }
+  .who-acts a.btn { text-decoration: none; display: inline-block; }
+  /* Where the driver sits among the field (a marker, first at the left), or how much of the stake is theirs (a filled length). */
+  .rail { position: relative; height: 2px; margin: 0.9rem 0 0.8rem; background: var(--border); }
+  .rail i { position: absolute; top: -5px; width: 3px; height: 12px; margin-left: -1px; background: var(--accent); }
+  .rail b { position: absolute; left: 0; top: 0; height: 100%; background: var(--accent); }
+  .rail.open { height: 0; background: none; border-top: 2px dashed var(--border); }
+  .rail.open b { top: -2px; height: 2px; background: var(--muted); }
   .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rule-strong); border-bottom: var(--rule); }
   .tile { padding: 1.3rem 1.4rem 1.4rem 0; }
   .tile + .tile { padding-left: 1.4rem; border-left: var(--rule); }
