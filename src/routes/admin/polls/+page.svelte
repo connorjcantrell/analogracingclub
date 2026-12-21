@@ -73,6 +73,14 @@
   const optionLines = $derived(optionsText.split('\n').map((x) => x.trim()).filter(Boolean));
   const isPicked = (label) => optionLines.includes(label);
   const togglePick = (label) => { optionsText = (isPicked(label) ? optionLines.filter((x) => x !== label) : [...optionLines, label]).join('\n'); };
+  // One toggle for every series listed (as the search and the analog filter
+  // leave them): all picked takes them all out, otherwise the rest go in.
+  const allListedPicked = $derived(seriesToPick.length > 0 && seriesToPick.every((s) => isPicked(s.name)));
+  const someListedPicked = $derived(seriesToPick.some((s) => isPicked(s.name)));
+  function toggleAllListed() {
+    const names = seriesToPick.map((s) => s.name);
+    optionsText = (allListedPicked ? optionLines.filter((x) => !names.includes(x)) : [...optionLines, ...names.filter((n) => !optionLines.includes(n))]).join('\n');
+  }
   const matches = (text) => text.toLowerCase().includes(pickFilter.trim().toLowerCase());
   // A car poll is voted on series, and the club races only analog cars: those are listed unless the admin asks for the rest.
   const seriesToPick = $derived((catalog?.series ?? []).filter((s) => (showUnconfirmed ? s.analog !== false : s.analog === true) && matches(s.name)));
@@ -231,6 +239,7 @@
       <div class="picker">
         <div class="row">
           <input type="search" placeholder={wantsTracks ? 'Find a track or layout' : 'Find a series'} bind:value={pickFilter}>
+          {#if !wantsTracks && seriesToPick.length}<label class="check"><input type="checkbox" checked={allListedPicked} indeterminate={someListedPicked && !allListedPicked} onchange={toggleAllListed}> Select all {seriesToPick.length} listed</label>{/if}
           {#if !wantsTracks}<label class="check"><input type="checkbox" bind:checked={showUnconfirmed}> Also list series not confirmed analog</label>{/if}
         </div>
         {#if !wantsTracks}
