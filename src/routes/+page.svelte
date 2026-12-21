@@ -9,7 +9,8 @@
   import ClubRateChart from '$lib/ClubRateChart.svelte';
   import InfoTip from '$lib/InfoTip.svelte';
   import { driverName, resultsLink, fmtInstant, untilText, LEAGUE_TZ } from '$lib/format.js';
-  import { RESULT_CLEAN_TITLE, WINDOW_RACES, ipcText } from '$lib/stake-rules.js';
+  import IpcTip from '$lib/IpcTip.svelte';
+  import { RESULT_CLEAN_TITLE, WINDOW_RACES, ipcText, rowBand } from '$lib/stake-rules.js';
 
   let { data } = $props();
 
@@ -54,7 +55,8 @@
   // pages paint them.
   const arrow = (v) => (v > 0 ? '▲' : '▼');
   const finish = (r) => (r.finish ? `P${r.finish}` : '—');
-  const rowAttrs = (lv, title) => ({ class: lv > 0 ? 'clean' : undefined, style: lv > 0 ? `--clean:${lv}` : undefined, title: lv > 0 ? title : undefined });
+  // A row at or near the club's limit goes yellow or red instead (see stake-rules.js rowBand).
+  const rowAttrs = (ipc, lv, scope, title) => { const b = rowBand({ ipc, level: lv, scope, cleanTitle: title }); return { class: b.band ?? undefined, style: b.level > 0 ? `--clean:${b.level}` : undefined, title: b.title }; };
   const CHAMP_CLEAN_TITLE = 'Cleaner than the field\'s median in this championship';
 </script>
 
@@ -129,10 +131,10 @@
         <h2 class="block-title"><a href={resultsLink(latest.id)}>{latest.title}</a></h2>
         <p class="block-sub">{latest.meta}</p>
         <table class="sheet">
-          <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num" title="Incidents per corner in this race">Inc/corner</th><th class="num">{latest.scored ? 'Points' : 'Finish'}</th></tr></thead>
+          <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num"><IpcTip scope="race" /></th><th class="num">{latest.scored ? 'Points' : 'Finish'}</th></tr></thead>
           <tbody>
             {#each latest.rows as r, i (r.custId)}
-              <tr {...rowAttrs(r.clean, RESULT_CLEAN_TITLE)}><td class="pos">{i + 1}</td><td class="drv">{driverName(r.name)}</td><td class="num inc">{ipcText(r.ipc)}</td><td class="num total">{latest.scored ? r.total : finish(r)}</td></tr>
+              <tr {...rowAttrs(r.ipc, r.clean, 'race', RESULT_CLEAN_TITLE)}><td class="pos">{i + 1}</td><td class="drv">{driverName(r.name)}</td><td class="num inc">{ipcText(r.ipc)}</td><td class="num total">{latest.scored ? r.total : finish(r)}</td></tr>
             {/each}
           </tbody>
         </table>
@@ -147,10 +149,10 @@
         <h2 class="block-title"><a href={standingsLink}>{champ.series.name}</a></h2>
         <p class="block-sub">After Round {champ.roundsRun} of {champ.roundsTotal}{#if champ.lastRound?.track}{' at '}<a class="round-link" href={resultsLink(champ.lastRound.id)} title="Round {champ.lastRound.round ?? champ.roundsRun} results">{champ.lastRound.track}</a>{/if}</p>
         <table class="sheet">
-          <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num" title="Incidents per corner across the championship's races">Inc/corner</th><th class="num">Points</th></tr></thead>
+          <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num"><IpcTip scope="season" /></th><th class="num">Points</th></tr></thead>
           <tbody>
             {#each champ.standings as x, i (x.custId)}
-              <tr {...rowAttrs(champ.clean?.[x.custId] ?? 0, CHAMP_CLEAN_TITLE)}>
+              <tr {...rowAttrs(x.ipc, champ.clean?.[x.custId] ?? 0, 'season', CHAMP_CLEAN_TITLE)}>
                 <td class="pos">{i + 1}{#if x.change}<span class={['chg', x.change > 0 ? 'chg-up' : 'chg-down']}>{arrow(x.change)}{Math.abs(x.change)}</span>{/if}</td>
                 <td class="drv">{driverName(x.displayName)}</td>
                 <td class="num inc">{ipcText(x.ipc)}</td>

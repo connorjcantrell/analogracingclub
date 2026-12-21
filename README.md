@@ -125,6 +125,13 @@ answer is never shown, cached or written back (`src/lib/server/graph/index.js`).
   counting in full. A driver who has run fewer than 2 of those 8 holds their stake provisionally:
   it is calculated and shown, at a multiplier of 1, and a provisional driver is given no stake
   points when a poll takes them.
+- **The limit on incidents per corner** is in `src/lib/stake-rules.js` too: at or over `IPC_LIMIT`
+  (0.050) in the championship standings a driver is over the club's limit, with `IPC_GRACE_RACES`
+  (2) races to bring it under before they sit out the rest of the season; from `IPC_WATCH` (0.040)
+  up to it is the warning band. Wherever a rate is shown (every result, the standings, the home
+  page, Stake) the row goes yellow in the band and red at the limit, the rate coloured with it,
+  and the "Inc/corner" header explains the three colours on hover or tap; the green is the cleaner
+  half of the field. A driver over the limit is never also painted green.
 - **Championship status** is never set by hand. A championship is complete when every round on
   its schedule has an uploaded event.
 - **What the admin decides is allowed.** An event can be uploaded as a round that is not on the

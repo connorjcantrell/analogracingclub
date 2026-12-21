@@ -18,6 +18,7 @@
   --on-accent: #0e0e0e;
   --green: #86b584;
   --red: #d98b73;
+  --yellow: #d6b964;
   --hover: rgba(255, 255, 255, 0.025); /* a table row under the pointer */
   --lane: rgba(255, 255, 255, 0.04); /* the empty track behind a bar */
   --lane-strong: rgba(255, 255, 255, 0.13);
@@ -736,6 +737,14 @@ label.field.needs-input input { border-color: var(--accent); }
    painted on the row so the fade spans the whole width; the cells stay clear,
    so the hover lift on them layers on top. The cap keeps the text readable. */
 tr.clean { --clean-max: 25%; background-image: linear-gradient(to right, color-mix(in srgb, var(--green) calc(var(--clean) * var(--clean-max)), transparent), transparent 85%); }
+/* The club's limit on incidents per corner (see stake-rules.js IPC_LIMIT):
+   from IPC_WATCH up to it a row goes yellow, at or over it red, the same
+   fade as the green; the rate itself takes the colour too, so the figure
+   reads as the cause. A row in either band is never also green. */
+tr.watch { background-image: linear-gradient(to right, color-mix(in srgb, var(--yellow) 22%, transparent), transparent 85%); }
+tr.over { background-image: linear-gradient(to right, color-mix(in srgb, var(--red) 30%, transparent), transparent 85%); }
+tr.watch td.inc, tr.watch td.ipc { color: var(--yellow); }
+tr.over td.inc, tr.over td.ipc { color: var(--red); font-weight: 600; }
 
 .chg { display: inline-block; vertical-align: middle; margin-left: 0.4rem; font-size: 0.74rem; font-family: var(--display); }
 .chg-up { color: var(--green); }

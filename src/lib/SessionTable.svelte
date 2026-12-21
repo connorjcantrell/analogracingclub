@@ -8,7 +8,7 @@
   // per-type posts render their own tables.
   import { driverName, session, SESSION_COLS } from './format.js';
   import DriverName from './DriverName.svelte';
-  import { RESULT_CLEAN_TITLE as CLEAN_TITLE, eventCleanLevels } from './stake-rules.js';
+  import { RESULT_CLEAN_TITLE as CLEAN_TITLE, eventCleanLevels, eventTally, rowBand } from './stake-rules.js';
 
   let { sub, kind, mult = 1, limit = Infinity, qualifyingPlaces = 0 } = $props();
   const all = $derived((session(sub, kind)?.results ?? []).slice()
@@ -19,6 +19,8 @@
   const scored = $derived(all.some((x) => pts(x) !== 0));
   // The result's own green: drivers under the field's incidents-per-corner median in this event.
   const clean = $derived(eventCleanLevels(sub));
+  // The event's rate per driver, for the yellow and red bands against the club's limit.
+  const tally = $derived(eventTally(sub));
 </script>
 
 {#if !all.length}
@@ -35,8 +37,8 @@
     </thead>
     <tbody>
       {#each rows as x (x.custId)}
-        {@const level = clean[x.custId]}
-        <tr class={{ clean: level > 0 }} style:--clean={level > 0 ? level : undefined} title={level > 0 ? CLEAN_TITLE : undefined}>
+        {@const b = rowBand({ ipc: tally.get(x.custId)?.ipc ?? null, level: clean[x.custId], scope: 'race', cleanTitle: CLEAN_TITLE })}
+        <tr class={b.band} style:--clean={b.level > 0 ? b.level : undefined} title={b.title}>
           <td class="pos"><span class="pos-box">{x.finish == null ? '—' : x.finish}</span></td>
           <td class="drv"><DriverName name={driverName(x.displayName)} /></td>
           {#each cols as c (c.head)}

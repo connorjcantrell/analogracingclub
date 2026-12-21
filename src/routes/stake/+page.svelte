@@ -6,7 +6,8 @@
   import ClubRateChart from '$lib/ClubRateChart.svelte';
   import { page } from '$app/state';
   import { definitionOf } from '$lib/concepts.js';
-  import { MIN_RACES, WINDOW_RACES, cleanLevel } from '$lib/stake-rules.js';
+  import IpcTip from '$lib/IpcTip.svelte';
+  import { MIN_RACES, WINDOW_RACES, IPC_TITLES, cleanLevel, ipcBand } from '$lib/stake-rules.js';
   import { driverName, fmtDate, realConfig, resultsLink } from '$lib/format.js';
 
   let { data } = $props();
@@ -134,15 +135,16 @@
             <th class="drv">Driver</th>
             <th class="num wide">Races</th>
             <th class="num wide">Points</th>
-            <th class="num ipc"><InfoTip label="What IPC means">{#snippet button()}<span class="abbr">IPC</span>{/snippet}<p>{define('incidents-per-corner', 'Incidents per corner over this season’s races.')} Lower is cleaner; a driver cleaner than the club median earns a bonus on their points.</p></InfoTip></th>
+            <th class="num ipc"><IpcTip scope="stake" label="IPC" definition={define('incidents-per-corner', null)} /></th>
             <th class="stake-head" title={define('stake')}>Stake</th>
           </tr>
         </thead>
         <tbody>
           {#each drivers as x, i (x.custId)}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-            <!-- A driver cleaner than the median sits on green, deeper the cleaner. -->
-            <tr class={['sheet-row', { peeked: peek?.custId === x.custId, clean: x.multiplier > 1 }]} style:--clean={cleanLevel(x.multiplier)} title={x.multiplier > 1 ? cleanText(x) : undefined} onclick={(e) => peekAt(x, e.currentTarget)}>
+            <!-- A driver cleaner than the median sits on green, deeper the cleaner; one at or near the club's limit on yellow or red instead. -->
+            {@const band = ipcBand(x.ipc)}
+            <tr class={['sheet-row', band ?? { clean: x.multiplier > 1 }, { peeked: peek?.custId === x.custId }]} style:--clean={band ? undefined : cleanLevel(x.multiplier)} title={band ? IPC_TITLES.season[band] : x.multiplier > 1 ? cleanText(x) : undefined} onclick={(e) => peekAt(x, e.currentTarget)}>
               <td class="pos"><span class="pos-box">{i + 1}</span><span class={['chg', 'pos-chg', { 'chg-up': x.posChange > 0, 'chg-down': x.posChange < 0 }]}>{posMoveText(x.posChange)}</span></td>
               <td class="drv"><button type="button" class="drv-btn" title="Every session: finish and points" aria-haspopup="dialog" onclick={(e) => { e.stopPropagation(); openDriver = x.custId; }}>{driverName(x.displayName)}</button></td>
               <td class="num wide">{x.races}</td>

@@ -11,7 +11,8 @@
   // (see FastFourPost / SpecialEventPost).
   import { driverName, sessionKindsOf, sessionLabel, roundTable, posCell, roundPositionsGained, signed, raceSessions } from './format.js';
   import DriverName from './DriverName.svelte';
-  import { RESULT_CLEAN_TITLE as CLEAN_TITLE, eventCleanLevels, eventTally, ipcText } from './stake-rules.js';
+  import IpcTip from './IpcTip.svelte';
+  import { RESULT_CLEAN_TITLE as CLEAN_TITLE, eventCleanLevels, eventTally, ipcText, rowBand } from './stake-rules.js';
 
   let { sub, mult = 1, limit = Infinity, qualifyingPlaces = 0 } = $props();
   // The session columns. The heat is left to its own tab, and with a single
@@ -54,15 +55,15 @@
       {#if gained}<th class="num more" title={define('positions-gained', 'Places made up from the grid to the feature finish')}>Positions gained</th>{/if}
       <th class="num more" title={lapsLedTip}>Laps led</th>
       <!-- The rate stays on a phone's list: the result and clean driving side by side. -->
-      {#if hasIpc}<th class="num" title={define('incidents-per-corner', "Incidents per corner across the round's races")}>Inc/corner</th>{/if}
+      {#if hasIpc}<th class="num"><IpcTip scope="race" definition={define('incidents-per-corner', null)} /></th>{/if}
       {#if scored}<th class="num" title={mult > 1 ? define('double-points') : undefined}>{mult > 1 ? 'Points 2×' : 'Points'}</th>{/if}
     </tr>
   </thead>
   <tbody>
     {#each rows as d, i (d.custId)}
       {@const led = lapsLed(d)}
-      {@const level = clean[d.custId]}
-      <tr class={{ clean: level > 0 }} style:--clean={level > 0 ? level : undefined} title={level > 0 ? CLEAN_TITLE : undefined}>
+      {@const b = rowBand({ ipc: ipc(d), level: clean[d.custId], scope: 'race', cleanTitle: CLEAN_TITLE })}
+      <tr class={b.band} style:--clean={b.level > 0 ? b.level : undefined} title={b.title}>
         <td class="pos"><span class="pos-box">{i + 1}</span></td>
         <td class="drv"><DriverName name={driverName(d.name)} /></td>
         {#each kinds as k (k)}<td class={['num', { more: k !== 'feature' }]}>{posCell(d[k])}</td>{/each}

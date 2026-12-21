@@ -5,7 +5,8 @@
   import SeriesPicker, { hasChoices } from '$lib/SeriesPicker.svelte';
   import PageTitle from '$lib/PageTitle.svelte';
   import { driverName, trackName, resultsLink } from '$lib/format.js';
-  import { ipcText } from '$lib/stake-rules.js';
+  import IpcTip from '$lib/IpcTip.svelte';
+  import { ipcText, rowBand } from '$lib/stake-rules.js';
   // The green here is the championship's own: each driver's rate in the Inc
   // column against the field's median, over this championship's races alone.
   const CHAMP_CLEAN_TITLE = 'Cleaner than the field\'s median in this championship';
@@ -86,7 +87,7 @@
             <th class="num more" title="Rounds finished in the overall top 5">Top 5</th>
             <th class="num more" title="Rounds won on the overall order">Wins</th>
             <th class="num more" title={define('lap-led')}>Laps Led</th>
-            {#if hasIpc}<th class="num" title="Incidents per corner across the championship's races">Inc/corner</th>{/if}
+            {#if hasIpc}<th class="num"><IpcTip scope="season" definition={define('incidents-per-corner', null)} /></th>{/if}
             <th class="num pts" title={define('standings')}>Total</th>
           </tr>
         </thead>
@@ -94,8 +95,8 @@
           {#each d.standings as x, i (rowId(x))}
             {@const isOpen = open.has(rowId(x))}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-            {@const level = d.clean?.[x.custId]}
-            <tr class={['sheet-row', { open: isOpen, clean: level > 0 }]} style:--clean={level > 0 ? level : undefined} title={level > 0 ? CHAMP_CLEAN_TITLE : undefined} onclick={() => toggle(rowId(x))}>
+            {@const b = rowBand({ ipc: x.ipc, level: d.clean?.[x.custId], scope: 'season', cleanTitle: CHAMP_CLEAN_TITLE })}
+            <tr class={['sheet-row', b.band, { open: isOpen }]} style:--clean={b.level > 0 ? b.level : undefined} title={b.title} onclick={() => toggle(rowId(x))}>
               <td class="pos"><span class="pos-box">{i + 1}</span>{#if x.change}<span class={['chg', x.change > 0 ? 'chg-up' : 'chg-down']}>{x.change > 0 ? '▲' : '▼'}{Math.abs(x.change)}</span>{/if}</td>
               <td class="drv">{driverName(x.displayName)}</td>
               <td class="num more">{x.starts ?? 0}</td>
