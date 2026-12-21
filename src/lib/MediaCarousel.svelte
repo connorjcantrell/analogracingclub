@@ -111,8 +111,10 @@
     .arrow.prev { justify-self: start; }
     .arrow.next { justify-self: end; }
   }
+  /* A phone: the frame runs edge to edge of the screen, square-cornered,
+     over the page's gutters; the caption beneath keeps to the column. */
   @media (max-width: 640px) {
-    .stage { border-radius: 20px; }
+    .stage { width: auto; margin: 0 calc(-1 * var(--gutter)); border-radius: 0; }
     .dots { display: none; }
     .arrow { width: 2.2rem; height: 2.2rem; font-size: 1.4rem; margin: 0 0.5rem; }
   }
