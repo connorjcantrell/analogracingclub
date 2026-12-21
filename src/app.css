@@ -155,8 +155,8 @@ th {
   border-bottom: 1px solid var(--rule-strong); white-space: nowrap;
 }
 tbody tr:last-child td { border-bottom: none; }
-/* The hover lift is a layer over the row, so a highlighted row (tr.clean
-   below) keeps its colour under the pointer and under a finger. */
+/* The hover lift is a layer over the row, so a highlighted figure (tr.clean
+   td.inc below) keeps its colour under the pointer and under a finger. */
 tbody tr:hover td { background-image: linear-gradient(var(--hover), var(--hover)); }
 td { color: var(--text); font-weight: 400; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -732,21 +732,20 @@ label.field.needs-input input { border-color: var(--accent); }
 
 /* ---------- Standings movement + head-to-head ---------- */
 /* Rise/fall in position, shown to the right of the position number. */
-/* A driver cleaner than the club median, wherever drivers are listed in rows
-   (see src/lib/server/stake cleanLevels): the palette's green over the row,
-   from nothing at 1.0x to the cap at the top multiplier (--clean in 0–1),
-   fading from full strength at the left edge to nothing by 85% of the width. It is
-   painted on the row so the fade spans the whole width; the cells stay clear,
-   so the hover lift on them layers on top. The cap keeps the text readable. */
-tr.clean { --clean-max: 25%; background-image: linear-gradient(to right, color-mix(in srgb, var(--green) calc(var(--clean) * var(--clean-max)), transparent), transparent 85%); }
+/* Incidents per corner is coloured on the figure itself, wherever drivers are
+   listed in rows: the row says which band it is in (see stake-rules.js
+   rowBand) and the cell that holds the rate takes the colour, so the rest of
+   the row stays plain.
+   A driver cleaner than the median: the palette's green behind the figure,
+   from nothing at 1.0x to the cap at the top multiplier (--clean in 0–1).
+   The colour is a background-color, so the hover lift (a background-image on
+   the cells) layers on top of it. The cap keeps the figure readable. */
+tr.clean td.inc, tr.clean td.ipc { --clean-max: 38%; background-color: color-mix(in srgb, var(--green) calc(var(--clean) * var(--clean-max)), transparent); }
 /* The club's limit on incidents per corner (see stake-rules.js IPC_LIMIT):
-   from IPC_WATCH up to it a row goes yellow, at or over it red, the same
-   fade as the green; the rate itself takes the colour too, so the figure
-   reads as the cause. A row in either band is never also green. */
-tr.watch { background-image: linear-gradient(to right, color-mix(in srgb, var(--yellow) 22%, transparent), transparent 85%); }
-tr.over { background-image: linear-gradient(to right, color-mix(in srgb, var(--red-deep) 62%, transparent), transparent 85%); }
-tr.watch td.inc, tr.watch td.ipc { color: var(--yellow); }
-tr.over td.inc, tr.over td.ipc { color: var(--red); font-weight: 600; }
+   from IPC_WATCH up to it the figure goes yellow, at or over it red. A figure
+   in either band is never also green. */
+tr.watch td.inc, tr.watch td.ipc { background-color: color-mix(in srgb, var(--yellow) 18%, transparent); color: var(--yellow); }
+tr.over td.inc, tr.over td.ipc { background-color: color-mix(in srgb, var(--red-deep) 62%, transparent); color: var(--red); font-weight: 600; }
 
 .chg { display: inline-block; vertical-align: middle; margin-left: 0.4rem; font-size: 0.74rem; font-family: var(--display); }
 .chg-up { color: var(--green); }

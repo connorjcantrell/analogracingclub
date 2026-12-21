@@ -261,7 +261,7 @@
   /* The position move sits beside its figure, in a fixed slot so the figures line up. */
   table.tower td.pos { width: auto; }
   table.tower .pos-chg { display: inline-block; width: 1.8rem; text-align: left; margin-left: 0.15rem; }
-  /* A driver cleaner than the median sits on green: the site-wide tr.clean rule (app.css). */
+  /* A driver cleaner than the median has a green rate: the site-wide rule on the figure (app.css). */
 
   /* ---- The peek: the phone's card of hidden columns, beneath the tapped row ----
      Above the sticky header, below the driver modal. It fades in, holds
