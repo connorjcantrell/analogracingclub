@@ -182,6 +182,9 @@
   }
   /* Clean driving beside the result: the rate in the muted ink, the total in full. */
   td.inc { font-family: var(--display); font-weight: 500; color: var(--muted); }
+  /* A row in a band sets its rate in the band's ink (see app.css --rate-ink);
+     selector matched to table.tower td above, which would otherwise win. */
+  table.tower tr.clean td.inc, table.tower tr.watch td.inc, table.tower tr.over td.inc { color: var(--rate-ink); }
   td.dropped { color: var(--muted); text-decoration: line-through; }
   td.muted { color: var(--muted); }
 

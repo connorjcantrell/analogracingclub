@@ -155,8 +155,8 @@ th {
   border-bottom: 1px solid var(--rule-strong); white-space: nowrap;
 }
 tbody tr:last-child td { border-bottom: none; }
-/* The hover lift is a layer over the row, so a highlighted figure (tr.clean
-   td.inc below) keeps its colour under the pointer and under a finger. */
+/* The hover lift is a layer over the row; a coloured figure (tr.clean td.inc
+   below) keeps its colour under the pointer and under a finger. */
 tbody tr:hover td { background-image: linear-gradient(var(--hover), var(--hover)); }
 td { color: var(--text); font-weight: 400; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -733,19 +733,21 @@ label.field.needs-input input { border-color: var(--accent); }
 /* ---------- Standings movement + head-to-head ---------- */
 /* Rise/fall in position, shown to the right of the position number. */
 /* Incidents per corner is coloured on the figure itself, wherever drivers are
-   listed in rows: the row says which band it is in (see stake-rules.js
-   rowBand) and the cell that holds the rate takes the colour, so the rest of
-   the row stays plain.
-   A driver cleaner than the median: the palette's green behind the figure,
-   from nothing at 1.0x to the cap at the top multiplier (--clean in 0–1).
-   The colour is a background-color, so the hover lift (a background-image on
-   the cells) layers on top of it. The cap keeps the figure readable. */
-tr.clean td.inc, tr.clean td.ipc { --clean-max: 38%; background-color: color-mix(in srgb, var(--green) calc(var(--clean) * var(--clean-max)), transparent); }
+   listed in rows. The row says which band it is in (see stake-rules.js
+   rowBand) and names the ink for it in --rate-ink; the rate's cell takes that
+   ink as its text colour. Nothing is painted behind it, and the rest of the
+   row stays plain. A page whose own table rules set that cell's colour reads
+   --rate-ink there too (the home page and the standings do).
+   A driver cleaner than the median: the palette's green, from a tint of it
+   just under the median to the full colour at the top multiplier (--clean in
+   0–1). */
+tr.clean { --rate-ink: color-mix(in srgb, var(--green) calc(45% + var(--clean) * 55%), var(--text)); }
 /* The club's limit on incidents per corner (see stake-rules.js IPC_LIMIT):
-   from IPC_WATCH up to it the figure goes yellow, at or over it red. A figure
-   in either band is never also green. */
-tr.watch td.inc, tr.watch td.ipc { background-color: color-mix(in srgb, var(--yellow) 18%, transparent); color: var(--yellow); }
-tr.over td.inc, tr.over td.ipc { background-color: color-mix(in srgb, var(--red-deep) 62%, transparent); color: var(--red); font-weight: 600; }
+   from IPC_WATCH up the figure is red, one colour whether the driver is within
+   reach of the limit or over it. The row's title says which. A figure in
+   either band is never also green. */
+tr.watch, tr.over { --rate-ink: var(--red); }
+tr.clean td.inc, tr.clean td.ipc, tr.watch td.inc, tr.watch td.ipc, tr.over td.inc, tr.over td.ipc { color: var(--rate-ink); }
 
 .chg { display: inline-block; vertical-align: middle; margin-left: 0.4rem; font-size: 0.74rem; font-family: var(--display); }
 .chg-up { color: var(--green); }

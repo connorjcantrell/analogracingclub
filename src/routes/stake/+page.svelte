@@ -142,7 +142,7 @@
         <tbody>
           {#each drivers as x, i (x.custId)}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-            <!-- A driver cleaner than the median sits on green, deeper the cleaner; one at or near the club's limit on yellow or red instead. -->
+            <!-- A driver cleaner than the median has their rate in green, deeper the cleaner; one at or near the club's limit in red instead. -->
             {@const band = ipcBand(x.ipc)}
             <tr class={['sheet-row', band ?? { clean: x.multiplier > 1 }, { peeked: peek?.custId === x.custId }]} style:--clean={band ? undefined : cleanLevel(x.multiplier)} title={band ? IPC_TITLES.season[band] : x.multiplier > 1 ? cleanText(x) : undefined} onclick={(e) => peekAt(x, e.currentTarget)}>
               <td class="pos"><span class="pos-box">{i + 1}</span><span class={['chg', 'pos-chg', { 'chg-up': x.posChange > 0, 'chg-down': x.posChange < 0 }]}>{posMoveText(x.posChange)}</span></td>
