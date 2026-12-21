@@ -62,3 +62,54 @@ export async function setPhotos(eventId, { images = [], featuredImage = null } =
   await rewrite(graphs.photos, (before) => [...before.filter((t) => t.s !== e && !t.s.startsWith(`${e}/photo/`)), ...photoTriples(id, { images: kept, featuredImage })]);
   return kept.length;
 }
+
+/** Pure. `current` with `added` after it, each URL once, in order. */
+export function mergePhotos(current, added) {
+  const images = [...(current?.images ?? [])];
+  const seen = new Set(images.map((img) => img.url));
+  for (const img of added ?? []) {
+    if (!img?.url || seen.has(img.url)) continue;
+    seen.add(img.url);
+    images.push({ url: img.url, name: img.name ?? null, bytes: img.bytes ?? null });
+  }
+  return { images, featuredImage: current?.featuredImage ?? null };
+}
+
+/** Pure. `current` without the photo at `url`; a featured photo that goes stops being featured. */
+export function withoutPhoto(current, url) {
+  const images = (current?.images ?? []).filter((img) => img.url !== url);
+  return { images, featuredImage: current?.featuredImage === url ? null : current?.featuredImage ?? null };
+}
+
+/** Pure. `current` with the photo at `url` featured (null for none). Throws when it is not one of the event's. */
+export function withFeatured(current, url) {
+  const images = current?.images ?? [];
+  if (url != null && !images.some((img) => img.url === url)) throw new Error('that photo is not attached to this event');
+  return { images, featuredImage: url ?? null };
+}
+
+/** One event's photos, from the graph: `{ images, featuredImage }`, empty for an event with none. */
+export async function photosOf(eventId) {
+  return (await loadPhotos()).get(Number(eventId)) ?? { images: [], featuredImage: null };
+}
+
+/** Add stored images (as ../images.js saveImage returns them) to an event's photos. Returns the photos after. */
+export async function addPhotos(eventId, added) {
+  const next = mergePhotos(await photosOf(eventId), added);
+  await setPhotos(eventId, next);
+  return next;
+}
+
+/** Take one photo off an event, by URL. Returns the photos after. */
+export async function removePhoto(eventId, url) {
+  const next = withoutPhoto(await photosOf(eventId), url);
+  await setPhotos(eventId, next);
+  return next;
+}
+
+/** Make one of an event's photos the featured one, or none with null. Returns the photos after. */
+export async function setFeatured(eventId, url) {
+  const next = withFeatured(await photosOf(eventId), url);
+  await setPhotos(eventId, next);
+  return next;
+}
