@@ -21,8 +21,11 @@
   const accountItem = $derived(account ? { id: 'profile', href: '/profile', label: 'Profile', narrow: true } : { id: 'login', href: '/login', label: 'Sign in', narrow: true });
   const items = $derived(pages.length ? [...pages, accountItem] : []);
 
-  // The phone menu, closed until its button is tapped.
+  // The phone menu, closed until its button is tapped. Where the page stood
+  // when it opened: the menu folds once the page has scrolled away from there.
   let open = $state(false);
+  let openedAt = 0;
+  const toggle = () => { open = !open; if (open) openedAt = window.scrollY; };
   let header;
   // The header's height, published as --header-h so in-page anchors can land
   // beneath the sticky bar.
@@ -32,11 +35,14 @@
 
 <!-- The menu closes on an outside tap or Escape so it never lingers over the
      page. On a phone the open menu is part of the sticky bar, so it folds as soon
-     as the page scrolls rather than riding along over the content. -->
+     as the page scrolls on rather than riding along over the content. The
+     bar growing to show the menu can itself raise a scroll event, and the
+     page may already be scrolled, so only a real move from where it opened
+     counts. -->
 <svelte:document
   onclick={(e) => { if (open && !header.contains(e.target)) open = false; }}
   onkeydown={(e) => { if (e.key === 'Escape') open = false; }} />
-<svelte:window onscroll={() => { if (open && window.scrollY > 24) open = false; }} />
+<svelte:window onscroll={() => { if (open && Math.abs(window.scrollY - openedAt) > 24) open = false; }} />
 
 <header class={{ 'nav-open': open }} bind:this={header} bind:clientHeight={headerH}>
   <a class="brand" href="/" aria-label="Analog Racing Club">
@@ -44,7 +50,7 @@
   </a>
   {#if items.length}
     <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded={open} aria-controls="siteNav"
-      onclick={() => (open = !open)}><span></span><span></span><span></span></button>
+      onclick={toggle}><span></span><span></span><span></span></button>
     <nav id="siteNav">
       {#each items as l (l.id)}
         <a href={l.href} class={{ active: l.id === active, 'narrow-only': l.narrow }} onclick={() => (open = false)}>{l.label}</a>
