@@ -4,28 +4,31 @@
    link, the one primary action. Everything else sits in neutral greys. */
 :root {
   color-scheme: dark;
-  --bg: #0e0e0e;
-  --panel: #161616;
-  --panel-dim: #121212; /* halfway between the page ground and a panel */
-  --border: #262626;
-  --rule-strong: #3a3a3a;
-  --text: #e8e5de;
-  --muted: #8f8c85;
+  /* The ground is asphalt: a dark, warm grey, not black, with the panels a
+     step lighter. Amber is the club's colour and is not changed; the warmth
+     in the grey is taken from it. */
+  --bg: #211e1b;
+  --panel: #2c2926;
+  --panel-dim: #272421; /* halfway between the page ground and a panel */
+  --border: #393734;
+  --rule-strong: #52504d;
+  --text: #ebe9e3;
+  --muted: #9c9a94;
   --accent: #f4a102;
   --accent-ink: var(--accent); /* amber as text: links, totals, the live figure */
   --accent-soft: #ffc24d; /* amber text on hover */
-  --accent-dim: rgba(244, 161, 2, 0.1);
-  --on-accent: #0e0e0e;
+  --accent-dim: rgba(244, 161, 2, 0.13);
+  --on-accent: #141516;
   --green: #86b584;
   --red: #d98b73;
   --yellow: #d6b964;
   /* A deeper red than the palette's salmon, for the row of a driver over the club's limit. */
   --red-deep: #9e2f24;
-  --hover: rgba(255, 255, 255, 0.025); /* a table row under the pointer */
-  --lane: rgba(255, 255, 255, 0.04); /* the empty track behind a bar */
-  --lane-strong: rgba(255, 255, 255, 0.13);
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.5);
+  --hover: rgba(255, 255, 255, 0.03); /* a table row under the pointer */
+  --lane: rgba(255, 255, 255, 0.05); /* the empty track behind a bar */
+  --lane-strong: rgba(255, 255, 255, 0.15);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.45);
   --on-dark: block; --on-light: none; /* a mark drawn for one ground only */
   --invert-on-light: 0; /* a white-only mark goes black on the light ground */
   --invert-on-dark: 1; /* a mark flattened to black goes white on the dark ground */
