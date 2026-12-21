@@ -28,6 +28,8 @@ export const graphs = {
   files: `${GRAPH}files`,
   // Race photos: which pictures belong to each event, and the featured one (see ../photos).
   photos: `${GRAPH}photos`,
+  // The followed YouTube channels and the race videos found on them (see ../videos).
+  videos: `${GRAPH}videos`,
   pointsFormats: `${GRAPH}points-formats`,
   concepts: `${GRAPH}concepts`,
   raw: (eventId) => `${GRAPH}event/${eventId}/raw`,
@@ -53,6 +55,8 @@ export const ids = {
   pointsFormat: (name, version) => `${ID}points-format/${name}/v${version}`,
   file: (sha256) => `${ID}file/${sha256}`,
   photo: (eventId, key) => `${ID}event/${eventId}/photo/${key}`,
+  channel: (id) => `${ID}channel/${id}`,
+  video: (id) => `${ID}video/${id}`,
   poll: (slug) => `${ID}poll/${slug}`,
   pollOption: (slug, key) => `${ID}poll/${slug}/option/${key}`,
   holding: (slug, custId) => `${ID}poll/${slug}/holding/${custId}`,

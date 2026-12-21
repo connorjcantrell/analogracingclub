@@ -11,6 +11,7 @@ import { loadCatalog } from '$lib/server/catalog/index.js';
 import { DEMO, useDemoStores, seedDemoClub, seedIfEmpty } from '$lib/server/demo/index.js';
 import { TEST_SEED } from '$lib/server/config.js';
 import { accountsReady } from '$lib/server/account/site.js';
+import { startVideoPoller } from '$lib/server/videos/poller.js';
 
 // The old static site lived at /standings.html and friends; links in the
 // wild (and Discord) still point there. The stake page was /drivers.
@@ -39,6 +40,9 @@ const load = async () => {
   if (DEMO) await seedDemoClub();
   // A test stack can ask for the test set too (TEST_SEED=1 in .env.test): once, into an empty graph.
   else if (TEST_SEED) await seedIfEmpty();
+  // The followed YouTube channels are read in the background from here on (see $lib/server/videos).
+  // The demo holds no channels, so it never asks YouTube.
+  if (!DEMO) startVideoPoller();
 };
 const ready = () => (loaded ??= load().catch((e) => { loaded = null; throw e; }));
 

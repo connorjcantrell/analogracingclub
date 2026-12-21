@@ -54,6 +54,11 @@ export const TEST_ACCOUNTS = process.env.NODE_ENV === 'production' ? null : {
   password: env('TEST_ACCOUNT_PASSWORD'),
 };
 
+// Race videos (see ./videos): how often the followed YouTube channels are
+// read, in minutes. 0 turns the background poll off; the admin's "Check now"
+// still reads them.
+export const VIDEO_POLL_MINUTES = Number(env('VIDEO_POLL_MINUTES', 30));
+
 // The concept graph (see ./concepts): the club's vocabulary, loaded into the
 // graph when the app starts.
 export const CONCEPTS_FILE = process.env.CONCEPTS_FILE ?? join(process.cwd(), 'vocab', 'concepts.ttl');

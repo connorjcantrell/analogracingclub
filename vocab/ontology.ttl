@@ -104,6 +104,16 @@ arc:Photo a owl:Class ;
     rdfs:comment "A picture attached to an event. The file is served from the images directory; the graph holds its public URL."@en ;
     dct:subject con:photo .
 
+arc:Channel a owl:Class ;
+    rdfs:label "YouTube channel"@en ;
+    rdfs:comment "A channel the admin follows for race videos. Named with rdfs:label; keyed by YouTube's channel id."@en ;
+    dct:subject con:channel .
+
+arc:Video a owl:Class ;
+    rdfs:label "Race video"@en ;
+    rdfs:comment "An upload from a followed channel whose description names the site. Titled with rdfs:label; keyed by YouTube's video id. Which event it is shown under is worked out from its publish time and stored nowhere."@en ;
+    dct:subject con:video .
+
 arc:RawGraph a owl:Class ;
     rdfs:label "Raw graph"@en ;
     rdfs:comment "Describes itself with prov:wasDerivedFrom (the event file) and prov:generatedAtTime (when it was lifted)."@en ;
@@ -621,10 +631,73 @@ arc:featuredPhoto a owl:ObjectProperty ;
 
 arc:url a owl:DatatypeProperty ;
     rdfs:label "URL"@en ;
-    rdfs:domain arc:Photo ;
+    rdfs:domain [ owl:unionOf ( arc:Photo arc:Channel arc:Video ) ] ;
     rdfs:range xsd:string ;
-    rdfs:comment "The photo's public path on the site, under /assets/rounds."@en ;
+    rdfs:comment "A photo's public path on the site, under /assets/rounds; a channel's or a video's page on YouTube."@en ;
     dct:subject con:photo .
+
+arc:channel a owl:ObjectProperty ;
+    rdfs:label "channel"@en ;
+    rdfs:domain arc:Video ;
+    rdfs:range arc:Channel ;
+    rdfs:comment "The channel the video was uploaded to."@en ;
+    dct:subject con:channel .
+
+arc:addedAt a owl:DatatypeProperty ;
+    rdfs:label "added at"@en ;
+    rdfs:domain arc:Channel ;
+    rdfs:range xsd:dateTime ;
+    rdfs:comment "When the admin started following the channel."@en ;
+    dct:subject con:channel .
+
+arc:lastPolledAt a owl:DatatypeProperty ;
+    rdfs:label "last polled at"@en ;
+    rdfs:domain arc:Channel ;
+    rdfs:range xsd:dateTime ;
+    rdfs:comment "When the channel's feed was last read."@en ;
+    dct:subject con:channel .
+
+arc:lastError a owl:DatatypeProperty ;
+    rdfs:label "last error"@en ;
+    rdfs:domain arc:Channel ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Why the last read of the feed failed. Absent after a read that succeeded."@en ;
+    dct:subject con:channel .
+
+arc:matchedCount a owl:DatatypeProperty ;
+    rdfs:label "matched count"@en ;
+    rdfs:domain arc:Channel ;
+    rdfs:range xsd:integer ;
+    rdfs:comment "How many of the feed's entries named the site at the last read."@en ;
+    dct:subject con:channel .
+
+arc:thumbnail a owl:DatatypeProperty ;
+    rdfs:label "thumbnail"@en ;
+    rdfs:domain arc:Video ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The URL of the largest still YouTube serves for the video."@en ;
+    dct:subject con:video .
+
+arc:publishedAt a owl:DatatypeProperty ;
+    rdfs:label "published at"@en ;
+    rdfs:domain arc:Video ;
+    rdfs:range xsd:dateTime ;
+    rdfs:comment "When YouTube says the video went up. The event it is shown under is the latest to start before this, less a few hours' lead."@en ;
+    dct:subject con:video .
+
+arc:fetchedAt a owl:DatatypeProperty ;
+    rdfs:label "fetched at"@en ;
+    rdfs:domain arc:Video ;
+    rdfs:range xsd:dateTime ;
+    rdfs:comment "When the video was last seen in its channel's feed."@en ;
+    dct:subject con:video .
+
+arc:hidden a owl:DatatypeProperty ;
+    rdfs:label "hidden"@en ;
+    rdfs:domain arc:Video ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "True when the admin keeps the video off the site."@en ;
+    dct:subject con:video .
 
 arc:fileName a owl:DatatypeProperty ;
     rdfs:label "file name"@en ;

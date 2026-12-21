@@ -9,6 +9,7 @@
 // the page then opens on the season as it stands. Photos are (see ./photos).
 import { listSeries, latestRaceBySeries } from './api/queries.js';
 import { resultsIndex } from './results.js';
+import { listVideosPublic } from './videos/index.js';
 import { computeStandings } from './standings/index.js';
 import { listSeasons } from './season.js';
 import { seasonAt } from '../seasons.js';
@@ -197,7 +198,7 @@ export async function recentMedia() {
   return mediaItems({ events });
 }
 
-/** The video row. Videos are not on the new stack yet, so it is empty until they are. */
+/** The video row: the last uploaded race videos from the followed channels (see ./videos). */
 export async function recentVideos() {
-  return recentVideoItems([]);
+  return recentVideoItems(await listVideosPublic());
 }

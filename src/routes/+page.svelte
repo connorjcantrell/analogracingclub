@@ -152,7 +152,8 @@
 {/if}
 
 <!-- The banner: the next race, or the season as it stands. -->
-<section class={['home-section', 'hero', { first: !data.media.length && !latest && !data.videos.length && !champ }]}>
+<section class={['home-section', { first: !data.media.length && !latest && !data.videos.length && !champ }]}>
+  <div class="block hero">
   {#if upcoming}
     <p class="sched-round hero-label">{upcoming.live ? 'Happening now' : 'Next race'}{#if upcomingIn && !upcoming.live}{' '}<span class="hero-in">· {upcomingIn}</span>{/if}</p>
     <h1 class="hero-title" title={upcoming.name}><a href={upcoming.link} target="_blank" rel="noopener">{upcoming.name}</a></h1>
@@ -170,18 +171,21 @@
     <p class="hero-blurb">Races are announced on the Discord; results, standings and stake appear here as they run.</p>
     <p class="hero-actions"><a class="btn" href="/about#apply">How to apply</a></p>
   {/if}
+  </div>
 </section>
 
 <!-- The club's clean driving, race by race, at the foot. -->
 {#if clubNow}
   <section class="home-section club-rate">
-    <div class="block-head">
-      <p class="sched-round">Club incidents per corner<InfoTip label="How the club rate is worked out">
-        <p>Every incident the field picked up over every corner it took, laps times the layout’s corners per lap, across the club’s last {WINDOW_RACES} races. The chart shows the figure as it stood after each race; hover a point for that race on its own.</p>
-      </InfoTip></p>
+    <div class="block">
+      <div class="block-head">
+        <p class="sched-round">Club incidents per corner<InfoTip label="How the club rate is worked out">
+          <p>Every incident the field picked up over every corner it took, laps times the layout’s corners per lap, across the club’s last {WINDOW_RACES} races. The chart shows the figure as it stood after each race; hover a point for that race on its own.</p>
+        </InfoTip></p>
+      </div>
+      <p class="club-now"><span class="club-figure">{ipcText(clubNow.value)}</span>{#if clubMove}<span class={['club-move', { 'chg-up': clubMove.dir === 'down', 'chg-down': clubMove.dir === 'up' }]}>{clubMove.text}</span>{/if}</p>
+      <ClubRateChart points={clubRate} initial={WINDOW_RACES} allLabel="All races" height={170} />
     </div>
-    <p class="club-now"><span class="club-figure">{ipcText(clubNow.value)}</span>{#if clubMove}<span class={['club-move', { 'chg-up': clubMove.dir === 'down', 'chg-down': clubMove.dir === 'up' }]}>{clubMove.text}</span>{/if}</p>
-    <ClubRateChart points={clubRate} initial={WINDOW_RACES} allLabel="All races" height={170} />
   </section>
 {/if}
 
@@ -191,7 +195,8 @@
   .home-section.first { margin-top: 0; padding-top: 0; border-top: 0; }
 
   /* The banner: the label, the title and the time and place (and any blurb)
-     stacked on the left, the button centred on them at the right. */
+     stacked on the left, the button centred on them at the right. It is a
+     block, so it keeps to the tables' width (see .block below). */
   .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.5rem; align-items: center; min-width: 0; }
   .hero-label { grid-column: 1; margin: 0 0 0.5rem; }
   .hero-title, .hero-meta, .hero-blurb { grid-column: 1; }
@@ -225,7 +230,8 @@
      under its label with its title and the line beneath. */
   /* A table has only four columns, so its block (the title, the line
      beneath, the table and the link) keeps to four fifths of the column,
-     centred on it as the photos are; the videos take the whole of it. */
+     centred on it as the photos are. The banner and the club rate are blocks
+     too; the videos take the whole of it. */
   .block { width: 80%; min-width: 0; margin: 0 auto; }
   .block-head { margin: 0 0 0.5rem; }
   .block-head .sched-round { margin: 0; }

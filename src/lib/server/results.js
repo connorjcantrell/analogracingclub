@@ -5,6 +5,7 @@ import { seasonAt } from '../seasons.js';
 import { withEventType } from './views.js';
 import { resolveEventType } from './event-types.js';
 import { snapshot } from './read/index.js';
+import { videosByEvent } from './videos/index.js';
 
 // The results page: every race the club has run, newest first, whatever
 // season or championship it belongs to. A season narrows the list; within it
@@ -57,9 +58,9 @@ export function indexEvents({ docs, series = [], seasons = [], videos = new Map(
 
 /** The page's data: seasons for the picker, and the events of `seasonSlug` (every event when null or unknown). */
 export async function resultsIndex(seasonSlug = null) {
-  const [{ docs }, series, seasons] = await Promise.all([snapshot(), listSeries(), listSeasons()]);
+  const [{ docs }, series, seasons, videos] = await Promise.all([snapshot(), listSeries(), listSeasons(), videosByEvent()]);
   const season = seasons.some((s) => s.slug === seasonSlug) ? seasonSlug : null;
-  const all = indexEvents({ docs, series, seasons });
+  const all = indexEvents({ docs, series, seasons, videos });
   return {
     seasons: seasons.map(publicSeason),
     season,
@@ -89,8 +90,8 @@ export async function resultEvent(id) {
   const { docs } = await snapshot();
   const doc = docs.find((d) => d._id === String(id));
   if (!doc) return null;
-  const [series, seasons] = await Promise.all([doc.seriesSlug ? getSeries(doc.seriesSlug) : null, listSeasons()]);
-  const { events } = indexEvents({ docs: [doc], series: series ? [series] : [], seasons });
+  const [series, seasons, videos] = await Promise.all([doc.seriesSlug ? getSeries(doc.seriesSlug) : null, listSeasons(), videosByEvent()]);
+  const { events } = indexEvents({ docs: [doc], series: series ? [series] : [], seasons, videos });
   const ev = events[0];
   const siblings = series ? docs.filter((d) => d.seriesSlug === series.slug) : [];
   const { prev, next } = series ? roundNeighbours(siblings, doc._id) : { prev: null, next: null };

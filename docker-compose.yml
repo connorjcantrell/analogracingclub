@@ -15,6 +15,8 @@ services:
       # The graph: every fact, in one Fluree ledger.
       FLUREE_URL: http://fluree:8090
       FLUREE_LEDGER: ${FLUREE_LEDGER:-arc:main}
+      # Race videos: how often the followed YouTube channels are read, in minutes.
+      VIDEO_POLL_MINUTES: ${VIDEO_POLL_MINUTES:-30}
       # The file store: original files, behind the S3 API.
       STORE_ENDPOINT: http://store:7070
       STORE_ACCESS_KEY: ${STORE_ACCESS_KEY:?set STORE_ACCESS_KEY in .env (see .env.example)}

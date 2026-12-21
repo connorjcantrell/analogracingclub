@@ -4,6 +4,7 @@
   const SECTIONS = [
     { href: '/admin', label: 'Events and championships' },
     { href: '/admin/polls', label: 'Polls' },
+    { href: '/admin/videos', label: 'Videos' },
     { href: '/admin/accounts', label: 'Driver accounts' },
   ];
   const here = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
