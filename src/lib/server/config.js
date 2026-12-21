@@ -59,3 +59,19 @@ export const TEST_ACCOUNTS = process.env.NODE_ENV === 'production' ? null : {
 export const CONCEPTS_FILE = process.env.CONCEPTS_FILE ?? join(process.cwd(), 'vocab', 'concepts.ttl');
 
 export const UPLOAD_MAX_BYTES = Number(process.env.UPLOAD_MAX_BYTES ?? 5_000_000); // 5 MB
+
+// Cloudflare Access in front of the admin area (see ./account/access.js): the
+// Zero Trust team domain and the Access application's audience tag. Set both
+// and /admin opens only to a visitor Access has signed in (GitHub, with its
+// two-factor sign-in) whose email address belongs to an account holding the
+// admin privilege. Unset, the admin area is gated by the account's own sign-in alone.
+export const CF_ACCESS_TEAM_DOMAIN = env('CF_ACCESS_TEAM_DOMAIN', ''); // e.g. example.cloudflareaccess.com
+export const CF_ACCESS_AUD = env('CF_ACCESS_AUD', '');
+
+// Email (see ./mail): sent through Cloudflare Email Sending with an API token
+// holding "Email Sending Write", from an address on a domain onboarded to it.
+// With any of the three empty the site sends nothing, and password resets by
+// email are off.
+export const CLOUDFLARE_ACCOUNT_ID = env('CLOUDFLARE_ACCOUNT_ID', '');
+export const CLOUDFLARE_EMAIL_TOKEN = env('CLOUDFLARE_EMAIL_TOKEN', '');
+export const MAIL_FROM = env('MAIL_FROM', ''); // e.g. "Analog Racing Club <noreply@analogracingclub.com>"

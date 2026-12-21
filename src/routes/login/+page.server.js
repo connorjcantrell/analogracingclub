@@ -10,7 +10,8 @@ export async function load(event) {
   const returnTo = safeReturnTo(event.url.searchParams.get('returnTo'));
   if (event.locals.account ?? await accountFrom(event)) redirect(303, returnTo);
   // In demo mode the page lists the placeholder sign-ins (null otherwise).
-  return { returnTo, demo: demoSignIns() };
+  // `reset` says the visitor has just chosen a new password (see /reset-password).
+  return { returnTo, demo: demoSignIns(), reset: event.url.searchParams.get('reset') === '1' };
 }
 
 export const actions = {

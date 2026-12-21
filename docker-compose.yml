@@ -24,6 +24,13 @@ services:
       # passwords live in a SQLite file on the `accounts` volume.
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
       ACCOUNTS_DB: /data/accounts.sqlite
+      # Cloudflare Access in front of /admin (both set = on; see .env.example).
+      CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:-}
+      CF_ACCESS_AUD: ${CF_ACCESS_AUD:-}
+      # Email, for password-reset links, through Cloudflare Email Sending (all three set = on).
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_EMAIL_TOKEN: ${CLOUDFLARE_EMAIL_TOKEN:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     ports:
       - "${APP_PORT:-8004}:8004"
     volumes:

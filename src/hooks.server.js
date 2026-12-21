@@ -3,6 +3,8 @@ import { building, dev } from '$app/environment';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { accountFrom, siteAuth } from '$lib/server/account/site.js';
 import { gate, isLoopback } from '$lib/server/account/gate.js';
+import { accessConfigured, accessIdentity } from '$lib/server/account/access.js';
+import { accountByEmail } from '$lib/server/account/auth.js';
 import { loadPointsFormats } from '$lib/server/points/index.js';
 import { loadConcepts } from '$lib/server/concepts/index.js';
 import { loadCatalog } from '$lib/server/catalog/index.js';
@@ -61,9 +63,12 @@ export async function handle({ event, resolve }) {
   // at /login, outside the gate.
   if (adminPage || adminApi) {
     const account = event.locals.account;
+    // Behind Cloudflare Access the edge's sign-in decides who is here (see $lib/server/account/access.js).
+    const access = accessConfigured() ? await accessIdentity(event, (email) => accountByEmail(siteAuth(), email)) : undefined;
     // The demo is there to show what each kind of account sees, so it keeps the admin area closed to visitors.
-    const decision = gate({ account, dev: dev && !DEMO, loopback: isLoopback(event.getClientAddress()) });
+    const decision = gate({ account, dev: dev && !DEMO, loopback: isLoopback(event.getClientAddress()), access });
     event.locals.admin = decision;
+    if (decision.ok && decision.account) event.locals.account = decision.account;
     if (!decision.ok) {
       if (adminApi) return json({ error: decision.error }, { status: decision.status });
       if (decision.status === 401) redirect(303, `/login?returnTo=${encodeURIComponent(event.url.pathname + event.url.search)}`);

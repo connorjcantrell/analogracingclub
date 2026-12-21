@@ -285,6 +285,25 @@ npm run account -- list
 
 Then link it to your own driver at `/admin/accounts`, under "Accounts with no driver".
 
+**The admin area behind Cloudflare Access.** In production `/admin` and `/api/admin/*` sit behind
+Cloudflare Access, which signs the visitor in at the edge with GitHub (and its two-factor
+sign-in) and forwards a signed token. With `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` set, the
+app verifies that token (`src/lib/server/account/access.js`) and lets the request in only when
+the address Access vouches for belongs to an account holding the admin privilege; the account's
+own password is not asked for there, and a request that gets round the edge is refused. So the
+admin's account must use the same email address GitHub gives Access. With the pair unset, the
+admin area is gated by the account's own sign-in alone.
+
+**A forgotten password** is replaced from `/login` → "Forgot your password?": the address gets
+an email with a link to `/reset-password/<token>`, which works for one hour and once; the new
+password signs the account out everywhere else. The reply is the same whether or not an account
+exists for the address, and one address may ask five times in 15 minutes. Email goes through
+[Cloudflare Email Sending](https://developers.cloudflare.com/email-service/) from the Pi, with
+no mail server (`src/lib/server/mail/`): set `CLOUDFLARE_ACCOUNT_ID`, an API token holding
+"Email Sending Write" in `CLOUDFLARE_EMAIL_TOKEN`, and `MAIL_FROM` on a domain onboarded to Email
+Sending (see `.env.example`). With any of the three unset, the page says resets are not set up and
+the command line above is the way.
+
 **A driver's account** is made by invitation, at `/admin/accounts`: press Invite beside the
 driver and send them the link it shows. The link is shown once (only its hash is kept), works
 once and lasts 14 days. The driver opens it, chooses their own email address and password, and

@@ -17,19 +17,48 @@ import { ACCOUNTS_DB } from '../config.js';
 // Auth keeps it as the account's role; admin is the only privilege for now.
 export const PRIVILEGES = ['admin'];
 
+/** How long a password-reset link works, in seconds (see ../mail RESET_HOURS). */
+export const RESET_TOKEN_SECONDS = 60 * 60;
+
 /**
  * A Better Auth instance over one accounts file. The site adds its SvelteKit
  * cookie plugin (see ./site.js); the command line and the tests use it bare.
+ *
+ * `onResetLink({ email, name, link, hours })` delivers a password-reset link
+ * (the site mails it, see ../mail). Without one a reset request fails, and
+ * the pages say resets are not set up.
  */
-export function createAuth({ file = ACCOUNTS_DB, plugins = [], ...options } = {}) {
+export function createAuth({ file = ACCOUNTS_DB, plugins = [], onResetLink = null, ...options } = {}) {
   mkdirSync(dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
+  // Better Auth only logs a failure to deliver the link; it is kept here so
+  // requestReset can report it to the page instead of claiming the mail went.
+  const reset = { error: null };
   const auth = betterAuth({
     // The site's public address. SvelteKit already needs ORIGIN behind the
     // proxy, so the same variable serves both; unset, it is read off each request.
     baseURL: process.env.BETTER_AUTH_URL ?? process.env.ORIGIN,
     database: db,
-    emailAndPassword: { enabled: true, disableSignUp: true },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      // A forgotten password: the account asks at /forgot-password, the link
+      // leads to /reset-password/<token>, and a new password signs the account
+      // out everywhere else. The link is built here, on the site's own origin,
+      // rather than Better Auth's own callback route.
+      resetPasswordTokenExpiresIn: RESET_TOKEN_SECONDS,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url, token }) => {
+        try {
+          if (!onResetLink) throw new Error('password resets by email are not set up (see MAIL_FROM in .env.example)');
+          const link = `${new URL(url).origin}/reset-password/${encodeURIComponent(token)}`;
+          await onResetLink({ email: user.email, name: user.name ?? null, link, hours: RESET_TOKEN_SECONDS / 3600 });
+        } catch (e) {
+          reset.error = e;
+          throw e;
+        }
+      },
+    },
     // A driver account is an account linked to one driver in the driver
     // registry, by the driver's iRacing customer id. Only the server sets it.
     user: { additionalFields: { driverId: { type: 'number', required: false, input: false } } },
@@ -39,12 +68,28 @@ export function createAuth({ file = ACCOUNTS_DB, plugins = [], ...options } = {}
     plugins: [admin(), ...plugins],
   });
   files.set(auth, db);
+  resets.set(auth, reset);
   return auth;
 }
 
 // The accounts file behind each Better Auth instance, for the club's own tables (see ./invitations.js).
 const files = new WeakMap();
 export const fileOf = (auth) => files.get(auth);
+// The last failure to deliver a reset link, per instance (see requestReset).
+const resets = new WeakMap();
+
+/**
+ * Ask for a password-reset link for an address. Resolves whether or not an
+ * account exists for it (the caller must not tell the two apart). Throws
+ * when the address is malformed (a 4xx from Better Auth) or when the link
+ * could not be delivered.
+ */
+export async function requestReset(auth, email, headers = undefined) {
+  const state = resets.get(auth);
+  state.error = null;
+  await auth.api.requestPasswordReset({ body: { email: String(email ?? '').trim() }, ...(headers ? { headers } : {}) });
+  if (state.error) throw state.error;
+}
 
 /**
  * Create Better Auth's tables in a new accounts file, or add what a newer
@@ -158,6 +203,21 @@ export async function setPassword(auth, email, password) {
   await ctx.internalAdapter.updatePassword(found.user.id, await ctx.password.hash(password));
   await ctx.internalAdapter.deleteUserSessions(found.user.id);
   return toAccount(found.user);
+}
+
+/** The account with an email address, or null. */
+export async function accountByEmail(auth, email) {
+  const ctx = await auth.$context;
+  const found = await ctx.internalAdapter.findUserByEmail(String(email ?? '').trim().toLowerCase());
+  return found ? toAccount(found.user) : null;
+}
+
+/** Whether a password-reset token is known and still in date. */
+export async function resetTokenValid(auth, token) {
+  if (!token) return false;
+  const ctx = await auth.$context;
+  const v = await ctx.internalAdapter.findVerificationValue(`reset-password:${token}`);
+  return Boolean(v && new Date(v.expiresAt) > new Date());
 }
 
 /** Every account, without anything secret. */

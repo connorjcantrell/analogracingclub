@@ -15,6 +15,7 @@
 
 <form class="login" method="post">
   <h2>Sign in</h2>
+  {#if data.reset}<p class="ok">Your password is changed. Sign in with it.</p>{/if}
   {#if error}<p class="err">{error}</p>{/if}
   <input type="hidden" name="returnTo" value={data.returnTo}>
   <label for="email">Email</label>
@@ -23,6 +24,7 @@
   <label for="password">Password</label>
   <input id="password" name="password" type="password" autocomplete="current-password" bind:value={password} required>
   <button type="submit">Sign in</button>
+  <p class="aside"><a class="link" href="/forgot-password">Forgot your password?</a></p>
 </form>
 
 {#if data.demo}
@@ -45,6 +47,8 @@
   .login input { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.7rem; font: inherit; margin-bottom: 1rem; }
   .login button { width: 100%; background: var(--accent); color: var(--on-accent); border: 0; border-radius: var(--radius); padding: 0.65rem; font: inherit; font-weight: 600; cursor: pointer; }
   .login .err { color: var(--red); font-size: 0.9rem; margin: 0 0 1rem; }
+  .login .ok { color: var(--muted); font-size: 0.9rem; margin: 0 0 1rem; }
+  .login .aside { margin: 1rem 0 0; text-align: center; font-size: 0.85rem; }
   .demo { max-width: 380px; margin: -2.5rem auto 4rem; padding: 1.2rem 2rem; border: 1px dashed var(--border); border-radius: 4px; color: var(--muted); font-size: 0.9rem; }
   .demo h3 { font-size: 1rem; color: var(--text); margin-bottom: 0.5rem; }
   .demo ul { list-style: none; padding: 0; margin: 0.8rem 0; }

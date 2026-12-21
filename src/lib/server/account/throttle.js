@@ -27,3 +27,16 @@ export function recordLogin(ip, ok) {
   if (f.count >= MAX_FAILS) { f.until = Date.now() + LOCK_MS; f.count = 0; }
   fails.set(ip, f);
 }
+
+// Password-reset emails: at most RESET_MAX requests from one address per
+// LOCK_MS, so the site cannot be made to flood anyone's inbox.
+const RESET_MAX = 5;
+const resets = new Map(); // ip -> [when]
+
+export function resetLimited(ip, now = Date.now()) {
+  const recent = (resets.get(ip) ?? []).filter((t) => now - t < LOCK_MS);
+  if (recent.length >= RESET_MAX) { resets.set(ip, recent); return true; }
+  recent.push(now);
+  resets.set(ip, recent);
+  return false;
+}
