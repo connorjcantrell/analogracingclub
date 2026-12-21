@@ -328,15 +328,26 @@ the list once an event they raced in has been uploaded.
 - An accounts file made before driver accounts existed is brought up to date when the app
   starts: it keeps its accounts and gains the driver link and the invitations table.
 
+## The admin page
+
+`/admin` is one season's page: `?season=<slug>` picks it, and without one it is the season today
+falls in, else the newest. It shows that season's championships with their rounds, the events
+whose start time falls in it, and the upload for them; a new championship made there is that
+season's. An event belongs to the season its start time falls in whatever page it was uploaded
+from, and the upload's message says so when that is another season. Events no season's window
+holds are listed apart, under the season's events. Seasons themselves are made and changed in the
+Seasons section, whichever season is showing.
+
+Each event's line opens a photo panel: race photos are uploaded there (JPEG, PNG, GIF or WebP, up
+to 8 MB each, larger ones shrunk in the browser first), one can be made the featured picture that
+stands for the event on the home page and in link previews, and any can be removed. The files
+live in the images directory under the event's id (`/assets/rounds/<event id>/<hash>.<ext>`, the
+`round-images` volume) and the graph records their URLs (`graph/photos`, `src/lib/server/photos`).
+
 ## Not on the new stack yet
 
 These parts of the old site are not in this branch. Their code is on `main`.
 
-- Uploading race photos. The photos themselves are on the new stack: the graph records each
-  event's pictures and its featured one (`graph/photos`, `src/lib/server/photos`), the files are
-  served from `/assets/rounds/...` (the `round-images` volume), and the home page's carousel and
-  the results list's thumbnails show them. The port brings the old site's over (see "Moving the
-  old site over"); there is no admin upload for new ones yet.
 - Race videos and the followed YouTube channels: likewise the home page's video row.
 - Discord: the result pictures posted to the club's channel after an upload, and the club's
   scheduled events behind the home page's "Next race" banner. Both keep their state in MongoDB

@@ -5,6 +5,7 @@
   import PageTitle from '$lib/PageTitle.svelte';
   import AdminNav from '$lib/AdminNav.svelte';
   import ConceptTip from '$lib/ConceptTip.svelte';
+  import PhotoPanel from '$lib/PhotoPanel.svelte';
   import { definitionOf } from '$lib/concepts.js';
   import { post, readJson } from '$lib/api.js';
   import { fmtDate, trackName, wallClock } from '$lib/format.js';
@@ -16,6 +17,21 @@
   const events = $derived(data.events);
   const formats = $derived(data.formats);
   const refresh = () => invalidateAll();
+
+  // ---- The season this page is for -------------------------------------------
+  // The page is one season's: its championships and their rounds, and the
+  // events whose start time falls in it, with the upload for them. ?season=<slug>
+  // picks it; without one, the season today falls in, else the newest. Seasons
+  // themselves are managed in the Seasons section, whatever season is showing.
+  const seasonToday = $derived(seasonAt(seasons, new Date()));
+  const season = $derived(seasons.find((x) => x.slug === page.url.searchParams.get('season')) ?? seasonToday ?? seasons[0] ?? null);
+  const seasonOf = (e) => seasonAt(seasons, e.startTime ?? NaN)?.slug ?? null;
+  const seasonChampionships = $derived(championships.filter((c) => season && c.season === season.slug));
+  const seasonEventList = $derived(events.filter((e) => season && seasonOf(e) === season.slug));
+  // Events no season's window holds: shown apart, since they are on no season's page otherwise.
+  const strayEvents = $derived(events.filter((e) => seasonOf(e) == null));
+  let showStray = $state(false);
+  const seasonHref = (x) => `/admin?season=${encodeURIComponent(x.slug)}`;
   // Term summaries come from the concept graph (see $lib/concepts.js).
   const define = (slug, fallback) => definitionOf(page.data.terms, slug, fallback);
   const WHAT_CONCEPT = { round: 'championship-round', single: 'single-session', special: 'special-event' };
@@ -59,12 +75,11 @@
   let eventName = $state('');
   let eventFormat = $state('');
   let countStake = $state(true);
-  const seasonToday = $derived(seasonAt(seasons, new Date()));
   const uploadedRounds = (slug) => events.filter((e) => e.seriesSlug === slug).map((e) => e.round);
   // Keep the choices valid as the lists change, and default the round to the
   // first one of the chosen championship that has no event yet.
   $effect(() => {
-    if (!championships.some((c) => c.slug === roundChampionship)) roundChampionship = championships.find((c) => !c.complete)?.slug ?? championships[0]?.slug ?? '';
+    if (!seasonChampionships.some((c) => c.slug === roundChampionship)) roundChampionship = seasonChampionships.find((c) => !c.complete)?.slug ?? seasonChampionships[0]?.slug ?? '';
     if (!formats.some((f) => f.id === eventFormat)) eventFormat = formats[0]?.id ?? '';
   });
   $effect(() => {
@@ -95,7 +110,9 @@
     const res = await readJson(r);
     if (!res.ok) return uploadMsg.set(`Error: ${res.error}`, 'err');
     const stake = res.stakeSeason ? `Counts toward ${seasonName(res.stakeSeason)} stake.` : res.season ? 'Left out of stake.' : 'No season covers its date, so it counts toward no stake.';
-    uploadMsg.set([`Uploaded event ${res.eventId}: ${res.track}, ${res.drivers} drivers, ${res.results} classified results. ${stake}`, ...(res.notes ?? [])].join(' '), 'ok');
+    // An event belongs to the season its start time falls in, whatever page it was uploaded from.
+    const elsewhere = res.season && season && res.season !== season.slug ? `Its date falls in ${seasonName(res.season)}, so it is on that season's page.` : !res.season ? 'It is listed under events in no season.' : '';
+    uploadMsg.set([`Uploaded event ${res.eventId}: ${res.track}, ${res.drivers} drivers, ${res.results} classified results. ${stake}`, elsewhere, ...(res.notes ?? [])].filter(Boolean).join(' '), 'ok');
     fileInput.value = '';
     fileName = '';
     eventName = '';
@@ -117,6 +134,9 @@
   const sessionsOf = (e) => e.simsessions.map((s) => s.name).join(', ');
   const kindOf = (e) => (e.seriesSlug ? championshipName(e.seriesSlug) : e.eventType === 'special-qual-race' ? 'Special event' : 'Single session');
   const formatOf = (e) => e.formatLabel ?? '-';
+  // The event whose photo panel is open beneath its line, if any.
+  let photosFor = $state(null);
+  const photoCount = (e) => (e.images?.length ? `${e.images.length} photo${e.images.length === 1 ? '' : 's'}` : 'Photos');
   async function removeEvent(e) {
     if (!confirm(`Remove event ${e._id} (${trackOf(e)}) from the graph? Its stored file is kept, so it can be uploaded again.`)) return;
     const res = await post(`/api/admin/events/${encodeURIComponent(e._id)}`, null, 'DELETE');
@@ -162,7 +182,9 @@
   }
 
   // ---- Championships --------------------------------------------------------
-  let newSlug = $state(''), newName = $state(''), newSeason = $state(''), newFormat = $state(''), newRounds = $state(8), newDrop = $state(0);
+  let newSlug = $state(''), newName = $state(''), newFormat = $state(''), newRounds = $state(8), newDrop = $state(0);
+  // A new championship is this season's.
+  const newSeason = $derived(season?.slug ?? '');
   $effect(() => { if (!formats.some((f) => f.id === newFormat)) newFormat = formats[0]?.id ?? ''; });
   const newFormatDesc = $derived(formats.find((f) => f.id === newFormat)?.description ?? '');
   async function createChampionship() {
@@ -184,7 +206,7 @@
   const editing = $derived(championships.find((c) => c.slug === editSlug) ?? null);
   // Load the chosen championship into the form whenever the choice or the data changes.
   $effect(() => {
-    if (!championships.some((c) => c.slug === editSlug)) editSlug = championships[0]?.slug ?? '';
+    if (!seasonChampionships.some((c) => c.slug === editSlug)) editSlug = seasonChampionships[0]?.slug ?? '';
     const c = championships.find((x) => x.slug === editSlug);
     if (!c) return;
     editName = c.name; editSeason = c.season ?? ''; editFormat = c.format ?? ''; editDrop = c.dropCount;
@@ -223,9 +245,20 @@
 </div>
 <AdminNav />
 
+{#if seasons.length}
+  <nav class="season-nav" aria-label="Season">
+    {#each seasons as x (x.slug)}
+      <a href={seasonHref(x)} class={{ on: season?.slug === x.slug }} aria-current={season?.slug === x.slug ? 'page' : undefined}>{x.name}{#if x.slug === seasonToday?.slug}<i>now</i>{/if}</a>
+    {/each}
+    <button class="as-link manage" type="button" onclick={() => (section = 'seasons')}>Manage seasons</button>
+  </nav>
+{:else}
+  <p class="desc">No season yet. <button class="as-link" type="button" onclick={() => (section = 'seasons')}>Create the first</button>: this page shows one season at a time, and an event counts toward the stake of the season its start time falls in.</p>
+{/if}
+
 <div class="desk">
   <section class="panel upload">
-    <h3>Upload an event</h3>
+    <h3>Upload an event{#if season} to {season.name}{/if}</h3>
     <label class={['drop', { over: dragging, has: fileName }]} ondragover={(e) => { e.preventDefault(); dragging = true; }} ondragleave={() => (dragging = false)} ondrop={dropped}>
       <input type="file" accept="application/json,.json" bind:this={fileInput} onchange={chose}>
       {#if fileName}
@@ -244,17 +277,17 @@
     </div>
 
     {#if what === 'round'}
-      {#if championships.length}
+      {#if seasonChampionships.length}
         <div class="row">
           <label class="field">Championship
             <select bind:value={roundChampionship} onchange={() => (roundTyped = false)}>
-              {#each championships as c (c.slug)}<option value={c.slug}>{c.name}</option>{/each}
+              {#each seasonChampionships as c (c.slug)}<option value={c.slug}>{c.name}</option>{/each}
             </select>
           </label>
           <label class="field">Round <input type="number" min="1" bind:value={roundNumber} oninput={() => (roundTyped = true)}></label>
         </div>
       {:else}
-        <p class="desc">No championship exists yet. <button class="as-link" type="button" onclick={() => { section = 'championships'; adding = true; }}>Create one</button>, or upload this as a single session.</p>
+        <p class="desc">{season ? `${season.name} has no championship yet.` : 'No championship exists yet.'} <button class="as-link" type="button" onclick={() => { section = 'championships'; adding = true; }}>Create one</button>, or upload this as a single session.</p>
       {/if}
     {:else}
       <div class="row">
@@ -287,10 +320,10 @@
 
   <section class="panel progress">
     <h3>Championship rounds</h3>
-    {#if !championships.length}
-      <p class="empty">No championship yet. Its rounds show here once one exists.</p>
+    {#if !seasonChampionships.length}
+      <p class="empty">{season ? `${season.name} has no championship yet.` : 'No championship yet.'} Its rounds show here once one exists.</p>
     {/if}
-    {#each championships as c (c.slug)}
+    {#each seasonChampionships as c (c.slug)}
       <div class="champ">
         <p class="champ-head">
           <strong>{c.name}</strong>
@@ -315,24 +348,24 @@
         </ol>
       </div>
     {/each}
-    {#if championships.some((c) => !c.complete)}<p class="desc">A filled round has its event. Pick an open one to upload it next.</p>{/if}
+    {#if seasonChampionships.some((c) => !c.complete)}<p class="desc">A filled round has its event. Pick an open one to upload it next.</p>{/if}
   </section>
 </div>
 
 <div class="sections" role="tablist">
-  {#each [['events', 'Events', events.length], ['championships', 'Championships', championships.length], ['seasons', 'Seasons', seasons.length]] as [id, label, count] (id)}
+  {#each [['events', 'Events', seasonEventList.length], ['championships', 'Championships', seasonChampionships.length], ['seasons', 'Seasons', seasons.length]] as [id, label, count] (id)}
     <button type="button" role="tab" aria-selected={section === id} class={{ on: section === id }} onclick={() => (section = id)}>{label}<span>{count}</span></button>
   {/each}
 </div>
 
 {#if section === 'events'}
   <section class="panel">
-    {#if !events.length}
-      <p class="empty">No events uploaded yet. Drop an event file above to upload the first.</p>
+    {#if !seasonEventList.length}
+      <p class="empty">{season ? `No events in ${season.name} yet.` : 'No events uploaded yet.'} Drop an event file above to upload the first.</p>
     {:else}
       <ul class="events">
-        {#each events as e (e._id)}
-          <li>
+        {#each seasonEventList as e (e._id)}
+          <li class={{ open: photosFor === e._id }}>
             <span class="where">
               <a href={`/results/${encodeURIComponent(e._id)}`} title={`Sessions: ${sessionsOf(e)}`}>{trackOf(e)}</a>
               <b>{#if e.seriesSlug}{kindOf(e)}, round {e.round}{:else}{kindOf(e)}{e.title && e.title !== trackOf(e) ? `: ${e.title}` : ''}{/if}</b>
@@ -341,25 +374,50 @@
             <span class="how" title={define('points-format')}>{formatOf(e)}</span>
             <span class="stake" title="The season whose stake this event's points count toward">{e.stakeExcluded ? 'Left out of stake' : e.stakeSeason ? `${seasonName(e.stakeSeason)} stake` : 'No season'}</span>
             <span class="acts">
+              <button class={['btn', 'sm', { primary: photosFor === e._id }]} type="button" aria-expanded={photosFor === e._id} title="Upload race photos, pick the featured one" onclick={() => (photosFor = photosFor === e._id ? null : e._id)}>{photoCount(e)}</button>
               <a class="btn sm" href={`/api/admin/events/${encodeURIComponent(e._id)}/download`} title="Download the original file, as it was uploaded">Download</a>
               <button class="btn sm danger" type="button" onclick={() => removeEvent(e)}>Remove</button>
             </span>
           </li>
+          {#if photosFor === e._id}
+            <li class="photos">{#key e._id}<PhotoPanel event={e} />{/key}</li>
+          {/if}
         {/each}
       </ul>
+    {/if}
+    {#if strayEvents.length}
+      <div class="row foot">
+        <button class="as-link" type="button" aria-expanded={showStray} onclick={() => (showStray = !showStray)}>{showStray ? 'Hide' : 'Show'} {strayEvents.length} event{strayEvents.length === 1 ? '' : 's'} in no season</button>
+        <span class="muted">No season's window holds their start time, so they count toward no stake and are on no season's page.</span>
+      </div>
+      {#if showStray}
+        <ul class="events stray">
+          {#each strayEvents as e (e._id)}
+            <li>
+              <span class="where"><a href={`/results/${encodeURIComponent(e._id)}`}>{trackOf(e)}</a><b>{kindOf(e)}{e.seriesSlug ? `, round ${e.round}` : ''}</b></span>
+              <span class="when">{fmtDate(e.startTime)}</span>
+              <span class="how">{formatOf(e)}</span>
+              <span class="stake">No season</span>
+              <span class="acts"><button class="btn sm danger" type="button" onclick={() => removeEvent(e)}>Remove</button></span>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    {/if}
+    {#if events.length}
       <div class="row foot">
         <button class="btn sm" type="button" onclick={reprocess}>Process every event again</button>
-        <span class="muted">Applies the club's rules to every stored event again. Nothing is uploaded again.</span>
+        <span class="muted">Applies the club's rules to every stored event again, in every season. Nothing is uploaded again.</span>
       </div>
     {/if}
     <p class={['msg', eventMsg.kind]} aria-live="polite">{eventMsg.text}</p>
   </section>
 {:else if section === 'championships'}
   <section class="panel">
-    <p class="desc">{define('championship', "A season's one scored competition.")}<ConceptTip slug="championship" /> Open one to change it or its schedule.</p>
-    {#if !championships.length}<p class="empty">No championship yet. Add the first below.</p>{/if}
+    <p class="desc">{define('championship', "A season's one scored competition.")}<ConceptTip slug="championship" /> {season ? `${season.name}'s. ` : ''}Open one to change it or its schedule.</p>
+    {#if !seasonChampionships.length}<p class="empty">{season ? `${season.name} has no championship yet.` : 'No championship yet.'} Add the first below.</p>{/if}
     <ul class="champs">
-      {#each championships as c (c.slug)}
+      {#each seasonChampionships as c (c.slug)}
         <li class={{ open: openSlug === c.slug }}>
           <button class="summary" type="button" aria-expanded={openSlug === c.slug} onclick={() => openChampionship(c.slug)}>
             <strong>{c.name}</strong>
@@ -421,16 +479,10 @@
     </ul>
 
     {#if adding}
-      <h4>New championship</h4>
+      <h4>New championship{#if season} in {season.name}{/if}</h4>
       <div class="row">
         <label class="field">Name <input type="text" placeholder="Fall 2026" size="20" bind:value={newName}></label>
         <label class="field" title="Its address on the site, in lower case with hyphens">Slug <input type="text" placeholder="fall-2026" size="14" bind:value={newSlug}></label>
-        <label class="field">Season
-          <select bind:value={newSeason}>
-            <option value="">None</option>
-            {#each seasons as x (x.slug)}<option value={x.slug}>{x.name}</option>{/each}
-          </select>
-        </label>
         <label class="field" title="How many rounds the championship specifies">Rounds <input type="number" min="1" bind:value={newRounds}></label>
         <label class="field" title={define('dropped-round', "How many of each driver's lowest-scoring rounds are left out of their total")}>Dropped rounds <input type="number" min="0" bind:value={newDrop}></label>
         <label class="field">Points format
@@ -467,6 +519,7 @@
                 <td class="num">{seasonEvents(x.slug)}</td>
                 <td>
                   <div class="row">
+                    {#if season?.slug !== x.slug}<a class="btn sm" href={seasonHref(x)}>Open</a>{/if}
                     <button class="btn sm primary" type="button" onclick={() => saveSeason(x.slug)}>Save</button>
                     <button class="btn sm danger" type="button" onclick={() => deleteSeason(x.slug)}>Delete</button>
                   </div>
@@ -491,6 +544,14 @@
 {/if}
 
 <style>
+  /* The seasons, one of which the page is showing. */
+  .season-nav { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; margin: -0.4rem 0 1.2rem; }
+  .season-nav a { padding: 0.4rem 0.9rem; border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted); text-decoration: none; font-family: var(--display); font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .season-nav a:hover { color: var(--text); }
+  .season-nav a.on { color: var(--text); border-color: var(--accent); }
+  .season-nav i { margin-left: 0.5rem; color: var(--accent); font-style: normal; font-size: 0.72rem; }
+  .season-nav .manage { margin-left: auto; font-size: 0.85rem; }
+
   /* Filing an event and the championships' rounds, side by side: what the admin comes here for. */
   .desk { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1.2rem; align-items: start; }
   .desk .panel { margin: 0; }
@@ -553,6 +614,10 @@
   .events .where b { display: block; color: var(--muted); font-weight: 400; font-size: 0.82rem; }
   .events .when, .events .how, .events .stake { color: var(--muted); font-size: 0.88rem; }
   .events .acts { display: flex; gap: 0.4rem; }
+  /* An event's photo panel, beneath its line, the width of the list. */
+  .events li.photos { display: block; border-top: 0; padding-top: 0; }
+  .events li.open { border-bottom: 0; }
+  .events.stray { margin-top: 0.6rem; border-top: 1px solid var(--border); }
   .foot { margin-top: 1rem; align-items: center; }
   .foot .muted { font-size: 0.85rem; }
 
