@@ -13,7 +13,7 @@ const EVENT_TYPE = { 'championship-round': 'league-fast-four', 'single-session':
 // iRacing reports "N/A" as the layout of a track that has only one.
 const layoutName = (n) => (n && !/^n\/?a$/i.test(n.trim()) ? n : null);
 
-export function toDocument(ev, { formats = [] } = {}) {
+export function toDocument(ev, { formats = [], photos = null } = {}) {
   const { facts } = ev;
   const isRound = facts.kind === EVENT_KINDS.round;
   const format = formats.find((f) => f.iri === ev.pointsFormat) ?? null;
@@ -37,6 +37,9 @@ export function toDocument(ev, { formats = [] } = {}) {
     },
     cars,
     startTime: ev.startTime,
+    // The event's race photos, as the pages read them (see ../photos).
+    images: photos?.images ?? [],
+    featuredImage: photos?.featuredImage ?? null,
     simsessions: ev.sessions.map((s) => ({
       number: s.number, type: s.type, name: s.name, kind: VIEW_KIND[s.kind] ?? s.kind,
       // A qualifying session says whether the race after it started inverted;

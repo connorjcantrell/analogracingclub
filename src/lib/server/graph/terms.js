@@ -26,6 +26,8 @@ export const graphs = {
   club: `${GRAPH}club`,
   drivers: `${GRAPH}drivers`,
   files: `${GRAPH}files`,
+  // Race photos: which pictures belong to each event, and the featured one (see ../photos).
+  photos: `${GRAPH}photos`,
   pointsFormats: `${GRAPH}points-formats`,
   concepts: `${GRAPH}concepts`,
   raw: (eventId) => `${GRAPH}event/${eventId}/raw`,
@@ -50,6 +52,7 @@ export const ids = {
   plannedRound: (slug, round) => `${ID}championship/${slug}/round/${round}`,
   pointsFormat: (name, version) => `${ID}points-format/${name}/v${version}`,
   file: (sha256) => `${ID}file/${sha256}`,
+  photo: (eventId, key) => `${ID}event/${eventId}/photo/${key}`,
   poll: (slug) => `${ID}poll/${slug}`,
   pollOption: (slug, key) => `${ID}poll/${slug}/option/${key}`,
   holding: (slug, custId) => `${ID}poll/${slug}/holding/${custId}`,

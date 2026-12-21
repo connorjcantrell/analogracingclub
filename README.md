@@ -99,6 +99,7 @@ Named graphs, all in one ledger:
 | `graph/concepts` | The concept graph, loaded from `vocab/concepts.ttl` at start |
 | `graph/drivers` | The driver registry |
 | `graph/files` | One record per stored file |
+| `graph/photos` | Each event's race photos (their public URLs) and which one is featured |
 | `graph/polls` | Every poll's definition and its options |
 | `graph/poll/<slug>` | For one poll: the stake points each driver holds in it, and the ballots saved |
 
@@ -130,9 +131,10 @@ answer is never shown, cached or written back (`src/lib/server/graph/index.js`).
   schedule, or as a round that already has an event, and a schedule can be changed at any time.
   The upload says what was unusual and records it as asked. A round off the schedule counts in
   the standings and toward stake, but not toward the championship's status.
-- **Points formats** are versioned: Fast Four v1, Fast Four v2 and Incremental v1 today. A
-  championship names one for all its rounds; a single session or special event is assigned one at
-  upload. A rule change is a new version, never an edit.
+- **Points formats** are versioned: Fast Four v0 (Summer 2026's table, with no lap-led bonus),
+  Fast Four v1, Fast Four v2, Incremental v1 and Unscored (a session kept on the record that pays
+  nothing) today. A championship names one for all its rounds; a single session or special event
+  is assigned one at upload. A rule change is a new version, never an edit.
 - **Seasons** are windows of time. An event belongs to the season its start time falls in, and
   its points count toward that season's stake unless it was left out at upload.
 - **Dropped rounds and double points** belong to the championship and its schedule, and are
@@ -247,6 +249,8 @@ development command above) and writes to a ledger of its own.
 - `test/driver-accounts.test.js` covers the driver link, invitations, the join page and the
   profile page, each run on a fresh accounts file in the temp folder.
 - `test/profile.test.js` checks the ranks against the stake and standings pages.
+- `test/port.test.js` runs the port (`scripts/port/import.js`) over the test set in the old
+  database's shapes, against a graph in memory, and checks the standings and the photos.
 
 `npm test` loads `test/helpers/register.js` first, which lets a test import the site's route
 modules (`$lib` and the `$app` stand-ins). To run one file: `npm test -- test/polls.test.js`.
@@ -302,8 +306,11 @@ the list once an event they raced in has been uploaded.
 
 These parts of the old site are not in this branch. Their code is on `main`.
 
-- Race photos and the featured photo: the home page's photo carousel and the thumbnails on the
-  results list are in place and show nothing until photos are.
+- Uploading race photos. The photos themselves are on the new stack: the graph records each
+  event's pictures and its featured one (`graph/photos`, `src/lib/server/photos`), the files are
+  served from `/assets/rounds/...` (the `round-images` volume), and the home page's carousel and
+  the results list's thumbnails show them. The port brings the old site's over (see "Moving the
+  old site over"); there is no admin upload for new ones yet.
 - Race videos and the followed YouTube channels: likewise the home page's video row.
 - Discord: the result pictures posted to the club's channel after an upload, and the club's
   scheduled events behind the home page's "Next race" banner. Both keep their state in MongoDB
@@ -313,8 +320,46 @@ These parts of the old site are not in this branch. Their code is on `main`.
   schedule polls included, are on the new stack; the picks are not.
 - The car and track catalogs: a poll's options are typed in by the admin.
 
-Photos uploaded to the old site are still served from `/assets/rounds/...`, and link previews
-use the logo.
+Link previews use the logo.
+
+## Moving the old site over
+
+`scripts/port` carries the old site's state (MongoDB on `main`) into the graph. It is a one-off,
+run while both stacks are up, and safe to run again: events already in the graph are kept (pass
+`IMPORT_ARGS=--redo` to upload them afresh) and seasons already there are left alone. Nothing on
+the old site is changed, and its MongoDB keeps running throughout.
+
+```sh
+DEST=/srv/apps/analogracingclub-kg APP_PORT=8005 ./scripts/deploy.sh   # the new stack, beside the live one
+./scripts/port/port.sh                                                # export, photos, import, compare
+```
+
+1. `export.sh` reads the live MongoDB container (`MONGO_CONTAINER`, default
+   `analogracingclub-mongo-1`): one `manifest.json` with the seasons, series and events as the old
+   site holds them, each event's original iRacing file (`events/<id>.json`), every photo file of
+   the old `round-images` volume, and the live site's `/api/series`, `/api/standings` and
+   `/api/results` answers. The export lands in `port-export/` (gitignored).
+2. The photo files go into the new stack's `round-images` volume, so the old URLs keep working.
+3. `import.js` runs inside the new app container (`docker compose run`, so it has the stack's
+   environment) and writes the graph: the season, then each series as a championship with its
+   schedule, dropped-round count and points format, then each event through the same `uploadEvent`
+   the admin page uses, in start order, then each event's photos. A series is a championship; a
+   hosted session is a single session; a championship belongs to the season its first event
+   starts in. Points formats are matched by what they pay, so Summer 2026's "custom" table is
+   found to be Fast Four v0, "field-size" Incremental v1 and "unscored" Unscored.
+   `node scripts/port/import.js port-export --memory` runs the same steps against a graph held in
+   memory, to check the plan without a stack.
+4. `compare.js` reads the new stack's answers (`KG_URL`, default `http://localhost:8005`) against
+   the saved live ones and prints every difference: standings row by row, every driver's finish
+   and points in every session, each event's photo count and featured photo, and the single
+   sessions. The differences to expect are the invert rule's: qualifying points the old site paid
+   for a race that started in qualifying order (Round 5 of Fall 2026; Summer 2026 has none), and
+   the totals and drops that follow from them; and a championship's status, which the old site
+   set by hand and this one works out (Fall 2026 reads "complete" here with all six rounds in).
+   The port of 20 December 2026 showed exactly those and nothing else.
+
+The old site's schedule-card images (`schedule-*` folders) are copied with the rest but belong to
+nothing here; its Discord state, videos, schedule posts and track picks are not moved (see above).
 
 ## Deploy (behind the connorcantrell.com foundation)
 
@@ -339,6 +384,12 @@ app talks to them. `FLUREE_CACHE_MAX_MB` (default 512) caps Fluree's cache on th
 `/etc/cloudflared/config.yml`), a Caddy site block (www → apex redirect), reloads both, then
 creates the zone's CNAMEs via `cloudflared tunnel route dns` or prints the two records to add
 in the dashboard (`@` and `www` → `<TUNNEL_UUID>.cfargotunnel.com`, proxied).
+
+**Cutover from the old stack.** With both stacks running (`DEST=/srv/apps/analogracingclub-kg
+APP_PORT=8005 ./scripts/deploy.sh` for this one, the old one still on 8004), `sudo
+scripts/cutover.sh` points Caddy's analogracingclub.com block at 8005 and reloads; the tunnel and
+DNS do not change. `sudo scripts/cutover.sh --back` points it at 8004 again. This stack's `.env`
+must say `ORIGIN=https://analogracingclub.com`, or sign-in posts are refused.
 
 **Rollback:** remove the Caddy block + ingress rules and reload; `docker compose down` (the
 named volumes are retained).

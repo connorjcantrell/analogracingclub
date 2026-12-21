@@ -28,8 +28,14 @@ test('a session\'s kind is read from its type and name', () => {
 });
 
 test('the points formats survive the trip through the graph', () => {
-  assert.deepEqual(formats.map((f) => f.id), ['fast-four/v1', 'fast-four/v2', 'incremental/v1']);
-  const v1 = format('fast-four/v1'), v2 = format('fast-four/v2'), inc = format('incremental/v1');
+  assert.deepEqual(formats.map((f) => f.id), ['fast-four/v0', 'fast-four/v1', 'fast-four/v2', 'incremental/v1', 'unscored/v1']);
+  const v0 = format('fast-four/v0'), v1 = format('fast-four/v1'), v2 = format('fast-four/v2'), inc = format('incremental/v1'), none = format('unscored/v1');
+  // v0 is v1's table before the lap-led bonus; Unscored pays nothing at all.
+  assert.deepEqual(v0.tables, v1.tables);
+  assert.deepEqual(v0.forInversion, ['qualifying']);
+  assert.equal(v0.lapLedBonus, 0);
+  assert.deepEqual([none.tables, none.fieldSize, none.lapLedBonus], [{}, [], 0]);
+  assert.equal(qualifyingPlaces(none), 0);
   assert.deepEqual(Object.values(v1.tables.qualifying), [7, 5, 3, 1]);
   assert.deepEqual(Object.values(v1.tables.feature), [20, 18, 16, 14, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
   assert.equal(v2.tables.feature[1], 22);

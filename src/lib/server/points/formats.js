@@ -22,6 +22,13 @@ const upTo = (first, last) => Array.from({ length: first - last + 1 }, (_, i) =>
 
 export const POINTS_FORMATS = [
   {
+    // Summer 2026 ran on this before the lap-led bonus came in with v1.
+    name: 'fast-four', version: 0, label: 'Fast Four v0',
+    description: 'Summer 2026: qualifying 7-5-3-1, paid only when the next race starts from an inverted grid. Feature 20-18-16-14-12, then 11 down to 1 for 16th. No points for leading a lap.',
+    tables: { qualifying: [7, 5, 3, 1], feature: [20, 18, 16, 14, 12, ...upTo(11, 1)] },
+    forInversion: ['qualifying'],
+  },
+  {
     name: 'fast-four', version: 1, label: 'Fast Four v1',
     description: 'Qualifying 7-5-3-1, paid only when the next race starts from an inverted grid. Feature 20-18-16-14-12, then 11 down to 1 for 16th. One point for leading a lap in the heat or feature.',
     tables: { qualifying: [7, 5, 3, 1], feature: [20, 18, 16, 14, 12, ...upTo(11, 1)] },
@@ -39,5 +46,10 @@ export const POINTS_FORMATS = [
     name: 'incremental', version: 1, label: 'Incremental v1',
     description: 'The feature pays by the size of its field: last place scores 1 and every place above it one more, so a win is worth the number of classified finishers. No qualifying points and no lap-led bonus.',
     fieldSize: ['feature'],
+  },
+  {
+    // A session the club ran for fun: it is on the record and pays nothing.
+    name: 'unscored', version: 1, label: 'Unscored',
+    description: 'No session pays points. The event is kept with its results and counts toward nothing.',
   },
 ];

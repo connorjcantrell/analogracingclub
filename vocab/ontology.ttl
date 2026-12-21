@@ -99,6 +99,11 @@ arc:EventFile a owl:Class ;
     rdfs:subClassOf arc:File ;
     dct:subject con:event-file .
 
+arc:Photo a owl:Class ;
+    rdfs:label "Race photo"@en ;
+    rdfs:comment "A picture attached to an event. The file is served from the images directory; the graph holds its public URL."@en ;
+    dct:subject con:photo .
+
 arc:RawGraph a owl:Class ;
     rdfs:label "Raw graph"@en ;
     rdfs:comment "Describes itself with prov:wasDerivedFrom (the event file) and prov:generatedAtTime (when it was lifted)."@en ;
@@ -598,3 +603,45 @@ arc:mediaType a owl:DatatypeProperty ;
     rdfs:domain arc:File ;
     rdfs:range xsd:string ;
     dct:subject con:file-record .
+
+arc:photo a owl:ObjectProperty ;
+    rdfs:label "photo"@en ;
+    rdfs:domain arc:Event ;
+    rdfs:range arc:Photo ;
+    rdfs:comment "A race photo of the event."@en ;
+    dct:subject con:photo .
+
+arc:featuredPhoto a owl:ObjectProperty ;
+    rdfs:label "featured photo"@en ;
+    rdfs:subPropertyOf arc:photo ;
+    rdfs:domain arc:Event ;
+    rdfs:range arc:Photo ;
+    rdfs:comment "The one photo chosen to represent the event."@en ;
+    dct:subject con:featured-photo .
+
+arc:url a owl:DatatypeProperty ;
+    rdfs:label "URL"@en ;
+    rdfs:domain arc:Photo ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The photo's public path on the site, under /assets/rounds."@en ;
+    dct:subject con:photo .
+
+arc:fileName a owl:DatatypeProperty ;
+    rdfs:label "file name"@en ;
+    rdfs:domain arc:Photo ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The name the file had when it was uploaded."@en ;
+    dct:subject con:photo .
+
+arc:byteSize a owl:DatatypeProperty ;
+    rdfs:label "size in bytes"@en ;
+    rdfs:domain arc:Photo ;
+    rdfs:range xsd:integer ;
+    dct:subject con:photo .
+
+arc:position a owl:DatatypeProperty ;
+    rdfs:label "position"@en ;
+    rdfs:domain arc:Photo ;
+    rdfs:range xsd:integer ;
+    rdfs:comment "Where the photo comes in the event's gallery, from 0."@en ;
+    dct:subject con:photo .

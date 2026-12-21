@@ -5,6 +5,8 @@
 //
 //   snapshot()  →  { version, club, formats, concepts, events, docs, championships }
 //
+// `docs` carry each event's photos (../photos) as `images` and `featuredImage`.
+//
 // `events` are processed events as ../process reads them, with their club
 // facts. `docs` and `championships` are the same things in the shape the
 // site's pages and folds were written against (see ./document.js).
@@ -14,6 +16,7 @@ import { readClub, championshipStatus } from '../club/index.js';
 import { readFormats, qualifyingPlaces } from '../points/index.js';
 import { readConcepts } from '../concepts/index.js';
 import { readProcessedEvent } from '../process/event.js';
+import { readPhotos } from '../photos/index.js';
 import { toDocument } from './document.js';
 
 let cached = null;
@@ -46,8 +49,9 @@ export function championshipView(c, { events, formats }) {
 }
 
 async function build(g, version) {
-  const [clubTriples, formatTriples, conceptTriples] = await Promise.all([g.getGraph(graphs.club), g.getGraph(graphs.pointsFormats), g.getGraph(graphs.concepts)]);
+  const [clubTriples, formatTriples, conceptTriples, photoTriples] = await Promise.all([g.getGraph(graphs.club), g.getGraph(graphs.pointsFormats), g.getGraph(graphs.concepts), g.getGraph(graphs.photos)]);
   const club = readClub(clubTriples);
+  const photos = readPhotos(photoTriples);
   const formats = readFormats(formatTriples);
   const events = (await mapLimit([...club.events.values()], 6, async (facts) => {
     const [raw, processed] = await Promise.all([g.getGraph(graphs.raw(facts.id)), g.getGraph(graphs.processed(facts.id))]);
@@ -55,7 +59,7 @@ async function build(g, version) {
     return ev && { ...ev, facts };
   })).filter(Boolean);
   const championships = club.championships.map((c) => championshipView(c, { events: club.events, formats }));
-  const docs = events.map((ev) => toDocument(ev, { formats }));
+  const docs = events.map((ev) => toDocument(ev, { formats, photos: photos.get(ev.id) }));
   // Every event the club graph lists should have been readable.
   const whole = events.length === club.events.size;
   return { version, whole, club, formats, concepts: readConcepts(conceptTriples), events, docs, championships };

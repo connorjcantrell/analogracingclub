@@ -4,9 +4,9 @@
 // the club's incidents per corner race by race. pickStakeSeason serves the
 // stake page.
 //
-// Photos, videos and the club's Discord events are not on the new stack yet,
-// so the carousel, the video row and the "Next race" banner have nothing to
-// show until they are: the page then opens on the season as it stands.
+// Videos and the club's Discord events are not on the new stack yet, so the
+// video row and the "Next race" banner have nothing to show until they are:
+// the page then opens on the season as it stands. Photos are (see ./photos).
 import { listSeries, latestRaceBySeries } from './api/queries.js';
 import { resultsIndex } from './results.js';
 import { computeStandings } from './standings/index.js';
@@ -191,7 +191,7 @@ export async function clubRate() {
   return clubRatePoints(events);
 }
 
-/** The carousel's slides. Photos are not on the new stack yet, so there are none until they are. */
+/** The carousel's slides: the newest race photos (see ./photos). */
 export async function recentMedia() {
   const { events } = await resultsIndex();
   return mediaItems({ events });

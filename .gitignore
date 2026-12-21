@@ -26,3 +26,6 @@ catalog/cars.json
 catalog/tracks.json
 scripts/catalog/out/
 scripts/catalog/pdf/
+
+# The port from the old site (scripts/port): the old database, photos and answers, exported
+port-export/
