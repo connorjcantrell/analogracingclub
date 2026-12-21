@@ -36,7 +36,27 @@ test('the catalogs load into graphs of their own and read back: series with thei
   assert.equal(series.find((s) => s.slug === 'ferrari-296-gt3').analog, false);
   assert.equal(series.find((s) => s.slug === 'super-formula-sf23').analog, null);
   // The file is the image's only source: every picture named in it exists.
-  for (const c of analog.flatMap((s) => s.cars)) assert.ok(readFileSync(new URL(`../static${c.image}`, import.meta.url)).length > 1000, c.image);
+  for (const c of series.flatMap((s) => s.cars).filter((x) => x.image)) assert.ok(readFileSync(new URL(`../static${c.image}`, import.meta.url)).length > 1000, c.image);
+
+  // No car on iRacing's car page is missing: each of them is in exactly one series, and every series has a car
+  // but the club's own Late Model, which names none. A car nobody grouped is a series by itself, under its own name.
+  const cars = series.flatMap((s) => s.cars.map((c) => c.slug));
+  assert.equal(cars.length, 188);
+  assert.equal(new Set(cars).size, cars.length);
+  assert.deepEqual(series.filter((s) => !s.cars.length).map((s) => s.name), ['Late Model']);
+  assert.equal(new Set(series.map((s) => s.name.toLowerCase())).size, series.length);
+  for (const slug of ['riley-mkxx-daytona-prototype', 'dallara-dw12', 'v8-supercar-ford-falcon-2009', 'pontiac-solstice-club-sport', 'skip-barber-formula-2000']) assert.ok(cars.includes(slug), `${slug} (an older car)`);
+  const alone = series.find((s) => s.slug === 'skip-barber-formula-2000');
+  assert.deepEqual([alone.name, alone.cars.length, alone.analog, alone.manual], ['Skip Barber Formula 2000', 1, null, null]);
+  // A user manual is matched to its car, so what it says of the aids is known for it: the 992.2 Cup car has both.
+  const cup = series.find((s) => s.slug === 'porsche-911-gt3-cup-992-2');
+  assert.deepEqual([cup.cars.map((c) => c.slug), cup.analog], [['porsche-911-cup-992-2'], false]);
+  assert.match(cup.basis, /describes traction control and ABS/);
+  // One user manual covers the two Northeast dirt modifieds, and they are two classes: a series each.
+  const [small, big] = ['dirtcar-358-small-block-modified', 'super-dirtcar-big-block-modified'].map((slug) => series.find((s) => s.slug === slug));
+  assert.deepEqual([small.cars.map((c) => c.slug), big.cars.map((c) => c.slug)], [['358-modified'], ['big-block-modified']]);
+  assert.deepEqual([small.analog, big.analog, small.manual === big.manual, small.sourceName], [true, true, true, 'Northeast Dirt Modifieds (358 & 467)']);
+  assert.equal(series.find((s) => s.slug === 'northeast-dirt-modifieds-358-467'), undefined);
 
   // Every layout of a track is its own option.
   const road = tracks.find((t) => t.slug === 'road-america');

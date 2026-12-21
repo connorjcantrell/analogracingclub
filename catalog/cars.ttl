@@ -570,20 +570,32 @@ series:mercedes-amg-f1-w12-e-performance a arc:CarSeries ;
         arc:sourcePage <https://www.iracing.com/cars/mercedes-amg-f1-w12-e-performance/>
     ] .
 
-series:northeast-dirt-modifieds-358-467 a arc:CarSeries ;
-    rdfs:label "Northeast Dirt Modifieds (358 & 467)" ;
+series:dirtcar-358-small-block-modified a arc:CarSeries ;
+    rdfs:label "DIRTcar 358 Small Block Modified" ;
     arc:sourceName "Northeast Dirt Modifieds (358 & 467)" ;
     arc:section "Dirt Oval" ;
     arc:analog true ;
     arc:analogBasis "iRacing's user manual for it mentions neither traction control nor ABS" ;
     arc:onClubList false ;
     arc:userManual <https://s100.iracing.com/wp-content/uploads/2023/10/UM-Big-Block-Modified-V2.pdf> ;
+    rdfs:comment "One user manual covers this car and the Big Block Modified. They are two classes, so each is a series." ;
     arc:car [
         dct:identifier "358-modified" ;
         rdfs:label "DIRTcar 358 Small Block Modified" ;
         arc:image "/catalog/cars/358-modified.jpg" ;
         arc:sourcePage <https://www.iracing.com/cars/358-modified/>
-    ] , [
+    ] .
+
+series:super-dirtcar-big-block-modified a arc:CarSeries ;
+    rdfs:label "Super DIRTcar Big Block Modified" ;
+    arc:sourceName "Northeast Dirt Modifieds (358 & 467)" ;
+    arc:section "Dirt Oval" ;
+    arc:analog true ;
+    arc:analogBasis "iRacing's user manual for it mentions neither traction control nor ABS" ;
+    arc:onClubList false ;
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2023/10/UM-Big-Block-Modified-V2.pdf> ;
+    rdfs:comment "One user manual covers this car and the 358 Small Block Modified. They are two classes, so each is a series." ;
+    arc:car [
         dct:identifier "big-block-modified" ;
         rdfs:label "Super DIRTcar Big Block Modified" ;
         arc:image "/catalog/cars/big-block-modified.jpg" ;
@@ -670,10 +682,12 @@ series:super-formula-sf23 a arc:CarSeries ;
     arc:car [
         dct:identifier "super-formula-sf23-honda" ;
         rdfs:label "Super Formula SF23 – Honda" ;
+        arc:image "/catalog/cars/super-formula-sf23-honda.jpg" ;
         arc:sourcePage <https://www.iracing.com/cars/super-formula-sf23-honda/>
     ] , [
         dct:identifier "super-formula-sf23-toyota" ;
         rdfs:label "Super Formula SF23 – Toyota" ;
+        arc:image "/catalog/cars/super-formula-sf23-toyota.jpg" ;
         arc:sourcePage <https://www.iracing.com/cars/super-formula-sf23-toyota/>
     ] .
 
@@ -687,6 +701,7 @@ series:bmw-m4-f82-gt4-2018 a arc:CarSeries ;
     arc:car [
         dct:identifier "bmw-m4-f82-gt4" ;
         rdfs:label "BMW M4 F82 GT4 – 2018" ;
+        arc:image "/catalog/cars/bmw-m4-f82-gt4.jpg" ;
         arc:sourcePage <https://www.iracing.com/cars/bmw-m4-f82-gt4/>
     ] .
 
@@ -700,233 +715,388 @@ series:bmw-m2-csr a arc:CarSeries ;
     arc:car [
         dct:identifier "bmw-m2-cs-racing" ;
         rdfs:label "BMW M2 CS Racing" ;
+        arc:image "/catalog/cars/bmw-m2-cs-racing.jpg" ;
         arc:sourcePage <https://www.iracing.com/cars/bmw-m2-cs-racing/>
     ] .
 
 series:acura-nsx-evo22-gt3 a arc:CarSeries ;
     rdfs:label "Acura NSX EVO22 GT3" ;
     arc:sourceName "Acura NSX EVO22 GT3" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/12/Acura-GT3_Manual_V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/12/Acura-GT3_Manual_V2.pdf> ;
+    arc:car [
+        dct:identifier "acura-nsx-gt3-evo22" ;
+        rdfs:label "Acura NSX GT3 EVO 22" ;
+        arc:image "/catalog/cars/acura-nsx-gt3-evo22.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/acura-nsx-gt3-evo22/>
+    ] .
 
 series:audi-r8-lms-evo-ii-gt3 a arc:CarSeries ;
     rdfs:label "Audi R8 LMS EVO II GT3" ;
     arc:sourceName "Audi R8 LMS EVO II GT3" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/07/Audi-R8-LMS-EVO-II-GT3_Manual.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/07/Audi-R8-LMS-EVO-II-GT3_Manual.pdf> ;
+    arc:car [
+        dct:identifier "audi-r8-lms-evo-ii-gt3" ;
+        rdfs:label "Audi R8 LMS EVO II GT3" ;
+        arc:image "/catalog/cars/audi-r8-lms-evo-ii-gt3.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/audi-r8-lms-evo-ii-gt3/>
+    ] .
 
 series:bmw-m4-g82-gt4 a arc:CarSeries ;
     rdfs:label "BMW M4 G82 GT4" ;
     arc:sourceName "BMW M4 G82 GT4" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/12/BMW-M4-G82-GT4-Manual-V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/12/BMW-M4-G82-GT4-Manual-V2.pdf> ;
+    rdfs:comment "iRacing's car page now names this car BMW M4 G82 GT4 Evo." ;
+    arc:car [
+        dct:identifier "bmw-m4-g82-gt4-evo" ;
+        rdfs:label "BMW M4 G82 GT4 Evo" ;
+        arc:image "/catalog/cars/bmw-m4-g82-gt4-evo.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/bmw-m4-g82-gt4-evo/>
+    ] .
 
 series:bmw-m8-gte a arc:CarSeries ;
     rdfs:label "BMW M8 GTE" ;
     arc:sourceName "BMW M8 GTE" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/09/BMW-M8-GTE_Manual_V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/09/BMW-M8-GTE_Manual_V2.pdf> ;
+    arc:car [
+        dct:identifier "bmw-m8-gte" ;
+        rdfs:label "BMW M8 GTE" ;
+        arc:image "/catalog/cars/bmw-m8-gte.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/bmw-m8-gte/>
+    ] .
 
 series:ferrari-296-challenge a arc:CarSeries ;
     rdfs:label "Ferrari 296 Challenge" ;
     arc:sourceName "Ferrari 296 Challenge" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/06/Ferrari-296-Challenge.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/06/Ferrari-296-Challenge.pdf> ;
+    arc:car [
+        dct:identifier "ferrari-296-challenge" ;
+        rdfs:label "Ferrari 296 Challenge" ;
+        arc:image "/catalog/cars/ferrari-296-challenge.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ferrari-296-challenge/>
+    ] .
 
 series:hyundai-veloster-n-tcr a arc:CarSeries ;
     rdfs:label "Hyundai Veloster N TCR" ;
     arc:sourceName "Hyundai Veloster N TCR" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/Hyundai-Veloster-N-TC-Manual-V4.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/Hyundai-Veloster-N-TC-Manual-V4.pdf> ;
+    arc:car [
+        dct:identifier "hyundai-veloster-n-tcr" ;
+        rdfs:label "Hyundai Veloster N TCR" ;
+        arc:image "/catalog/cars/hyundai-veloster-n-tcr.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/hyundai-veloster-n-tcr/>
+    ] .
 
 series:mercedes-amg-gt3-2020 a arc:CarSeries ;
     rdfs:label "Mercedes-AMG GT3 2020" ;
     arc:sourceName "Mercedes-AMG GT3 2020" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2026/09/Mercedes-AMG-GT3-2020-Manual_V10.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2026/09/Mercedes-AMG-GT3-2020-Manual_V10.pdf> ;
+    arc:car [
+        dct:identifier "mercedes-amg-gt3-2020" ;
+        rdfs:label "Mercedes-AMG GT3 2020" ;
+        arc:image "/catalog/cars/mercedes-amg-gt3-2020.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/mercedes-amg-gt3-2020/>
+    ] .
 
 series:porsche-911-gt3-cup-992-2 a arc:CarSeries ;
     rdfs:label "Porsche 911 GT3 Cup (992.2)" ;
     arc:sourceName "Porsche 911 GT3 Cup (992.2)" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2026/01/Porsche-Cup-992.2-V1.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2026/01/Porsche-Cup-992.2-V1.pdf> ;
+    arc:car [
+        dct:identifier "porsche-911-cup-992-2" ;
+        rdfs:label "Porsche 911 Cup (992.2)" ;
+        arc:image "/catalog/cars/porsche-911-cup-992-2.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/porsche-911-cup-992-2/>
+    ] .
 
 series:toyota-gr86 a arc:CarSeries ;
     rdfs:label "Toyota GR86" ;
     arc:sourceName "Toyota GR86" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/09/Toyota_GR86_Manual_V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/09/Toyota_GR86_Manual_V2.pdf> ;
+    arc:car [
+        dct:identifier "toyota-gr86" ;
+        rdfs:label "Toyota GR86" ;
+        arc:image "/catalog/cars/toyota-gr86.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/toyota-gr86/>
+    ] .
 
 series:aston-martin-gt3-evo a arc:CarSeries ;
     rdfs:label "Aston Martin GT3 EVO" ;
     arc:sourceName "Aston Martin GT3 EVO" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2026/01/Aston-Martin-GT3-Evo-V1.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2026/01/Aston-Martin-GT3-Evo-V1.pdf> ;
+    arc:car [
+        dct:identifier "aston-martin-vantage-gt3-evo" ;
+        rdfs:label "Aston Martin Vantage GT3 EVO" ;
+        arc:image "/catalog/cars/aston-martin-vantage-gt3-evo.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/aston-martin-vantage-gt3-evo/>
+    ] .
 
 series:audi-rs-3-lms-tcr a arc:CarSeries ;
     rdfs:label "Audi RS 3 LMS TCR" ;
     arc:sourceName "Audi RS 3 LMS TCR" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/Audi_RS3_LMS_TCR_V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/Audi_RS3_LMS_TCR_V2.pdf> ;
+    rdfs:comment "iRacing also lists an Audi RS3 LMS Gen2 TCR, which has no user manual of its own." ;
+    arc:car [
+        dct:identifier "audi-rs-3-lms-tcr" ;
+        rdfs:label "Audi RS 3 LMS TCR" ;
+        arc:image "/catalog/cars/audi-rs-3-lms-tcr.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/audi-rs-3-lms-tcr/>
+    ] .
 
 series:chevrolet-corvette-z06-gt3-r a arc:CarSeries ;
     rdfs:label "Chevrolet Corvette Z06 GT3.R" ;
     arc:sourceName "Chevrolet Corvette Z06 GT3.R" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/06/Chevrolet-Corvette-Z06-GT3_manual_V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/06/Chevrolet-Corvette-Z06-GT3_manual_V2.pdf> ;
+    arc:car [
+        dct:identifier "chevrolet-corvette-z06-gt3r" ;
+        rdfs:label "Chevrolet Corvette Z06 GT3.R" ;
+        arc:image "/catalog/cars/chevrolet-corvette-z06-gt3r.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/chevrolet-corvette-z06-gt3r/>
+    ] .
 
 series:ford-mustang-gt3 a arc:CarSeries ;
     rdfs:label "Ford Mustang GT3" ;
     arc:sourceName "Ford Mustang GT3" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/06/Mustang-GT3_Manual_V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/06/Mustang-GT3_Manual_V2.pdf> ;
+    arc:car [
+        dct:identifier "ford-mustang-gt3" ;
+        rdfs:label "Ford Mustang GT3" ;
+        arc:image "/catalog/cars/ford-mustang-gt3.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ford-mustang-gt3/>
+    ] .
 
 series:hyundai-elantra-n-tcr a arc:CarSeries ;
     rdfs:label "Hyundai Elantra N TCR" ;
     arc:sourceName "Hyundai Elantra N TCR" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/Hyundai-Elantra-N-TCR_V3.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/Hyundai-Elantra-N-TCR_V3.pdf> ;
+    arc:car [
+        dct:identifier "hyundai-elantra-n-tcr" ;
+        rdfs:label "Hyundai Elantra N TCR" ;
+        arc:image "/catalog/cars/hyundai-elantra-n-tcr.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/hyundai-elantra-n-tcr/>
+    ] .
 
 series:mclaren-720s-gt3 a arc:CarSeries ;
     rdfs:label "McLaren 720s GT3" ;
     arc:sourceName "McLaren 720s GT3" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/09/Mclaren-720S-GT3_V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/09/Mclaren-720S-GT3_V2.pdf> ;
+    rdfs:comment "iRacing's car page now names this car McLaren 720S GT3 EVO." ;
+    arc:car [
+        dct:identifier "mclaren-720s-gt3-evo" ;
+        rdfs:label "McLaren 720S GT3 EVO" ;
+        arc:image "/catalog/cars/mclaren-720s-gt3-evo.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/mclaren-720s-gt3-evo/>
+    ] .
 
 series:mercedes-amg-gt4 a arc:CarSeries ;
     rdfs:label "Mercedes-AMG GT4" ;
     arc:sourceName "Mercedes-AMG GT4" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/07/Mercedes-AMG-GT4-Manual-V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/07/Mercedes-AMG-GT4-Manual-V2.pdf> ;
+    arc:car [
+        dct:identifier "mercedes-amg-gt4" ;
+        rdfs:label "Mercedes-AMG GT4" ;
+        arc:image "/catalog/cars/mercedes-amg-gt4.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/mercedes-amg-gt4/>
+    ] .
 
 series:porsche-718-cayman-gt4 a arc:CarSeries ;
     rdfs:label "Porsche 718 Cayman GT4" ;
     arc:sourceName "Porsche 718 Cayman GT4" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/07/Porsche-718-Cayman-GT4-Manual-V5.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/07/Porsche-718-Cayman-GT4-Manual-V5.pdf> ;
+    arc:car [
+        dct:identifier "porsche-718-cayman" ;
+        rdfs:label "Porsche 718 Cayman GT4 Clubsport" ;
+        arc:image "/catalog/cars/porsche-718-cayman.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/porsche-718-cayman/>
+    ] .
 
 series:aston-martin-vantage-gt4 a arc:CarSeries ;
     rdfs:label "Aston Martin Vantage GT4" ;
     arc:sourceName "Aston Martin Vantage GT4" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/Aston-Vantage-GT4-Manual_V4.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/Aston-Vantage-GT4-Manual_V4.pdf> ;
+    arc:car [
+        dct:identifier "aston-martin-vantage-gt4" ;
+        rdfs:label "Aston Martin Vantage GT4" ;
+        arc:image "/catalog/cars/aston-martin-vantage-gt4.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/aston-martin-vantage-gt4/>
+    ] .
 
 series:bmw-m4-gt3 a arc:CarSeries ;
     rdfs:label "BMW M4 GT3" ;
     arc:sourceName "BMW M4 GT3" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf> ;
+    rdfs:comment "iRacing's car page now names this car BMW M4 GT3 EVO." ;
+    arc:car [
+        dct:identifier "bmw-m4-gt3-evo" ;
+        rdfs:label "BMW M4 GT3 EVO" ;
+        arc:image "/catalog/cars/bmw-m4-gt3-evo.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/bmw-m4-gt3-evo/>
+    ] .
 
 series:ferrari-296-gt3 a arc:CarSeries ;
     rdfs:label "Ferrari 296 GT3" ;
     arc:sourceName "Ferrari 296 GT3" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/06/Ferrari-296-GT3-V4.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/06/Ferrari-296-GT3-V4.pdf> ;
+    arc:car [
+        dct:identifier "ferrari-296-gt3" ;
+        rdfs:label "Ferrari 296 GT3" ;
+        arc:image "/catalog/cars/ferrari-296-gt3.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ferrari-296-gt3/>
+    ] .
 
 series:honda-civic-type-r-tcr a arc:CarSeries ;
     rdfs:label "Honda Civic Type R TCR" ;
     arc:sourceName "Honda Civic Type R TCR" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/Honda-Civic-Type-R_TCR.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/Honda-Civic-Type-R_TCR.pdf> ;
+    arc:car [
+        dct:identifier "honda-civic-type-r-tcr" ;
+        rdfs:label "Honda Civic Type R TCR" ;
+        arc:image "/catalog/cars/honda-civic-type-r-tcr.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/honda-civic-type-r-tcr/>
+    ] .
 
 series:lamborghini-hurac-n-gt3-evo a arc:CarSeries ;
     rdfs:label "Lamborghini Huracán GT3 EVO" ;
     arc:sourceName "Lamborghini Huracán GT3 EVO" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/07/UM-Lamborghini-Huracan-GT3-Evo-V3.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/07/UM-Lamborghini-Huracan-GT3-Evo-V3.pdf> ;
+    arc:car [
+        dct:identifier "lamborghini-huracan-gt3-evo" ;
+        rdfs:label "Lamborghini Huracán GT3 EVO" ;
+        arc:image "/catalog/cars/lamborghini-huracan-gt3-evo.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/lamborghini-huracan-gt3-evo/>
+    ] .
 
 series:mclaren-570s-gt4 a arc:CarSeries ;
     rdfs:label "McLaren 570S GT4" ;
     arc:sourceName "McLaren 570S GT4" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/07/McLaren-570S-GT4-Manual-V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/07/McLaren-570S-GT4-Manual-V2.pdf> ;
+    arc:car [
+        dct:identifier "mclaren-570s-gt4" ;
+        rdfs:label "McLaren 570S GT4" ;
+        arc:image "/catalog/cars/mclaren-570s-gt4.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/mclaren-570s-gt4/>
+    ] .
 
 series:porsche-911-gt3-r-992 a arc:CarSeries ;
     rdfs:label "Porsche 911 GT3 R (992)" ;
     arc:sourceName "Porsche 911 GT3 R (992)" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/09/Porsche-911-GT3-R-992_V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/09/Porsche-911-GT3-R-992_V2.pdf> ;
+    arc:car [
+        dct:identifier "porsche-911-gt3-r-992" ;
+        rdfs:label "Porsche 911 GT3 R (992)" ;
+        arc:image "/catalog/cars/porsche-911-gt3-r-992.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/porsche-911-gt3-r-992/>
+    ] .
 
 series:porsche-mission-r a arc:CarSeries ;
     rdfs:label "Porsche Mission R" ;
     arc:sourceName "Porsche Mission R" ;
-    arc:section "Sports Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2023/09/Porsche-Mission-R-real-Manual-V5-1.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2023/09/Porsche-Mission-R-real-Manual-V5-1.pdf> ;
+    arc:car [
+        dct:identifier "porsche-mission-r" ;
+        rdfs:label "Porsche Mission R" ;
+        arc:image "/catalog/cars/porsche-mission-r.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/porsche-mission-r/>
+    ] .
 
 series:acura-arx-06-gtp a arc:CarSeries ;
     rdfs:label "Acura ARX-06 GTP" ;
@@ -935,7 +1105,13 @@ series:acura-arx-06-gtp a arc:CarSeries ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/01/Acura-ARX-06-GTP-V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/01/Acura-ARX-06-GTP-V2.pdf> ;
+    arc:car [
+        dct:identifier "acura-arx-06-gtp" ;
+        rdfs:label "Acura ARX-06 GTP" ;
+        arc:image "/catalog/cars/acura-arx-06-gtp.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/acura-arx-06-gtp/>
+    ] .
 
 series:bmw-m-hybrid-v8 a arc:CarSeries ;
     rdfs:label "BMW M Hybrid V8" ;
@@ -944,7 +1120,14 @@ series:bmw-m-hybrid-v8 a arc:CarSeries ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/01/BMW-M-Hybrid-V8-V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/01/BMW-M-Hybrid-V8-V2.pdf> ;
+    rdfs:comment "iRacing's car page now names this car BMW M Hybrid V8 Evo." ;
+    arc:car [
+        dct:identifier "bmw-m-hybrid-v8-evo" ;
+        rdfs:label "BMW M Hybrid V8 Evo" ;
+        arc:image "/catalog/cars/bmw-m-hybrid-v8-evo.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/bmw-m-hybrid-v8-evo/>
+    ] .
 
 series:porsche-963-gtp a arc:CarSeries ;
     rdfs:label "Porsche 963 GTP" ;
@@ -953,7 +1136,13 @@ series:porsche-963-gtp a arc:CarSeries ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/Porsche-963-GTP-V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/Porsche-963-GTP-V2.pdf> ;
+    arc:car [
+        dct:identifier "porsche-963-gtp" ;
+        rdfs:label "Porsche 963 GTP" ;
+        arc:image "/catalog/cars/porsche-963-gtp.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/porsche-963-gtp/>
+    ] .
 
 series:dallara-p217-lmp2 a arc:CarSeries ;
     rdfs:label "Dallara P217 LMP2" ;
@@ -962,7 +1151,13 @@ series:dallara-p217-lmp2 a arc:CarSeries ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/UM-Dallara-P217-LMP2-V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/UM-Dallara-P217-LMP2-V2.pdf> ;
+    arc:car [
+        dct:identifier "dallara-p217-lmp2" ;
+        rdfs:label "Dallara P217 LMP2" ;
+        arc:image "/catalog/cars/dallara-p217-lmp2.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/dallara-p217-lmp2/>
+    ] .
 
 series:cadillac-v-series-r-gtp a arc:CarSeries ;
     rdfs:label "Cadillac V-Series.R GTP" ;
@@ -971,7 +1166,13 @@ series:cadillac-v-series-r-gtp a arc:CarSeries ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/01/Cadillac-V-Series.R-GTP-V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/01/Cadillac-V-Series.R-GTP-V2.pdf> ;
+    arc:car [
+        dct:identifier "cadillac-v-series-r-gtp" ;
+        rdfs:label "Cadillac V-Series.R GTP" ;
+        arc:image "/catalog/cars/cadillac-v-series-r-gtp.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/cadillac-v-series-r-gtp/>
+    ] .
 
 series:ligier-js-p320 a arc:CarSeries ;
     rdfs:label "Ligier JS P320" ;
@@ -980,68 +1181,1269 @@ series:ligier-js-p320 a arc:CarSeries ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/Ligier-JS-P320-V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2025/03/Ligier-JS-P320-V2.pdf> ;
+    arc:car [
+        dct:identifier "ligier-js-p320" ;
+        rdfs:label "Ligier JS P320" ;
+        arc:image "/catalog/cars/ligier-js-p320.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ligier-js-p320/>
+    ] .
 
 series:ferrari-488-gt3-evo-2020 a arc:CarSeries ;
     rdfs:label "Ferrari 488 GT3 EVO 2020" ;
     arc:sourceName "Ferrari 488 GT3 EVO 2020" ;
-    arc:section "Legacy Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2023/10/Ferrari-488-GT3-EVO-2020.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2023/10/Ferrari-488-GT3-EVO-2020.pdf> ;
+    arc:car [
+        dct:identifier "ferrari-488-gt3-evo-2020" ;
+        rdfs:label "Ferrari 488 GT3 Evo 2020" ;
+        arc:image "/catalog/cars/ferrari-488-gt3-evo-2020.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ferrari-488-gt3-evo-2020/>
+    ] .
 
 series:mercedes-amg-gt3 a arc:CarSeries ;
     rdfs:label "Mercedes-AMG GT3" ;
     arc:sourceName "Mercedes-AMG GT3" ;
-    arc:section "Legacy Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2023/10/UM-Mercedes-AMG-GT3-Manual-V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2023/10/UM-Mercedes-AMG-GT3-Manual-V2.pdf> ;
+    arc:car [
+        dct:identifier "mercedes-amg-gt3" ;
+        rdfs:label "Mercedes-AMG GT3" ;
+        arc:image "/catalog/cars/mercedes-amg-gt3.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/mercedes-amg-gt3/>
+    ] .
 
 series:audi-r8-lms-gt3 a arc:CarSeries ;
     rdfs:label "Audi R8 LMS GT3" ;
     arc:sourceName "Audi R8 LMS GT3" ;
-    arc:section "Legacy Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2023/10/UM-Audi-R8-LMS-GT3-Manual.pdf> .
-
-series:ford-gt-gt3 a arc:CarSeries ;
-    rdfs:label "Ford GT GT3" ;
-    arc:sourceName "Ford GT GT3" ;
-    arc:section "Legacy Cars" ;
-    arc:analog false ;
-    arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
-    arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/01/UM-Ford-GT-GT3-V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2023/10/UM-Audi-R8-LMS-GT3-Manual.pdf> ;
+    arc:car [
+        dct:identifier "audi-r8-lms-gt3" ;
+        rdfs:label "Audi R8 LMS GT3" ;
+        arc:image "/catalog/cars/audi-r8-lms-gt3.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/audi-r8-lms-gt3/>
+    ] .
 
 series:porsche-911-gt3-r a arc:CarSeries ;
     rdfs:label "Porsche 911 GT3 R" ;
     arc:sourceName "Porsche 911 GT3 R" ;
-    arc:section "Legacy Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2023/10/UM-Porsche-911-GT3-R.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2023/10/UM-Porsche-911-GT3-R.pdf> ;
+    arc:car [
+        dct:identifier "porsche-911-gt3-r" ;
+        rdfs:label "Porsche 911 GT3 R" ;
+        arc:image "/catalog/cars/porsche-911-gt3-r.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/porsche-911-gt3-r/>
+    ] .
 
 series:ferrari-488-gt3 a arc:CarSeries ;
     rdfs:label "Ferrari 488 GT3" ;
     arc:sourceName "Ferrari 488 GT3" ;
-    arc:section "Legacy Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2023/10/UM-Ferrari-488-GT3-Manual-V2.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2023/10/UM-Ferrari-488-GT3-Manual-V2.pdf> ;
+    arc:car [
+        dct:identifier "ferrari-488-gt3" ;
+        rdfs:label "Ferrari 488 GT3" ;
+        arc:image "/catalog/cars/ferrari-488-gt3.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ferrari-488-gt3/>
+    ] .
 
 series:mclaren-mp4-12c-gt3 a arc:CarSeries ;
     rdfs:label "McLaren MP4-12C GT3" ;
     arc:sourceName "McLaren MP4-12C GT3" ;
-    arc:section "Legacy Cars" ;
+    arc:section "Sports Car" ;
     arc:analog false ;
     arc:analogBasis "iRacing's user manual describes traction control and ABS" ;
     arc:onClubList false ;
-    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/01/UM-McLaren-MP4-12C-GT3-V3.pdf> .
+    arc:userManual <https://s100.iracing.com/wp-content/uploads/2024/01/UM-McLaren-MP4-12C-GT3-V3.pdf> ;
+    arc:car [
+        dct:identifier "mclaren-mp4-12c-gt3" ;
+        rdfs:label "McLaren MP4-12C GT3" ;
+        arc:image "/catalog/cars/mclaren-mp4-12c-gt3.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/mclaren-mp4-12c-gt3/>
+    ] .
+
+series:nascar-whelen-tour-modified a arc:CarSeries ;
+    rdfs:label "NASCAR Whelen Tour Modified" ;
+    arc:sourceName "NASCAR Whelen Tour Modified" ;
+    arc:section "NASCAR" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "nascar-whelen-tour-modified" ;
+        rdfs:label "NASCAR Whelen Tour Modified" ;
+        arc:image "/catalog/cars/nascar-whelen-tour-modified.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/nascar-whelen-tour-modified/>
+    ] .
+
+series:sk-modified-car a arc:CarSeries ;
+    rdfs:label "SK Modified Car" ;
+    arc:sourceName "SK Modified Car" ;
+    arc:section "NASCAR" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "sk-modified" ;
+        rdfs:label "SK Modified Car" ;
+        arc:image "/catalog/cars/sk-modified.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/sk-modified/>
+    ] .
+
+series:nascar-cup-series-ford-fusion a arc:CarSeries ;
+    rdfs:label "NASCAR Cup Series Ford Fusion" ;
+    arc:sourceName "NASCAR Cup Series Ford Fusion" ;
+    arc:section "NASCAR" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "nascar-cup-series-ford-fusion" ;
+        rdfs:label "NASCAR Cup Series Ford Fusion" ;
+        arc:image "/catalog/cars/nascar-cup-series-ford-fusion.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/nascar-cup-series-ford-fusion/>
+    ] .
+
+series:nascar-chevrolet-ss-cup-car a arc:CarSeries ;
+    rdfs:label "NASCAR Chevrolet SS Cup Car" ;
+    arc:sourceName "NASCAR Chevrolet SS Cup Car" ;
+    arc:section "NASCAR" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "chevrolet-ss" ;
+        rdfs:label "NASCAR Chevrolet SS Cup Car" ;
+        arc:image "/catalog/cars/chevrolet-ss.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/chevrolet-ss/>
+    ] .
+
+series:nascar-gen-4-cup a arc:CarSeries ;
+    rdfs:label "NASCAR Gen 4 Cup" ;
+    arc:sourceName "NASCAR Gen 4 Cup" ;
+    arc:section "NASCAR" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "nascar-gen-4-cup" ;
+        rdfs:label "NASCAR Gen 4 Cup" ;
+        arc:image "/catalog/cars/nascar-gen-4-cup.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/nascar-gen-4-cup/>
+    ] .
+
+series:nascar-xfinity-series-toyota-camry-2018 a arc:CarSeries ;
+    rdfs:label "NASCAR Xfinity Series Toyota Camry 2018" ;
+    arc:sourceName "NASCAR Xfinity Series Toyota Camry 2018" ;
+    arc:section "NASCAR" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "nascar-xfinity-toyota-camry" ;
+        rdfs:label "NASCAR Xfinity Series Toyota Camry 2018" ;
+        arc:image "/catalog/cars/nascar-xfinity-toyota-camry.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/nascar-xfinity-toyota-camry/>
+    ] .
+
+series:nascar-xfinity-series-chevrolet-camaro-2018 a arc:CarSeries ;
+    rdfs:label "NASCAR Xfinity Series Chevrolet Camaro 2018" ;
+    arc:sourceName "NASCAR Xfinity Series Chevrolet Camaro 2018" ;
+    arc:section "NASCAR" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "nascar-xfinity-series-chevrolet-camaro-2018" ;
+        rdfs:label "NASCAR Xfinity Series Chevrolet Camaro 2018" ;
+        arc:image "/catalog/cars/nascar-xfinity-series-chevrolet-camaro-2018.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/nascar-xfinity-series-chevrolet-camaro-2018/>
+    ] .
+
+series:nascar-xfinity-series-ford-mustang-2018 a arc:CarSeries ;
+    rdfs:label "NASCAR Xfinity Series Ford Mustang 2018" ;
+    arc:sourceName "NASCAR Xfinity Series Ford Mustang 2018" ;
+    arc:section "NASCAR" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "nascar-xfinity-series-ford-mustang-2018" ;
+        rdfs:label "NASCAR Xfinity Series Ford Mustang 2018" ;
+        arc:image "/catalog/cars/nascar-xfinity-series-ford-mustang-2018.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/nascar-xfinity-series-ford-mustang-2018/>
+    ] .
+
+series:nascar-chevrolet-impala-ss-cot-circa-2013 a arc:CarSeries ;
+    rdfs:label "NASCAR Chevrolet Impala SS COT circa 2013" ;
+    arc:sourceName "NASCAR Chevrolet Impala SS COT circa 2013" ;
+    arc:section "NASCAR" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "chevrolet-impala-ss-sprint-cup-series" ;
+        rdfs:label "NASCAR Chevrolet Impala SS COT circa 2013" ;
+        arc:image "/catalog/cars/chevrolet-impala-ss-sprint-cup-series.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/chevrolet-impala-ss-sprint-cup-series/>
+    ] .
+
+series:nascar-xfinity-series-chevrolet-impala-ss-circa-2011 a arc:CarSeries ;
+    rdfs:label "NASCAR Xfinity Series Chevrolet Impala SS – Circa 2011" ;
+    arc:sourceName "NASCAR Xfinity Series Chevrolet Impala SS – Circa 2011" ;
+    arc:section "NASCAR" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "chevrolet-impala-ss-nationwide-series" ;
+        rdfs:label "NASCAR Xfinity Series Chevrolet Impala SS – Circa 2011" ;
+        arc:image "/catalog/cars/chevrolet-impala-ss-nationwide-series.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/chevrolet-impala-ss-nationwide-series/>
+    ] .
+
+series:nascar-truck-chevrolet-silverado-2008 a arc:CarSeries ;
+    rdfs:label "NASCAR Truck Chevrolet Silverado – 2008" ;
+    arc:sourceName "NASCAR Truck Chevrolet Silverado – 2008" ;
+    arc:section "NASCAR" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "nascar-truck-chevrolet-silverado-2008" ;
+        rdfs:label "NASCAR Truck Chevrolet Silverado – 2008" ;
+        arc:image "/catalog/cars/nascar-truck-chevrolet-silverado-2008.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/nascar-truck-chevrolet-silverado-2008/>
+    ] .
+
+series:c-r-racing-silver-crown-car a arc:CarSeries ;
+    rdfs:label "C&R Racing Silver Crown Car" ;
+    arc:sourceName "C&R Racing Silver Crown Car" ;
+    arc:section "NASCAR" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "cr-racing-silver-crown-car" ;
+        rdfs:label "C&R Racing Silver Crown Car" ;
+        arc:image "/catalog/cars/cr-racing-silver-crown-car.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/cr-racing-silver-crown-car/>
+    ] .
+
+series:lamborghini-temerario-gt3 a arc:CarSeries ;
+    rdfs:label "Lamborghini Temerario GT3" ;
+    arc:sourceName "Lamborghini Temerario GT3" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "lamborghini-temerario-gt3" ;
+        rdfs:label "Lamborghini Temerario GT3" ;
+        arc:image "/catalog/cars/lamborghini-temerario-gt3.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/lamborghini-temerario-gt3/>
+    ] .
+
+series:ford-mustang-gt4 a arc:CarSeries ;
+    rdfs:label "Ford Mustang GT4" ;
+    arc:sourceName "Ford Mustang GT4" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "ford-mustang-gt4" ;
+        rdfs:label "Ford Mustang GT4" ;
+        arc:image "/catalog/cars/ford-mustang-gt4.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ford-mustang-gt4/>
+    ] .
+
+series:audi-rs3-lms-gen2-tcr a arc:CarSeries ;
+    rdfs:label "Audi RS3 LMS Gen2 TCR" ;
+    arc:sourceName "Audi RS3 LMS Gen2 TCR" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "audi-rs3-lms-gen2-tcr" ;
+        rdfs:label "Audi RS3 LMS Gen2 TCR" ;
+        arc:image "/catalog/cars/audi-rs3-lms-gen2-tcr.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/audi-rs3-lms-gen2-tcr/>
+    ] .
+
+series:bmw-m2-racing-g87 a arc:CarSeries ;
+    rdfs:label "BMW M2 Racing (G87)" ;
+    arc:sourceName "BMW M2 Racing (G87)" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "bmw-m2-racing-g87" ;
+        rdfs:label "BMW M2 Racing (G87)" ;
+        arc:image "/catalog/cars/bmw-m2-racing-g87.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/bmw-m2-racing-g87/>
+    ] .
+
+series:renault-clio-r-s-v a arc:CarSeries ;
+    rdfs:label "Renault Clio R.S. V" ;
+    arc:sourceName "Renault Clio R.S. V" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "renault-clio-rs-v" ;
+        rdfs:label "Renault Clio R.S. V" ;
+        arc:image "/catalog/cars/renault-clio-rs-v.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/renault-clio-rs-v/>
+    ] .
+
+series:stockcar-brasil-chevrolet-cruze a arc:CarSeries ;
+    rdfs:label "Stockcar Brasil Chevrolet Cruze" ;
+    arc:sourceName "Stockcar Brasil Chevrolet Cruze" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "stockcar-brasil-chevrolet-cruze" ;
+        rdfs:label "Stockcar Brasil Chevrolet Cruze" ;
+        arc:image "/catalog/cars/stockcar-brasil-chevrolet-cruze.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/stockcar-brasil-chevrolet-cruze/>
+    ] .
+
+series:stockcar-brasil-toyota-corolla a arc:CarSeries ;
+    rdfs:label "Stockcar Brasil Toyota Corolla" ;
+    arc:sourceName "Stockcar Brasil Toyota Corolla" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "stockcar-brasil-toyota-corolla" ;
+        rdfs:label "Stockcar Brasil Toyota Corolla" ;
+        arc:image "/catalog/cars/stockcar-brasil-toyota-corolla.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/stockcar-brasil-toyota-corolla/>
+    ] .
+
+series:chevrolet-corvette-c8-r a arc:CarSeries ;
+    rdfs:label "Chevrolet Corvette C8.R" ;
+    arc:sourceName "Chevrolet Corvette C8.R" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "chevrolet-corvette-c8-r" ;
+        rdfs:label "Chevrolet Corvette C8.R" ;
+        arc:image "/catalog/cars/chevrolet-corvette-c8-r.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/chevrolet-corvette-c8-r/>
+    ] .
+
+series:ferrari-488-gte a arc:CarSeries ;
+    rdfs:label "Ferrari 488 GTE" ;
+    arc:sourceName "Ferrari 488 GTE" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "ferrari-488-gte" ;
+        rdfs:label "Ferrari 488 GTE" ;
+        arc:image "/catalog/cars/ferrari-488-gte.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ferrari-488-gte/>
+    ] .
+
+series:ford-gt-gte a arc:CarSeries ;
+    rdfs:label "Ford GT GTE" ;
+    arc:sourceName "Ford GT GTE" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "ford-gt-gte" ;
+        rdfs:label "Ford GT GTE" ;
+        arc:image "/catalog/cars/ford-gt-gte.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ford-gt-gte/>
+    ] .
+
+series:porsche-911-rsr a arc:CarSeries ;
+    rdfs:label "Porsche 911 RSR" ;
+    arc:sourceName "Porsche 911 RSR" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "porsche-911-rsr" ;
+        rdfs:label "Porsche 911 RSR" ;
+        arc:image "/catalog/cars/porsche-911-rsr.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/porsche-911-rsr/>
+    ] .
+
+series:chevrolet-corvette-c6-r a arc:CarSeries ;
+    rdfs:label "Chevrolet Corvette C6.R" ;
+    arc:sourceName "Chevrolet Corvette C6.R" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "chevrolet-corvette-c6-r" ;
+        rdfs:label "Chevrolet Corvette C6.R" ;
+        arc:image "/catalog/cars/chevrolet-corvette-c6-r.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/chevrolet-corvette-c6-r/>
+    ] .
+
+series:aston-martin-dbr9-gt1 a arc:CarSeries ;
+    rdfs:label "Aston Martin DBR9 GT1" ;
+    arc:sourceName "Aston Martin DBR9 GT1" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "aston-martin-gt1" ;
+        rdfs:label "Aston Martin DBR9 GT1" ;
+        arc:image "/catalog/cars/aston-martin-gt1.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/aston-martin-gt1/>
+    ] .
+
+series:cadillac-cts-v a arc:CarSeries ;
+    rdfs:label "Cadillac CTS-V" ;
+    arc:sourceName "Cadillac CTS-V" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "cadillac-cts-v" ;
+        rdfs:label "Cadillac CTS-V" ;
+        arc:image "/catalog/cars/cadillac-cts-v.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/cadillac-cts-v/>
+    ] .
+
+series:kia-optima a arc:CarSeries ;
+    rdfs:label "Kia Optima" ;
+    arc:sourceName "Kia Optima" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "kia-optima" ;
+        rdfs:label "Kia Optima" ;
+        arc:image "/catalog/cars/kia-optima.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/kia-optima/>
+    ] .
+
+series:ford-mustang-fr500s a arc:CarSeries ;
+    rdfs:label "Ford Mustang FR500S" ;
+    arc:sourceName "Ford Mustang FR500S" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "ford-mustang-fr500s" ;
+        rdfs:label "Ford Mustang FR500S" ;
+        arc:image "/catalog/cars/ford-mustang-fr500s.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ford-mustang-fr500s/>
+    ] .
+
+series:bmw-z4-gt3 a arc:CarSeries ;
+    rdfs:label "BMW Z4 GT3" ;
+    arc:sourceName "BMW Z4 GT3" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "bmw-z4-gt3" ;
+        rdfs:label "BMW Z4 GT3" ;
+        arc:image "/catalog/cars/bmw-z4-gt3.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/bmw-z4-gt3/>
+    ] .
+
+series:ford-gt-r a arc:CarSeries ;
+    rdfs:label "Ford GT-R" ;
+    arc:sourceName "Ford GT-R" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "ford-gt" ;
+        rdfs:label "Ford GT-R" ;
+        arc:image "/catalog/cars/ford-gt.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ford-gt/>
+    ] .
+
+series:v8-supercar-holden-vf-commodore-2014 a arc:CarSeries ;
+    rdfs:label "V8 Supercar Holden VF Commodore – 2014" ;
+    arc:sourceName "V8 Supercar Holden VF Commodore – 2014" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "v8-supercar-holden-vf-commodore-2014" ;
+        rdfs:label "V8 Supercar Holden VF Commodore – 2014" ;
+        arc:image "/catalog/cars/v8-supercar-holden-vf-commodore-2014.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/v8-supercar-holden-vf-commodore-2014/>
+    ] .
+
+series:v8-supercar-ford-fg-falcon-2014 a arc:CarSeries ;
+    rdfs:label "V8 Supercar Ford FG Falcon – 2014" ;
+    arc:sourceName "V8 Supercar Ford FG Falcon – 2014" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "v8-supercar-ford-fg-falcon-2014" ;
+        rdfs:label "V8 Supercar Ford FG Falcon – 2014" ;
+        arc:image "/catalog/cars/v8-supercar-ford-fg-falcon-2014.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/v8-supercar-ford-fg-falcon-2014/>
+    ] .
+
+series:v8-supercar-ford-falcon-2009 a arc:CarSeries ;
+    rdfs:label "V8 Supercar Ford Falcon – 2009" ;
+    arc:sourceName "V8 Supercar Ford Falcon – 2009" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "v8-supercar-ford-falcon-2009" ;
+        rdfs:label "V8 Supercar Ford Falcon – 2009" ;
+        arc:image "/catalog/cars/v8-supercar-ford-falcon-2009.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/v8-supercar-ford-falcon-2009/>
+    ] .
+
+series:ruf-rt-12-r a arc:CarSeries ;
+    rdfs:label "RUF RT 12 R" ;
+    arc:sourceName "RUF RT 12 R" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "ruf-rt-12-r" ;
+        rdfs:label "RUF RT 12 R" ;
+        arc:image "/catalog/cars/ruf-rt-12-r.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ruf-rt-12-r/>
+    ] .
+
+series:volkswagen-jetta-tdi a arc:CarSeries ;
+    rdfs:label "Volkswagen Jetta TDi" ;
+    arc:sourceName "Volkswagen Jetta TDi" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "volkswagen-jetta-tdi" ;
+        rdfs:label "Volkswagen Jetta TDi" ;
+        arc:image "/catalog/cars/volkswagen-jetta-tdi.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/volkswagen-jetta-tdi/>
+    ] .
+
+series:pontiac-solstice-club-sport a arc:CarSeries ;
+    rdfs:label "Pontiac Solstice Club Sport" ;
+    arc:sourceName "Pontiac Solstice Club Sport" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "pontiac-solstice-club-sport" ;
+        rdfs:label "Pontiac Solstice Club Sport" ;
+        arc:image "/catalog/cars/pontiac-solstice-club-sport.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/pontiac-solstice-club-sport/>
+    ] .
+
+series:pontiac-solstice-club-sport-rookie a arc:CarSeries ;
+    rdfs:label "Pontiac Solstice Club Sport – Rookie" ;
+    arc:sourceName "Pontiac Solstice Club Sport – Rookie" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "pontiac-solstice-club-sport-rookie" ;
+        rdfs:label "Pontiac Solstice Club Sport – Rookie" ;
+        arc:image "/catalog/cars/pontiac-solstice-club-sport-rookie.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/pontiac-solstice-club-sport-rookie/>
+    ] .
+
+series:mazda-mx-5-cup-2010 a arc:CarSeries ;
+    rdfs:label "Mazda MX-5 Cup – 2010" ;
+    arc:sourceName "Mazda MX-5 Cup – 2010" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "mazda-mx-5-cup-2010" ;
+        rdfs:label "Mazda MX-5 Cup – 2010" ;
+        arc:image "/catalog/cars/mazda-mx-5-cup-2010.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/mazda-mx-5-cup-2010/>
+    ] .
+
+series:mazda-mx-5-roadster-2010 a arc:CarSeries ;
+    rdfs:label "Mazda MX-5 Roadster – 2010" ;
+    arc:sourceName "Mazda MX-5 Roadster – 2010" ;
+    arc:section "Sports Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "mazda-mx-5-roadster-2010" ;
+        rdfs:label "Mazda MX-5 Roadster – 2010" ;
+        arc:image "/catalog/cars/mazda-mx-5-roadster-2010.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/mazda-mx-5-roadster-2010/>
+    ] .
+
+series:aston-martin-valkyrie-amr-lmh a arc:CarSeries ;
+    rdfs:label "Aston Martin Valkyrie AMR-LMH" ;
+    arc:sourceName "Aston Martin Valkyrie AMR-LMH" ;
+    arc:section "Prototypes" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "aston-martin-valkyrie-amr-lmh" ;
+        rdfs:label "Aston Martin Valkyrie AMR-LMH" ;
+        arc:image "/catalog/cars/aston-martin-valkyrie-amr-lmh.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/aston-martin-valkyrie-amr-lmh/>
+    ] .
+
+series:ferrari-499p a arc:CarSeries ;
+    rdfs:label "Ferrari 499P" ;
+    arc:sourceName "Ferrari 499P" ;
+    arc:section "Prototypes" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "ferrari-499p" ;
+        rdfs:label "Ferrari 499P" ;
+        arc:image "/catalog/cars/ferrari-499p.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ferrari-499p/>
+    ] .
+
+series:radical-sr10 a arc:CarSeries ;
+    rdfs:label "Radical SR10" ;
+    arc:sourceName "Radical SR10" ;
+    arc:section "Prototypes" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "radical-sr10" ;
+        rdfs:label "Radical SR10" ;
+        arc:image "/catalog/cars/radical-sr10.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/radical-sr10/>
+    ] .
+
+series:porsche-919-lmp1 a arc:CarSeries ;
+    rdfs:label "Porsche 919 LMP1" ;
+    arc:sourceName "Porsche 919 LMP1" ;
+    arc:section "Prototypes" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "porsche-919-lmp1" ;
+        rdfs:label "Porsche 919 LMP1" ;
+        arc:image "/catalog/cars/porsche-919-lmp1.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/porsche-919-lmp1/>
+    ] .
+
+series:audi-r18-lmp1 a arc:CarSeries ;
+    rdfs:label "Audi R18 LMP1" ;
+    arc:sourceName "Audi R18 LMP1" ;
+    arc:section "Prototypes" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "audi-r18-lmp1" ;
+        rdfs:label "Audi R18 LMP1" ;
+        arc:image "/catalog/cars/audi-r18-lmp1.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/audi-r18-lmp1/>
+    ] .
+
+series:chevrolet-corvette-c7-daytona-prototype a arc:CarSeries ;
+    rdfs:label "Chevrolet Corvette C7 Daytona Prototype" ;
+    arc:sourceName "Chevrolet Corvette C7 Daytona Prototype" ;
+    arc:section "Prototypes" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "chevrolet-corvette-c7-daytona-prototype" ;
+        rdfs:label "Chevrolet Corvette C7 Daytona Prototype" ;
+        arc:image "/catalog/cars/chevrolet-corvette-c7-daytona-prototype.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/chevrolet-corvette-c7-daytona-prototype/>
+    ] .
+
+series:hpd-arx-01c a arc:CarSeries ;
+    rdfs:label "HPD ARX 01c" ;
+    arc:sourceName "HPD ARX 01c" ;
+    arc:section "Prototypes" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "hpd-arx-01c" ;
+        rdfs:label "HPD ARX 01c" ;
+        arc:image "/catalog/cars/hpd-arx-01c.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/hpd-arx-01c/>
+    ] .
+
+series:riley-mk-xx-daytona-prototype a arc:CarSeries ;
+    rdfs:label "Riley Mk XX Daytona Prototype" ;
+    arc:sourceName "Riley Mk XX Daytona Prototype" ;
+    arc:section "Prototypes" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "riley-mkxx-daytona-prototype" ;
+        rdfs:label "Riley Mk XX Daytona Prototype" ;
+        arc:image "/catalog/cars/riley-mkxx-daytona-prototype.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/riley-mkxx-daytona-prototype/>
+    ] .
+
+series:radical-sr8-v8 a arc:CarSeries ;
+    rdfs:label "Radical SR8 V8" ;
+    arc:sourceName "Radical SR8 V8" ;
+    arc:section "Prototypes" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "radical-sr8-v8" ;
+        rdfs:label "Radical SR8 V8" ;
+        arc:image "/catalog/cars/radical-sr8-v8.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/radical-sr8-v8/>
+    ] .
+
+series:scca-spec-racer-ford a arc:CarSeries ;
+    rdfs:label "SCCA Spec Racer Ford" ;
+    arc:sourceName "SCCA Spec Racer Ford" ;
+    arc:section "Prototypes" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "scca-spec-racer" ;
+        rdfs:label "SCCA Spec Racer Ford" ;
+        arc:image "/catalog/cars/scca-spec-racer.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/scca-spec-racer/>
+    ] .
+
+series:mercedes-amg-f1-w13-e-performance a arc:CarSeries ;
+    rdfs:label "Mercedes-AMG F1 W13 E Performance" ;
+    arc:sourceName "Mercedes-AMG F1 W13 E Performance" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "mercedes-amg-w13-e-performance" ;
+        rdfs:label "Mercedes-AMG F1 W13 E Performance" ;
+        arc:image "/catalog/cars/mercedes-amg-w13-e-performance.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/mercedes-amg-w13-e-performance/>
+    ] .
+
+series:formula-renault-3-5 a arc:CarSeries ;
+    rdfs:label "Formula Renault 3.5" ;
+    arc:sourceName "Formula Renault 3.5" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "formula-renault-3-5" ;
+        rdfs:label "Formula Renault 3.5" ;
+        arc:image "/catalog/cars/formula-renault-3-5.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/formula-renault-3-5/>
+    ] .
+
+series:formula-renault-2-0 a arc:CarSeries ;
+    rdfs:label "Formula Renault 2.0" ;
+    arc:sourceName "Formula Renault 2.0" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "formula-renault-2-0" ;
+        rdfs:label "Formula Renault 2.0" ;
+        arc:image "/catalog/cars/formula-renault-2-0.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/formula-renault-2-0/>
+    ] .
+
+series:dallara-f3 a arc:CarSeries ;
+    rdfs:label "Dallara F3" ;
+    arc:sourceName "Dallara F3" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dallara-f3" ;
+        rdfs:label "Dallara F3" ;
+        arc:image "/catalog/cars/dallara-f3.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/dallara-f3/>
+    ] .
+
+series:dallara-il-15 a arc:CarSeries ;
+    rdfs:label "Dallara IL-15" ;
+    arc:sourceName "Dallara IL-15" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dallara-il-15" ;
+        rdfs:label "Dallara IL-15" ;
+        arc:image "/catalog/cars/dallara-il-15.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/dallara-il-15/>
+    ] .
+
+series:indy-pro-2000 a arc:CarSeries ;
+    rdfs:label "Indy Pro 2000" ;
+    arc:sourceName "Indy Pro 2000" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "indy-pro-2000" ;
+        rdfs:label "Indy Pro 2000" ;
+        arc:image "/catalog/cars/indy-pro-2000.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/indy-pro-2000/>
+    ] .
+
+series:usf2000 a arc:CarSeries ;
+    rdfs:label "USF2000" ;
+    arc:sourceName "USF2000" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "usf2000" ;
+        rdfs:label "USF2000" ;
+        arc:image "/catalog/cars/usf2000.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/usf2000/>
+    ] .
+
+series:pro-mazda a arc:CarSeries ;
+    rdfs:label "Pro Mazda" ;
+    arc:sourceName "Pro Mazda" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "star-mazda" ;
+        rdfs:label "Pro Mazda" ;
+        arc:image "/catalog/cars/star-mazda.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/star-mazda/>
+    ] .
+
+series:ray-ff1600 a arc:CarSeries ;
+    rdfs:label "Ray FF1600" ;
+    arc:sourceName "Ray FF1600" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "ray-ff1600" ;
+        rdfs:label "Ray FF1600" ;
+        arc:image "/catalog/cars/ray-ff1600.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ray-ff1600/>
+    ] .
+
+series:skip-barber-formula-2000 a arc:CarSeries ;
+    rdfs:label "Skip Barber Formula 2000" ;
+    arc:sourceName "Skip Barber Formula 2000" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "skip-barber-formula-2000" ;
+        rdfs:label "Skip Barber Formula 2000" ;
+        arc:image "/catalog/cars/skip-barber-formula-2000.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/skip-barber-formula-2000/>
+    ] .
+
+series:formula-vee-conqueror a arc:CarSeries ;
+    rdfs:label "Formula Vee – Conqueror" ;
+    arc:sourceName "Formula Vee – Conqueror" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "formula-vee-conqueror" ;
+        rdfs:label "Formula Vee – Conqueror" ;
+        arc:image "/catalog/cars/formula-vee-conqueror.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/formula-vee-conqueror/>
+    ] .
+
+series:formula-vee-sabre a arc:CarSeries ;
+    rdfs:label "Formula Vee – Sabre" ;
+    arc:sourceName "Formula Vee – Sabre" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "formula-vee-sabre" ;
+        rdfs:label "Formula Vee – Sabre" ;
+        arc:image "/catalog/cars/formula-vee-sabre.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/formula-vee-sabre/>
+    ] .
+
+series:mclaren-honda-mp4-30 a arc:CarSeries ;
+    rdfs:label "McLaren Honda MP4-30" ;
+    arc:sourceName "McLaren Honda MP4-30" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "mclaren-honda-mp4-30" ;
+        rdfs:label "McLaren Honda MP4-30" ;
+        arc:image "/catalog/cars/mclaren-honda-mp4-30.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/mclaren-honda-mp4-30/>
+    ] .
+
+series:williams-toyota-fw31 a arc:CarSeries ;
+    rdfs:label "Williams-Toyota FW31" ;
+    arc:sourceName "Williams-Toyota FW31" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "williams-toyota-fw31" ;
+        rdfs:label "Williams-Toyota FW31" ;
+        arc:image "/catalog/cars/williams-toyota-fw31.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/williams-toyota-fw31/>
+    ] .
+
+series:dallara-dw12 a arc:CarSeries ;
+    rdfs:label "Dallara DW12" ;
+    arc:sourceName "Dallara DW12" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dallara-dw12" ;
+        rdfs:label "Dallara DW12" ;
+        arc:image "/catalog/cars/dallara-dw12.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/dallara-dw12/>
+    ] .
+
+series:dallara-ir05-circa-2009 a arc:CarSeries ;
+    rdfs:label "Dallara IR05- Circa 2009" ;
+    arc:sourceName "Dallara IR05- Circa 2009" ;
+    arc:section "Formula Car" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dallara-ir05" ;
+        rdfs:label "Dallara IR05- Circa 2009" ;
+        arc:image "/catalog/cars/dallara-ir05.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/dallara-ir05/>
+    ] .
+
+series:world-of-outlaws-410-sprint-car a arc:CarSeries ;
+    rdfs:label "World of Outlaws 410 Sprint Car" ;
+    arc:sourceName "World of Outlaws 410 Sprint Car" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dirt-410-sprint-car" ;
+        rdfs:label "World of Outlaws 410 Sprint Car" ;
+        arc:image "/catalog/cars/dirt-410-sprint-car.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/dirt-410-sprint-car/>
+    ] .
+
+series:dirtcar-360-sprint-car a arc:CarSeries ;
+    rdfs:label "DIRTcar 360 Sprint Car" ;
+    arc:sourceName "DIRTcar 360 Sprint Car" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dirt-360-sprint-car" ;
+        rdfs:label "DIRTcar 360 Sprint Car" ;
+        arc:image "/catalog/cars/dirt-360-sprint-car.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/dirt-360-sprint-car/>
+    ] .
+
+series:dirtcar-305-sprint-car a arc:CarSeries ;
+    rdfs:label "DIRTcar 305 Sprint Car" ;
+    arc:sourceName "DIRTcar 305 Sprint Car" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dirt-305-sprint-car" ;
+        rdfs:label "DIRTcar 305 Sprint Car" ;
+        arc:image "/catalog/cars/dirt-305-sprint-car.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/dirt-305-sprint-car/>
+    ] .
+
+series:dirt-outlaw-micro-sprint-winged a arc:CarSeries ;
+    rdfs:label "Dirt Outlaw Micro Sprint – Winged" ;
+    arc:sourceName "Dirt Outlaw Micro Sprint – Winged" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dirt-outlaw-micro-sprint" ;
+        rdfs:label "Dirt Outlaw Micro Sprint – Winged" ;
+        arc:image "/catalog/cars/dirt-outlaw-micro-sprint.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/dirt-outlaw-micro-sprint/>
+    ] .
+
+series:dirt-micro-sprint-non-winged a arc:CarSeries ;
+    rdfs:label "Dirt Micro Sprint – Non Winged" ;
+    arc:sourceName "Dirt Micro Sprint – Non Winged" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dirt-micro-sprint-non-winged" ;
+        rdfs:label "Dirt Micro Sprint – Non Winged" ;
+        arc:image "/catalog/cars/dirt-micro-sprint-non-winged.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/dirt-micro-sprint-non-winged/>
+    ] .
+
+series:dirt-outlaw-micro-sprint-non-winged a arc:CarSeries ;
+    rdfs:label "Dirt Outlaw Micro Sprint – Non Winged" ;
+    arc:sourceName "Dirt Outlaw Micro Sprint – Non Winged" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dirt-outlaw-micro-sprint-non-winged" ;
+        rdfs:label "Dirt Outlaw Micro Sprint – Non Winged" ;
+        arc:image "/catalog/cars/dirt-outlaw-micro-sprint-non-winged.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/dirt-outlaw-micro-sprint-non-winged/>
+    ] .
+
+series:dirt-midget a arc:CarSeries ;
+    rdfs:label "Dirt Midget" ;
+    arc:sourceName "Dirt Midget" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dirt-midget" ;
+        rdfs:label "Dirt Midget" ;
+        arc:image "/catalog/cars/dirt-midget.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/dirt-midget/>
+    ] .
+
+series:world-of-outlaws-super-late-model a arc:CarSeries ;
+    rdfs:label "World of Outlaws Super Late Model" ;
+    arc:sourceName "World of Outlaws Super Late Model" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dirt-super-late-model" ;
+        rdfs:label "World of Outlaws Super Late Model" ;
+        arc:image "/catalog/cars/dirt-super-late-model.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/dirt-super-late-model/>
+    ] .
+
+series:dirtcar-pro-late-model a arc:CarSeries ;
+    rdfs:label "DIRTcar Pro Late Model" ;
+    arc:sourceName "DIRTcar Pro Late Model" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dirt-pro-late-model" ;
+        rdfs:label "DIRTcar Pro Late Model" ;
+        arc:sourcePage <https://www.iracing.com/cars/dirt-pro-late-model/>
+    ] .
+
+series:dirtcar-limited-late-model a arc:CarSeries ;
+    rdfs:label "DIRTcar Limited Late Model" ;
+    arc:sourceName "DIRTcar Limited Late Model" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dirt-limited-late-model" ;
+        rdfs:label "DIRTcar Limited Late Model" ;
+        arc:sourcePage <https://www.iracing.com/cars/dirt-limited-late-model/>
+    ] .
+
+series:usac-410-sprint-car a arc:CarSeries ;
+    rdfs:label "USAC 410 Sprint Car" ;
+    arc:sourceName "USAC 410 Sprint Car" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "usac-410-sprint-car" ;
+        rdfs:label "USAC 410 Sprint Car" ;
+        arc:image "/catalog/cars/usac-410-sprint-car.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/usac-410-sprint-car/>
+    ] .
+
+series:usac-360-sprint-car a arc:CarSeries ;
+    rdfs:label "USAC 360 Sprint Car" ;
+    arc:sourceName "USAC 360 Sprint Car" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "usac-360-sprint-car" ;
+        rdfs:label "USAC 360 Sprint Car" ;
+        arc:image "/catalog/cars/usac-360-sprint-car.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/usac-360-sprint-car/>
+    ] .
+
+series:ump-modified a arc:CarSeries ;
+    rdfs:label "UMP Modified" ;
+    arc:sourceName "UMP Modified" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "ump-modified" ;
+        rdfs:label "UMP Modified" ;
+        arc:image "/catalog/cars/ump-modified.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ump-modified/>
+    ] .
+
+series:nascar-truck-series-dirt-chevrolet-silverado a arc:CarSeries ;
+    rdfs:label "NASCAR Truck Series Dirt Chevrolet Silverado" ;
+    arc:sourceName "NASCAR Truck Series Dirt Chevrolet Silverado" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "nascar-dirt-chevrolet-silverado" ;
+        rdfs:label "NASCAR Truck Series Dirt Chevrolet Silverado" ;
+        arc:image "/catalog/cars/nascar-dirt-chevrolet-silverado.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/nascar-dirt-chevrolet-silverado/>
+    ] .
+
+series:nascar-truck-series-dirt-toyota-tundra-trd a arc:CarSeries ;
+    rdfs:label "NASCAR Truck Series DIrt Toyota Tundra TRD" ;
+    arc:sourceName "NASCAR Truck Series DIrt Toyota Tundra TRD" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "nascar-dirt-toyota-tundra" ;
+        rdfs:label "NASCAR Truck Series DIrt Toyota Tundra TRD" ;
+        arc:image "/catalog/cars/nascar-dirt-toyota-tundra.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/nascar-dirt-toyota-tundra/>
+    ] .
+
+series:dirt-legends-ford-34-coupe a arc:CarSeries ;
+    rdfs:label "Dirt Legends Ford ’34 Coupe" ;
+    arc:sourceName "Dirt Legends Ford ’34 Coupe" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "legends-dirt-car" ;
+        rdfs:label "Dirt Legends Ford ’34 Coupe" ;
+        arc:image "/catalog/cars/legends-dirt-car.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/legends-dirt-car/>
+    ] .
+
+series:nascar-truck-series-dirt-ford-f-150 a arc:CarSeries ;
+    rdfs:label "NASCAR Truck Series Dirt Ford F-150" ;
+    arc:sourceName "NASCAR Truck Series Dirt Ford F-150" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "nascar-truck-series-dirt-ford-f-150" ;
+        rdfs:label "NASCAR Truck Series Dirt Ford F-150" ;
+        arc:image "/catalog/cars/nascar-truck-series-dirt-ford-f-150.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/nascar-truck-series-dirt-ford-f-150/>
+    ] .
+
+series:dirt-street-stock a arc:CarSeries ;
+    rdfs:label "Dirt Street Stock" ;
+    arc:sourceName "Dirt Street Stock" ;
+    arc:section "Dirt Oval" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "dirt-street-stock" ;
+        rdfs:label "Dirt Street Stock" ;
+        arc:image "/catalog/cars/dirt-street-stock.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/dirt-street-stock/>
+    ] .
+
+series:subaru-wrx-sti a arc:CarSeries ;
+    rdfs:label "Subaru WRX STI" ;
+    arc:sourceName "Subaru WRX STI" ;
+    arc:section "Rallycross" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "subaru-wrx-sti" ;
+        rdfs:label "Subaru WRX STI" ;
+        arc:image "/catalog/cars/subaru-wrx-sti.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/subaru-wrx-sti/>
+    ] .
+
+series:ford-fiesta-rs-wrc a arc:CarSeries ;
+    rdfs:label "Ford Fiesta RS WRC" ;
+    arc:sourceName "Ford Fiesta RS WRC" ;
+    arc:section "Rallycross" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "ford-fiesta-rs-wrc" ;
+        rdfs:label "Ford Fiesta RS WRC" ;
+        arc:image "/catalog/cars/ford-fiesta-rs-wrc.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/ford-fiesta-rs-wrc/>
+    ] .
+
+series:vw-beetle a arc:CarSeries ;
+    rdfs:label "VW Beetle" ;
+    arc:sourceName "VW Beetle" ;
+    arc:section "Rallycross" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "vw-beetle" ;
+        rdfs:label "VW Beetle" ;
+        arc:image "/catalog/cars/vw-beetle.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/vw-beetle/>
+    ] .
+
+series:vw-beetle-lite a arc:CarSeries ;
+    rdfs:label "VW Beetle Lite" ;
+    arc:sourceName "VW Beetle Lite" ;
+    arc:section "Rallycross" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "vw-beetle-lite" ;
+        rdfs:label "VW Beetle Lite" ;
+        arc:image "/catalog/cars/vw-beetle-lite.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/vw-beetle-lite/>
+    ] .
+
+series:lucas-oil-off-road-pro-2-truck a arc:CarSeries ;
+    rdfs:label "Lucas Oil Off Road Pro 2 Truck" ;
+    arc:sourceName "Lucas Oil Off Road Pro 2 Truck" ;
+    arc:section "Off-Road" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "lucas-oil-off-road-pro-2-truck" ;
+        rdfs:label "Lucas Oil Off Road Pro 2 Truck" ;
+        arc:image "/catalog/cars/lucas-oil-off-road-pro-2-truck.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/lucas-oil-off-road-pro-2-truck/>
+    ] .
+
+series:lucas-oil-off-road-pro-4-truck a arc:CarSeries ;
+    rdfs:label "Lucas Oil Off Road Pro 4 Truck" ;
+    arc:sourceName "Lucas Oil Off Road Pro 4 Truck" ;
+    arc:section "Off-Road" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "lucas-oil-off-road-pro-4-truck" ;
+        rdfs:label "Lucas Oil Off Road Pro 4 Truck" ;
+        arc:image "/catalog/cars/lucas-oil-off-road-pro-4-truck.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/lucas-oil-off-road-pro-4-truck/>
+    ] .
+
+series:lucas-oil-off-road-pro-2-lite-truck a arc:CarSeries ;
+    rdfs:label "Lucas Oil Off-Road Pro 2 Lite Truck" ;
+    arc:sourceName "Lucas Oil Off-Road Pro 2 Lite Truck" ;
+    arc:section "Off-Road" ;
+    arc:analogBasis "iRacing publishes no user manual for it" ;
+    arc:onClubList false ;
+    arc:car [
+        dct:identifier "pro-2-lite" ;
+        rdfs:label "Lucas Oil Off-Road Pro 2 Lite Truck" ;
+        arc:image "/catalog/cars/pro-2-lite.jpg" ;
+        arc:sourcePage <https://www.iracing.com/cars/pro-2-lite/>
+    ] .
 
