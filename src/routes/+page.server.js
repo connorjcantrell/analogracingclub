@@ -2,10 +2,10 @@ import { latestResult, championship, recentMedia, recentVideos, clubRate, TOP } 
 import { pollsFor } from '$lib/server/poll/index.js';
 import { pollPage } from '$lib/poll-board.js';
 
-// The homepage: a carousel of the newest race photos, a row of the last
-// uploaded race videos, the club's next event as a banner, then the last
-// uploaded race's top eight beside the championship's top eight after its
-// last round, then the club's incidents per corner race by race.
+// The homepage, in one column: a carousel of the newest race photos, the last
+// uploaded race's top eight, a row of the last uploaded race videos, the
+// championship's top eight after its last round, the club's next event as a
+// banner, then the club's incidents per corner race by race.
 //
 // The banner's "Next race" comes from the club's Discord events on main.
 // Reading them is not on the new stack yet, so `upcoming` is null and the

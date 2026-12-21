@@ -79,6 +79,8 @@
   </section>
 {/if}
 
+<!-- The page runs in one column: the newest photos, the last race's top eight,
+     the latest videos, then the championship's top eight. -->
 <!-- The newest race photos, one at a time, the width of the page. -->
 {#if data.media.length}
   <section class="media">
@@ -89,9 +91,31 @@
   </section>
 {/if}
 
+<!-- The last race's top eight. -->
+{#if latest}
+  <section class={['home-section', { first: !data.media.length }]}>
+    <div class="block">
+      <div class="block-head">
+        <p class="sched-round">Latest result</p>
+      </div>
+      <h2 class="block-title"><a href={resultsLink(latest.id)}>{latest.title}</a></h2>
+      <p class="block-sub">{latest.meta}</p>
+      <table class="sheet">
+        <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num"><IpcTip scope="race" /></th><th class="num">{latest.scored ? 'Points' : 'Finish'}</th></tr></thead>
+        <tbody>
+          {#each latest.rows as r, i (r.custId)}
+            <tr {...rowAttrs(r.ipc, r.clean, 'race', RESULT_CLEAN_TITLE)}><td class="pos">{i + 1}</td><td class="drv">{driverName(r.name)}</td><td class="num inc">{ipcText(r.ipc)}</td><td class="num total">{latest.scored ? r.total : finish(r)}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+      <p class="block-foot"><a class="link" href={resultsLink(latest.id)}>Full results →</a></p>
+    </div>
+  </section>
+{/if}
+
 <!-- The last uploaded videos, one row of thumbnails. -->
 {#if data.videos.length}
-  <section class={['home-section', 'home-videos', { first: !data.media.length }]}>
+  <section class={['home-section', 'home-videos', { first: !data.media.length && !latest }]}>
     <div class="block-head">
       <p class="sched-round">Latest videos</p>
     </div>
@@ -100,8 +124,35 @@
   </section>
 {/if}
 
-<!-- The banner: the next race. -->
-<section class={['home-section', 'hero', { first: !data.media.length && !data.videos.length }]}>
+<!-- The championship's top eight. -->
+{#if champ}
+  <section class={['home-section', { first: !data.media.length && !latest && !data.videos.length }]}>
+    <div class="block">
+      <div class="block-head">
+        <p class="sched-round">Championship</p>
+      </div>
+      <h2 class="block-title"><a href={standingsLink}>{champ.series.name}</a></h2>
+      <p class="block-sub">After Round {champ.roundsRun} of {champ.roundsTotal}{#if champ.lastRound?.track}{' at '}<a class="round-link" href={resultsLink(champ.lastRound.id)} title="Round {champ.lastRound.round ?? champ.roundsRun} results">{champ.lastRound.track}</a>{/if}</p>
+      <table class="sheet">
+        <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num"><IpcTip scope="season" /></th><th class="num">Points</th></tr></thead>
+        <tbody>
+          {#each champ.standings as x, i (x.custId)}
+            <tr {...rowAttrs(x.ipc, champ.clean?.[x.custId] ?? 0, 'season', CHAMP_CLEAN_TITLE)}>
+              <td class="pos">{i + 1}{#if x.change}<span class={['chg', x.change > 0 ? 'chg-up' : 'chg-down']}>{arrow(x.change)}{Math.abs(x.change)}</span>{/if}</td>
+              <td class="drv">{driverName(x.displayName)}</td>
+              <td class="num inc">{ipcText(x.ipc)}</td>
+              <td class="num total">{x.total}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+      <p class="block-foot"><a class="link" href={standingsLink}>Full standings →</a></p>
+    </div>
+  </section>
+{/if}
+
+<!-- The banner: the next race, or the season as it stands. -->
+<section class={['home-section', 'hero', { first: !data.media.length && !latest && !data.videos.length && !champ }]}>
   {#if upcoming}
     <p class="sched-round hero-label">{upcoming.live ? 'Happening now' : 'Next race'}{#if upcomingIn && !upcoming.live}{' '}<span class="hero-in">· {upcomingIn}</span>{/if}</p>
     <h1 class="hero-title" title={upcoming.name}><a href={upcoming.link} target="_blank" rel="noopener">{upcoming.name}</a></h1>
@@ -120,53 +171,6 @@
     <p class="hero-actions"><a class="btn" href="/about#apply">How to apply</a></p>
   {/if}
 </section>
-
-<!-- The last race's top eight beside the championship's. -->
-{#if latest || champ}
-  <section class="home-section pair">
-    {#if latest}
-      <div class="block">
-        <div class="block-head">
-          <p class="sched-round">Latest result</p>
-        </div>
-        <h2 class="block-title"><a href={resultsLink(latest.id)}>{latest.title}</a></h2>
-        <p class="block-sub">{latest.meta}</p>
-        <table class="sheet">
-          <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num"><IpcTip scope="race" /></th><th class="num">{latest.scored ? 'Points' : 'Finish'}</th></tr></thead>
-          <tbody>
-            {#each latest.rows as r, i (r.custId)}
-              <tr {...rowAttrs(r.ipc, r.clean, 'race', RESULT_CLEAN_TITLE)}><td class="pos">{i + 1}</td><td class="drv">{driverName(r.name)}</td><td class="num inc">{ipcText(r.ipc)}</td><td class="num total">{latest.scored ? r.total : finish(r)}</td></tr>
-            {/each}
-          </tbody>
-        </table>
-        <p class="block-foot"><a class="link" href={resultsLink(latest.id)}>Full results →</a></p>
-      </div>
-    {/if}
-    {#if champ}
-      <div class="block">
-        <div class="block-head">
-          <p class="sched-round">Championship</p>
-        </div>
-        <h2 class="block-title"><a href={standingsLink}>{champ.series.name}</a></h2>
-        <p class="block-sub">After Round {champ.roundsRun} of {champ.roundsTotal}{#if champ.lastRound?.track}{' at '}<a class="round-link" href={resultsLink(champ.lastRound.id)} title="Round {champ.lastRound.round ?? champ.roundsRun} results">{champ.lastRound.track}</a>{/if}</p>
-        <table class="sheet">
-          <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num"><IpcTip scope="season" /></th><th class="num">Points</th></tr></thead>
-          <tbody>
-            {#each champ.standings as x, i (x.custId)}
-              <tr {...rowAttrs(x.ipc, champ.clean?.[x.custId] ?? 0, 'season', CHAMP_CLEAN_TITLE)}>
-                <td class="pos">{i + 1}{#if x.change}<span class={['chg', x.change > 0 ? 'chg-up' : 'chg-down']}>{arrow(x.change)}{Math.abs(x.change)}</span>{/if}</td>
-                <td class="drv">{driverName(x.displayName)}</td>
-                <td class="num inc">{ipcText(x.ipc)}</td>
-                <td class="num total">{x.total}</td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-        <p class="block-foot"><a class="link" href={standingsLink}>Full standings →</a></p>
-      </div>
-    {/if}
-  </section>
-{/if}
 
 <!-- The club's clean driving, race by race, at the foot. -->
 {#if clubNow}
@@ -217,13 +221,10 @@
   .club-move.chg-down { color: var(--red); }
   .club-rate :global(.rate-chart) { min-width: 0; }
 
-  /* The two tables side by side, each under its label with its link on the
-     same line, then its title and the line beneath. */
-  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 3.5rem; align-items: start; }
-  /* The two share the grid's rows (subgrid), so the sheets start on the
-     same line whatever the lines above them wrap to. */
-  .pair .block { display: grid; grid-template-rows: subgrid; grid-row: span 5; align-content: start; }
-  .block { min-width: 0; }
+  /* The two tables, one after the other in the page's single column, each
+     under its label with its title and the line beneath. */
+  /* A table on a row of its own keeps to a width the eye can cross. */
+  .block { min-width: 0; max-width: 52rem; }
   .block-head { margin: 0 0 0.5rem; }
   .block-head .sched-round { margin: 0; }
   /* The link to the full page, under what the block shows of it. */
@@ -262,8 +263,6 @@
     .hero { grid-template-columns: minmax(0, 1fr); }
     .hero-actions { grid-column: 1; grid-row: auto; margin-top: 1rem; justify-self: start; }
     .hero-title { white-space: normal; text-wrap: balance; }
-    .pair { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
-    .pair .block { grid-template-rows: auto; grid-row: auto; }
   }
   @media (max-width: 640px) {
     .home-section { margin-top: 2.5rem; padding-top: 2rem; }
