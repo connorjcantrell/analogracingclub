@@ -81,12 +81,9 @@
 
 <!-- The page runs in one column: the newest photos, the latest videos, the
      last race's top eight, then the championship's top eight. -->
-<!-- The newest race photos, one at a time, the width of the page. -->
+<!-- The newest race photos, one at a time, the width of the page; they need no label. -->
 {#if data.media.length}
   <section class="media">
-    <div class="block-head">
-      <p class="sched-round">From the track</p>
-    </div>
     <MediaCarousel items={data.media} />
   </section>
 {/if}
@@ -243,7 +240,7 @@
   .block-title a { color: inherit; text-decoration: none; }
   .block-title a:hover { color: var(--accent-ink); }
   .block-sub { margin: 0.2rem 0 1rem; color: var(--muted); font-size: 0.98rem; line-height: 1.5; }
-  .media .block-head, .home-videos .block-head { margin-bottom: 1rem; }
+  .home-videos .block-head { margin-bottom: 1rem; }
   /* The videos: one row of four, whatever the width; on a phone the row
      scrolls sideways, each thumbnail most of the screen wide. */
   .home-videos :global(.videos) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
