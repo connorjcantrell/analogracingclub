@@ -4,14 +4,14 @@
    link, the one primary action. Everything else sits in neutral greys. */
 :root {
   color-scheme: dark;
-  /* The ground is a dark charcoal: a grey, not black, with the panels a step lighter.
-     Amber is the club's colour and is not changed; on grey it reads as a
-     racing colour on bare metal. */
-  --bg: #1d1e20;
-  --panel: #27282b;
-  --panel-dim: #222326; /* halfway between the page ground and a panel */
-  --border: #35373b;
-  --rule-strong: #4c4e53;
+  /* The ground is asphalt: a dark, warm grey, not black, with the panels a
+     step lighter. Amber is the club's colour and is not changed; the warmth
+     in the grey is taken from it. */
+  --bg: #211e1b;
+  --panel: #2c2926;
+  --panel-dim: #272421; /* halfway between the page ground and a panel */
+  --border: #393734;
+  --rule-strong: #52504d;
   --text: #ebe9e3;
   --muted: #9c9a94;
   --accent: #f4a102;
