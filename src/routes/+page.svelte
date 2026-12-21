@@ -223,8 +223,8 @@
 
   /* The two tables, one after the other in the page's single column, each
      under its label with its title and the line beneath. */
-  /* A table on a row of its own keeps to a width the eye can cross. */
-  .block { min-width: 0; max-width: 52rem; }
+  /* Every section of the page is the same width: a table fills the column as the photos and videos do. */
+  .block { min-width: 0; }
   .block-head { margin: 0 0 0.5rem; }
   .block-head .sched-round { margin: 0; }
   /* The link to the full page, under what the block shows of it. */
