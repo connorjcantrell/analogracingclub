@@ -4,15 +4,22 @@
   import PageTitle from '$lib/PageTitle.svelte';
   import ConceptTip from '$lib/ConceptTip.svelte';
   import PollBoard from '$lib/PollBoard.svelte';
+  import OpeningFinalPolls from '$lib/OpeningFinalPolls.svelte';
+  import MiddleRoundsPoll from '$lib/MiddleRoundsPoll.svelte';
   import { definitionOf } from '$lib/concepts.js';
+  import { pollPage } from '$lib/poll-board.js';
 
   let { data } = $props();
   // Term summaries come from the concept graph (see $lib/concepts.js).
   const define = (slug, fallback) => definitionOf(page.data.terms, slug, fallback);
 
-  // The poll this page is for, then any schedule polls held with it, by round.
-  const polls = $derived([...data.polls].sort((a, b) => (a.rounds?.[0] ?? 0) - (b.rounds?.[0] ?? 0)));
-  const pair = $derived(polls.length > 1);
+  // The poll this page is for with any schedule polls held with it, by round,
+  // and the layout that fits them. Two layouts have a component of their own:
+  // the opening and final rounds (two polls held together), and the rounds
+  // between (one poll that fills several). See pollPage.
+  const shown = $derived(pollPage(data.polls));
+  const polls = $derived(shown.polls);
+  const pair = $derived(shown.layout === 'pair');
   const loginHref = $derived(`/login?returnTo=${encodeURIComponent(page.url.pathname)}`);
   // The server's clock against this one's, so the time left is the server's.
   const skew = $derived(new Date(data.now).getTime() - Date.now());
@@ -43,20 +50,32 @@
 </svelte:head>
 
 <div class="tv-head">
-  <PageTitle inline>{pair && polls[0].championship ? `${polls[0].championship.name}: schedule polls` : data.poll.name}</PageTitle>
+  <PageTitle inline>{shown.heading}</PageTitle>
 </div>
 <p class="lead">{define('poll', 'A named decision the club puts to its drivers: they place their stake points on its options, and one or more options win.')}<ConceptTip slug="stake-points" /></p>
 
-<div class={['boards', { pair }]}>
-  {#each polls as p (p.slug)}
-    <PollBoard poll={p} signedIn={data.signedIn} linked={data.linked} {skew} {stale} titled={pair} {loginHref} {refresh} {define} />
-  {/each}
-</div>
+{#if shown.layout === 'opening-final'}
+  <div class="boards">
+    <OpeningFinalPolls opening={polls[0]} final={polls[1]} signedIn={data.signedIn} linked={data.linked} {skew} {stale} {loginHref} {refresh} {define} />
+  </div>
+{:else if shown.layout === 'middle'}
+  <div class="boards">
+    <MiddleRoundsPoll poll={polls[0]} signedIn={data.signedIn} linked={data.linked} {skew} {stale} {loginHref} {refresh} {define} />
+  </div>
+{:else}
+  <div class={['boards', { pair, single: !pair }]}>
+    {#each polls as p (p.slug)}
+      {#if p.note && !pair}<p class="poll-note">{p.note}</p>{/if}
+      <PollBoard poll={p} signedIn={data.signedIn} linked={data.linked} {skew} {stale} titled={pair} {loginHref} {refresh} {define} />
+    {/each}
+  </div>
+{/if}
 
 <style>
   .lead { color: var(--muted); max-width: 70ch; margin: 1rem 0 0; line-height: 1.55; }
   .boards { margin-top: 1.8rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.6rem; }
-  .boards:not(.pair) { max-width: 60rem; }
+  .boards.single { max-width: 60rem; gap: 1.2rem; }
+  .poll-note { margin: 0; padding-left: 0.8rem; border-left: 2px solid var(--rule-strong); color: var(--text); font-size: 0.95rem; line-height: 1.5; max-width: 60ch; }
   @media (min-width: 900px) {
     .boards.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   }

@@ -11,7 +11,7 @@
   import ConceptTip from '$lib/ConceptTip.svelte';
   import { readJson } from '$lib/api.js';
   import { fmtInstant } from '$lib/format.js';
-  import { liveTally, winningNow, matches, timeLeft, placedOf, sameAllocations, clean } from '$lib/poll-board.js';
+  import { liveTally, electedNow, matches, timeLeft, placedOf, sameAllocations, clean } from '$lib/poll-board.js';
 
   let {
     poll,
@@ -20,6 +20,7 @@
     skew = 0, // the server's clock minus this one's, in ms
     stale = false, // the last ask for the tally failed
     titled = false, // show the poll's name (when the page shows more than one)
+    plain = false, // leave out the head and the schedule rule: a component around this board shows them once
     loginHref = '/login',
     refresh = async () => {}, // ask the page for the polls again
     define = () => undefined, // a term's summary from the concept graph
@@ -59,11 +60,14 @@
   const byKey = $derived(new Map(ranked.map((r) => [r.key, r])));
   // How many options win: the winner count, or for a schedule poll the rounds it decides.
   const cut = $derived(p.kind === 'schedule-poll' ? p.rounds.length : p.winnerCount);
-  const winning = $derived(winningNow(ranked, cut));
+  // Who would win if it closed now. In a schedule poll a track counts once, whatever its layout.
+  const elected = $derived(electedNow(ranked, cut, p.kind === 'schedule-poll'));
+  const winning = $derived(elected.in.size);
   const top = $derived(Math.max(1, ranked[0]?.points ?? 0));
   const anyPictures = $derived(p.options.some((o) => o.image));
   const wonAt = (key) => p.result?.winners.find((w) => w.key === key) ?? null;
-  const cutText = $derived(p.kind === 'schedule-poll' ? (cut === 1 ? `Takes round ${p.rounds[0]}` : `Top ${cut} take rounds ${p.rounds.join(', ')}`)
+  // A poll for several rounds elects that many tracks; which round each takes is decided afterwards.
+  const cutText = $derived(p.kind === 'schedule-poll' ? (cut === 1 ? `Takes round ${p.rounds[0]}` : `Top ${cut} get a round`)
     : p.feeds ? `Top ${cut} go through` : cut === 1 ? 'Wins' : `Top ${cut} win`);
 
   // The rows keep their places while the driver is working in the list, so a
@@ -240,6 +244,7 @@
 </script>
 
 <article class={['board', { pictured: anyPictures }]} id={p.slug}>
+  {#if !plain}
   <div class="head">
     <div class="about">
       {#if titled}<h2 class="name">{p.name}</h2>{/if}
@@ -267,6 +272,7 @@
       {/if}
     </p>
   </div>
+  {/if}
 
   {#if p.status === 'waiting'}
     <p class="note">This poll opens once {p.shortlistOf?.name} has closed and its winners are known.</p>
@@ -334,9 +340,9 @@
     <ol class={['tower', { counted, placing: canPlace }]} onpointermove={touch} onpointerdown={touch} onkeydown={touch} onfocusin={touch}>
       {#each shown as r (r.key)}
         {@const won = closed ? wonAt(r.key) : null}
-        {@const inNow = !closed && counted && r.points > 0 && r.rank <= cut}
+        {@const inNow = !closed && counted && elected.in.has(r.key)}
         {@const mv = open ? moved[r.key] : null}
-        <li class={{ in: inNow || won, backed: r.mine > 0, cutline: open && !filtering && settled && winning === cut && cut < ranked.length && r.rank === cut }}
+        <li class={{ in: inNow || won, backed: r.mine > 0, cutline: open && !filtering && settled && winning === cut && cut < ranked.length && r.key === elected.last }}
           data-cut={cutText} animate:flip={{ duration: calm ? 0 : 380 }}>
           <span class="pos">
             {#if counted && r.points > 0}<span class="rank">{r.rank}</span>{/if}
@@ -345,7 +351,8 @@
           {#if anyPictures}<span class="pic">{#if r.image}<img src={r.image} alt="" loading="lazy" decoding="async" width="160" height="90">{/if}</span>{/if}
           <span class="who">
             <span class="label">{r.label}</span>
-            {#if won}<span class="tag">{won.round != null ? `Round ${won.round}` : p.feeds ? 'Through' : 'Winner'}</span>{/if}
+            {#if won}<span class="tag">{won.round != null ? `Round ${won.round}` : p.feeds ? 'Through' : p.kind === 'schedule-poll' ? 'Elected' : 'Winner'}</span>
+            {:else if !closed && elected.passed.has(r.key)}<span class="tag off" title="A track is on a championship's schedule in one layout only. The layout with more stake points keeps it.">Behind {elected.passed.get(r.key)}</span>{/if}
             {#if !canPlace && r.mine > 0}<span class="yours">Yours {r.mine}</span>{/if}
           </span>
           {#if counted}
@@ -378,14 +385,22 @@
 
     {#if closed}
       {#each p.result.passed as x (x.key)}
-        <p class="note" title={define('no-repeat-rule')}>{x.label} was passed over here: it fills round {x.round} ({x.poll}).</p>
+        <p class="note" title={define('no-repeat-rule')}>{x.label} was passed over here:
+          {#if x.here}{x.as} is elected, and a track is on the schedule in one layout only.
+          {:else if x.round != null}{x.as === x.label ? 'it' : x.as} fills round {x.round} ({x.poll}).
+          {:else}{x.as === x.label ? 'it' : x.as} was elected by {x.poll}.{/if}</p>
       {/each}
-      {#if p.result.open.length}<p class="note">No track won round{p.result.open.length === 1 ? '' : 's'} {p.result.open.join(', ')}.</p>{/if}
+      {#if p.result.open.length && p.rounds.length > 1}<p class="note">{plural(p.result.open.length, 'round')} of this poll's {p.rounds.length} {p.result.open.length === 1 ? 'has' : 'have'} no track: too few tracks held stake points.</p>
+      {:else if p.result.open.length}<p class="note">No track won round {p.result.open.join(', ')}.</p>{/if}
+    {/if}
+    {#if p.removed?.length}
+      <p class="note" title={define('no-repeat-rule')}>Not offered here, as a track is on a championship's schedule once:
+        {#each p.removed as x, i (x.key)}{i ? '; ' : ' '}{x.label} ({x.as !== x.label ? `${x.as} ` : ''}{x.round != null ? `has round ${x.round}` : `elected by ${x.poll}`}){/each}.</p>
     {/if}
     {#if counted}
       <p class="foot">
         {p.ballots} of {plural(p.holders, 'driver')} {p.ballots === 1 ? 'has' : 'have'} a ballot in{closed ? '' : ' so far'}. {p.placed} of {p.held} stake points placed.
-        {#if open && p.kind === 'schedule-poll'}<span title={define('no-repeat-rule')}>A track fills one round only: where two polls would place it, that is settled when they close.</span>{/if}
+        {#if open && p.kind === 'schedule-poll' && !plain}<span title={define('no-repeat-rule')}>A track fills one round only: where two polls would place it, that is settled when they close.</span>{/if}
       </p>
     {/if}
   {/if}
@@ -486,6 +501,8 @@
   li.in .label { font-weight: 600; }
   .tower.counted li:not(.in) .label { color: color-mix(in srgb, var(--text) 82%, var(--muted)); }
   .tag { font-family: var(--display); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-ink); border: 1px solid var(--accent); border-radius: var(--radius); padding: 0.05rem 0.4rem; white-space: nowrap; }
+  /* Another layout of the same track is ahead of this one, so it would not be elected. */
+  .tag.off { color: var(--muted); border-color: var(--rule-strong); border-style: dashed; }
   .yours { color: var(--accent-ink); font-size: 0.85rem; white-space: nowrap; }
   .meter { flex: 1 1 6rem; min-width: 3rem; }
   .bar { display: flex; height: 0.5rem; background: var(--lane); }

@@ -34,11 +34,11 @@ test('a concept added or changed since the owner last looked is marked for revie
   const pending = [...concepts.values()].filter((c) => c.review);
   assert.deepEqual(pending.map((c) => c.slug).sort(), [
     'clean-driving-highlight', 'cleanliness-rank', 'club-rate', 'driver-account', 'fast-four', 'incidents-per-corner', 'inverted-grid',
-    'invitation', 'no-repeat-rule', 'performance-rank', 'poll-status', 'poll-winner', 'profile', 'provisional', 'qualifying-points',
-    'round-count', 'schedule-poll', 'stage', 'stake-points', 'tie-break', 'track-category',
+    'invitation', 'no-repeat-rule', 'performance-rank', 'poll', 'poll-status', 'poll-winner', 'profile', 'provisional', 'qualifying-points',
+    'round-count', 'schedule-poll', 'stage', 'stake-points', 'tally', 'tie-break', 'track-category',
   ]);
   for (const c of pending) {
-    assert.match(c.review, /^For review\. (Added|Changed) 20 December 2026/);
+    assert.match(c.review, /^For review\. (Added|Changed) 2[01] December 2026/);
     assert.notEqual(c.collection, 'For review', `${c.slug} keeps its own group`);
   }
   assert.equal(concepts.get('stake').review, null);

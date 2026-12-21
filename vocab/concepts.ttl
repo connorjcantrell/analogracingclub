@@ -1183,6 +1183,8 @@ arc:poll
     skos:hiddenLabel "vote session"@en ;
     skos:definition "A named decision the club puts to its drivers: they place their stake points on its options, and one or more options win."@en ;
     skos:example "Winter car poll, final."@en ;
+    skos:scopeNote "The admin can give a poll a short note for the drivers, shown under it on its page."@en ;
+    skos:editorialNote "For review. Added 21 December 2026: a poll can carry a short note from the admin. You asked for a note under the opening round and the final round polls; any poll can have one, and it is not a concept of its own."@en ;
     skos:narrower arc:car-poll, arc:track-poll ;
     skos:related arc:stakeholder, arc:stake-points, arc:poll-option, arc:ballot, arc:tally, arc:poll-winner, arc:stage, arc:poll-status, arc:winner-count, arc:shortlist, arc:poll-window ;
     dct:source "Conversation with Connor, December 2026" ;
@@ -1313,22 +1315,22 @@ arc:poll-status
 arc:schedule-poll
     a skos:Concept ;
     skos:prefLabel "Schedule poll"@en ;
-    skos:definition "A track poll that decides the tracks of named rounds of one championship's schedule: a single round, or several rounds filled from one tally, the track with the most stake points taking the earliest round. The admin puts its winners on the schedule."@en ;
-    skos:example "For a championship of seven rounds, rounds 1 and 7 each get a schedule poll, held at the same time and shown side by side; a third poll fills rounds 2 to 6 with its top five tracks."@en ;
+    skos:definition "A track poll that decides the tracks of named rounds of one championship's schedule: a single round, or several rounds, for which it elects that many tracks and not their order. The admin puts its winners on the schedule, and for several rounds says which round each takes."@en ;
+    skos:example "For a championship of seven rounds, rounds 1 and 7 each get a schedule poll, held at the same time and shown side by side; a third poll elects five tracks for rounds 2 to 6."@en ;
     skos:broader arc:track-poll ;
     skos:related arc:championship, arc:round-number, arc:schedule, arc:round-count, arc:poll-winner, arc:no-repeat-rule ;
     dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
-    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: the opening and closing rounds are two separate polls, so a driver has their full stake points in each; and a poll for several rounds gives the earliest round to the track with the most points."@en ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: the opening and closing rounds are two separate polls, so a driver has their full stake points in each; and a poll for several rounds gives the earliest round to the track with the most points. Also for review, 21 December 2026: the poll page has a layout of its own for the opening and final rounds held together, and one for a poll that fills the rounds between; both show the championship's rounds in a row with the ones being decided lit. The page says final round where this graph has said closing round. Changed the same day at your request: a poll for several rounds no longer gives the earliest round to the track with the most points; it elects the tracks and their order is decided afterwards."@en ;
     skos:inScheme <https://analogracingclub.com/concept> .
 
 arc:no-repeat-rule
     a skos:Concept ;
     skos:prefLabel "No-repeat rule"@en ;
-    skos:definition "A track fills at most one round of a championship's schedule. When schedule polls would place it twice, the round where it holds more stake points keeps it and the other round takes its next track; level on points, the earlier round keeps it."@en ;
+    skos:definition "A track fills at most one round of a championship's schedule, in one layout only. When schedule polls would place it twice, the round where it holds more stake points keeps it and the other round takes its next track; level on points, the earlier round keeps it. A track a poll has elected is no longer an option in the championship's polls that close after it."@en ;
     skos:example "A track tops both the opening-round poll and the closing-round poll: it opens the championship if it holds more points there, and the closing round goes to that poll's second track."@en ;
     skos:related arc:schedule, arc:poll-winner, arc:schedule-poll, arc:track ;
     dct:source "Connor's request for accounts, profiles and polls, 20 December 2026" ;
-    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: you said the opening and closing rounds cannot be the same track. This applies the rule to every schedule poll of the championship, so a track that already won a round is passed over in a later poll too."@en ;
+    skos:editorialNote "For review. Added 20 December 2026 for accounts, profiles and polls. Check: you said the opening and closing rounds cannot be the same track. This applies the rule to every schedule poll of the championship. Changed 21 December 2026 at your request: only one layout of a track can be elected in a championship, so two layouts count as the same track; and a track elected for the opening or final round is removed from the options of the poll for the rounds between, where it used to stay listed and be passed over at the close. Which track an option is comes from the track catalog; an option that was typed is read as Track - Layout."@en ;
     skos:inScheme <https://analogracingclub.com/concept> ;
     skos:topConceptOf <https://analogracingclub.com/concept> .
 
@@ -1775,4 +1777,6 @@ arc:collection-for-review
         arc:poll-status ,
         arc:schedule-poll ,
         arc:no-repeat-rule ,
-        arc:track-category .
+        arc:track-category ,
+        arc:tally ,
+        arc:poll .

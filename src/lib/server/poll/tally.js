@@ -15,8 +15,12 @@
 //   Stage          a first stage narrows the options to a shortlist; the
 //                  final stage decides between them, starting from zero
 //   No-repeat rule a track fills at most one round of a championship's
-//                  schedule; where schedule polls would place it twice, the
-//                  round where it holds more points keeps it
+//                  schedule, in one layout only; where schedule polls would
+//                  place it twice, the round where it holds more points keeps
+//                  it and the other takes its next track
+//   Order          a poll for a single round decides that round; a poll for
+//                  several rounds elects that many tracks and not their
+//                  order, which is decided afterwards
 
 /** What a poll can be. The values are the concept graph's own names. */
 export const POLL_KINDS = { car: 'car-poll', track: 'track-poll', schedule: 'schedule-poll' };
@@ -115,7 +119,7 @@ export const placedOf = (allocations) => Object.values(allocations ?? {}).reduce
  *   options  [{ key, label, order }]     ballots  iterable of { allocations }
  */
 export function tally(options, ballots) {
-  const rows = new Map(options.map((o) => [o.key, { key: o.key, label: o.label, order: o.order, points: 0, supporters: 0 }]));
+  const rows = new Map(options.map((o) => [o.key, { key: o.key, label: o.label, order: o.order, track: o.track ?? null, points: 0, supporters: 0 }]));
   for (const b of ballots) {
     for (const [key, n] of Object.entries(b.allocations ?? {})) {
       const row = rows.get(key);
@@ -127,6 +131,12 @@ export function tally(options, ballots) {
   return [...rows.values()].sort((a, b) => b.points - a.points || b.supporters - a.supporters || a.order - b.order);
 }
 
+/**
+ * What the no-repeat rule goes by: an option's track where it is known, so
+ * that two layouts of one track are the same track; otherwise the option.
+ */
+export const trackKey = (o) => o.track ?? o.key;
+
 /** A poll's winners: the top of the tally, up to the winner count, leaving out options with no points. */
 export const winnersOf = (ranked, winnerCount) => ranked.filter((r) => r.points > 0).slice(0, winnerCount);
 
@@ -136,16 +146,19 @@ export const winnersOf = (ranked, winnerCount) => ranked.filter((r) => r.points 
  * holds what earlier polls of the same championship already placed, and is
  * added to.
  *
- * Tracks are placed one at a time, the most stake points first. A poll that
- * decides several rounds fills them in round order from the top of its
- * tally. A track already on the schedule is passed over, and the poll takes
- * its next. When two polls would place the same track, the one where it
- * holds more points keeps it; level on points, the earlier round keeps it.
+ * Tracks are placed one at a time, the most stake points first. A poll for
+ * one round gives that round its track. A poll for several rounds elects
+ * that many tracks from the top of its tally and does not say which round
+ * each takes (`round` is null): their order is decided afterwards. A track
+ * already elected, in any layout, is passed over, and the poll takes its
+ * next. When two polls would place the same track, the one where it holds
+ * more points keeps it; level on points, the earlier round keeps it.
  *
- *   polls  [{ slug, rounds, ranked }]
+ *   polls  [{ slug, rounds, ranked }]      ranked rows may carry `track`
+ *   taken  Map track → { round, poll, as } (`as` is the option that holds it)
  *   →  Map slug → { placed: [{ round, key, label, points, supporters }],
- *                   passed: [{ key, label, points, round, poll }],   tracks passed over, with where they went
- *                   open: [round] }                                  rounds left without a track
+ *                   passed: [{ key, label, points, round, poll, as }],   tracks passed over, with where they went
+ *                   open: [round] }                                      as many rounds as are left without a track
  */
 export function placeTogether(polls, taken = new Map()) {
   const out = new Map(polls.map((p) => [p.slug, { placed: [], passed: [], open: [] }]));
@@ -154,9 +167,9 @@ export function placeTogether(polls, taken = new Map()) {
     let best = null;
     for (const s of state) {
       if (s.next >= s.rounds.length) continue;
-      while (s.queue.length && taken.has(s.queue[0].key)) {
+      while (s.queue.length && taken.has(trackKey(s.queue[0]))) {
         const o = s.queue.shift();
-        out.get(s.slug).passed.push({ key: o.key, label: o.label, points: o.points, ...taken.get(o.key) });
+        out.get(s.slug).passed.push({ key: o.key, label: o.label, points: o.points, ...taken.get(trackKey(o)) });
       }
       const o = s.queue[0];
       if (!o) continue;
@@ -164,10 +177,11 @@ export function placeTogether(polls, taken = new Map()) {
     }
     if (!best) break;
     const { s, o } = best;
-    const round = s.rounds[s.next];
+    // Only a poll for a single round says which round its track takes.
+    const round = s.rounds.length === 1 ? s.rounds[0] : null;
     s.next += 1;
     s.queue.shift();
-    taken.set(o.key, { round, poll: s.slug });
+    taken.set(trackKey(o), { round, poll: s.slug, as: o.label });
     out.get(s.slug).placed.push({ round, key: o.key, label: o.label, points: o.points, supporters: o.supporters });
   }
   for (const s of state) out.get(s.slug).open = s.rounds.slice(s.next);

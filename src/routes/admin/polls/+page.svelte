@@ -36,6 +36,8 @@
   let kind = $state('car-poll');
   let name = $state('');
   let optionsText = $state('');
+  // A short note for the poll, shown under it on its page.
+  let note = $state('');
   let shortlistOf = $state('');
   let winnerCount = $state(1);
   // Two stages: the first narrows the options to `narrowTo`, the final between them waits to be started.
@@ -107,7 +109,7 @@
 
   async function createPoll() {
     const body = {
-      kind, name: name.trim(), opensAt: opensAt || undefined, closesAt, stakeSeason: stakeSeason || undefined, stakePointsTotal: Number(stakeTotal),
+      kind, name: name.trim(), note: note.trim() || undefined, opensAt: opensAt || undefined, closesAt, stakeSeason: stakeSeason || undefined, stakePointsTotal: Number(stakeTotal),
       ...(shortlistOf ? { shortlistOf } : { options: optionsText.split('\n').map((x) => x.trim()).filter(Boolean) }),
       ...(isSchedule ? { championship, rounds: roundsText, roundCount: roundCount === null || roundCount === '' ? undefined : Number(roundCount), perRound }
         : { winnerCount: Number(winnerCount), ...(twoStage ? { narrowTo: Number(narrowTo) } : {}) }),
@@ -116,7 +118,7 @@
     const res = await post('/api/admin/polls', body);
     if (!res.ok) return newMsg.set(`Error: ${res.error}`, 'err');
     newMsg.set([`Created ${plural(res.polls.length, 'poll')}.`, ...(res.notes ?? [])].join(' '), 'ok');
-    name = ''; optionsText = ''; roundsText = ''; shortlistOf = '';
+    name = ''; note = ''; optionsText = ''; roundsText = ''; shortlistOf = '';
     await refresh();
   }
 
@@ -149,7 +151,11 @@
   const closeNow = (p) => confirm(`Close ${p.name} now? No ballot can be saved after this, and its winners stand.`)
     && act(p, api(p), 'PATCH', { closeNow: true }, () => `Closed ${p.name}.`);
   const retake = (p) => act(p, api(p, '/stake-points'), 'POST', null, () => `Took the stake points of ${p.name} again from ${p.stakeSeason.name}'s stake.`);
-  const putOnSchedule = (p) => act(p, api(p, '/schedule'), 'POST', null,
+  // A poll for several rounds elects tracks and not their order: the admin
+  // says which round each takes (orders: poll → round → option key).
+  let orders = $state({});
+  const setRound = (p, round, key) => { orders[p.slug] = { ...(orders[p.slug] ?? {}), [round]: key }; };
+  const putOnSchedule = (p) => act(p, api(p, '/schedule'), 'POST', p.rounds.length > 1 ? { rounds: orders[p.slug] ?? {} } : null,
     (res) => `Put on the schedule: ${res.placed.map((x) => `round ${x.round} ${x.track}`).join(', ') || 'nothing'}.`);
   const removePoll = (p) => confirm(`Delete ${p.name} and its ${plural(p.ballots, 'ballot')}? This cannot be undone.`)
     && act(p, api(p, `?confirm=${encodeURIComponent(p.slug)}`), 'DELETE', null, () => `Deleted ${p.name}.`);
@@ -158,13 +164,14 @@
   const picker = (at) => (at ? wallClock(at) : '');
   let edits = $state({});
   $effect(() => {
-    edits = Object.fromEntries(polls.map((p) => [p.slug, { name: p.name, opensAt: picker(p.opensAt), closesAt: picker(p.closesAt), winnerCount: p.winnerCount }]));
+    edits = Object.fromEntries(polls.map((p) => [p.slug, { name: p.name, note: p.note ?? '', opensAt: picker(p.opensAt), closesAt: picker(p.closesAt), winnerCount: p.winnerCount }]));
   });
   // Only what the admin changed is sent, so a moment is never rounded to the minute by passing through its picker.
   function saveEdit(p) {
     const e = edits[p.slug];
     const patch = {};
     if (e.name.trim() !== p.name) patch.name = e.name;
+    if (e.note.trim() !== (p.note ?? '')) patch.note = e.note;
     if (e.opensAt !== picker(p.opensAt)) patch.opensAt = e.opensAt;
     if (e.closesAt !== picker(p.closesAt)) patch.closesAt = e.closesAt;
     if (Number(e.winnerCount) !== p.winnerCount && p.kind !== 'schedule-poll') patch.winnerCount = Number(e.winnerCount);
@@ -284,6 +291,11 @@
   {/if}
 
   <div class="row" style="margin-top:0.8rem">
+    <label class="field wide" title="Optional. Shown under the poll on its page. Where this makes several polls, each gets it and can be given its own afterwards.">Note
+      <input type="text" maxlength="280" bind:value={note} placeholder="A line for the drivers, shown under the poll">
+    </label>
+  </div>
+  <div class="row" style="margin-top:0.8rem">
     <label class="field" title="Leave blank to open now">Opens <input type="datetime-local" bind:value={opensAt}></label>
     <label class="field">{twoStage && !isSchedule ? 'Stage 1 closes' : 'Closes'} <input type="datetime-local" bind:value={closesAt}></label>
     <label class="field" title={define('stake-points')}>Stake points from
@@ -356,6 +368,7 @@
         {#if e}
           <div class="row edit">
             <label class="field">Name <input type="text" size="24" bind:value={e.name}></label>
+            <label class="field wide" title="Shown under the poll on its page. Leave empty for none.">Note <input type="text" maxlength="280" bind:value={e.note}></label>
             <label class="field">Opens <input type="datetime-local" bind:value={e.opensAt}></label>
             <label class="field">Closes <input type="datetime-local" bind:value={e.closesAt}></label>
             {#if p.kind !== 'schedule-poll'}<label class="field">Winners <input type="number" min="1" bind:value={e.winnerCount}></label>{/if}
@@ -370,6 +383,19 @@
             <button class="btn sm" type="button" onclick={() => closeNow(p)}>Close now</button>
             <button class="btn sm" type="button" title="Take every driver's stake points again from the season's stake as it stands now" onclick={() => retake(p)}>Take stake points again</button>
           {:else if p.kind === 'schedule-poll'}
+            {#if p.rounds.length > 1}
+              <span class="order">
+                <span class="order-say">This poll elected {plural(p.result.winners.length, 'track')}, not their order. Say which round each takes:</span>
+                {#each p.rounds as r (r)}
+                  <label class="field">Round {r}
+                    <select value={orders[p.slug]?.[r] ?? ''} onchange={(e) => setRound(p, r, e.currentTarget.value)}>
+                      <option value="">No track</option>
+                      {#each p.result.winners as w (w.key)}<option value={w.key}>{w.label}</option>{/each}
+                    </select>
+                  </label>
+                {/each}
+              </span>
+            {/if}
             <button class="btn sm primary" type="button" title="Make each winning track the planned track of its round" onclick={() => putOnSchedule(p)}>Put winners on the schedule</button>
           {/if}
           <button class="btn sm danger" type="button" onclick={() => removePoll(p)}>Delete</button>
@@ -403,6 +429,12 @@
   /* Why there is nothing to pick from, on a line of its own like the picker. */
   .picker-note { display: block; width: 100%; flex: 1 1 100%; margin: 0.8rem 0 0.4rem; max-width: 62ch; }
   .picker-note code { font-size: 0.95em; }
+  /* Which round each elected track takes, on a line of its own above the buttons. */
+  .order { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; flex: 1 1 100%; }
+  .order-say { flex: 1 1 100%; color: var(--muted); font-size: 0.9rem; }
+  /* A field that takes the rest of its row: a poll's note. */
+  .field.wide { flex: 1 1 24rem; }
+  .field.wide input { flex: 1 1 auto; min-width: 12rem; }
   .picker .row { display: flex; flex-wrap: wrap; }
   .picker .row { gap: 1rem; align-items: center; }
   .picker input[type=search] { min-width: 16rem; }

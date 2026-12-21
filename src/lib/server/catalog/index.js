@@ -129,23 +129,57 @@ export function pictureIndex(series, tracks) {
   return out;
 }
 
+/**
+ * The track behind every name the track catalog knows: a layout by its label
+ * ("Lime Rock Park - Classic") and a track by its own name, each to the
+ * track's slug. Pure.   →  Map of nameKey(name) → track slug
+ */
+export function trackIndex(tracks) {
+  const out = new Map();
+  for (const t of tracks) {
+    out.set(nameKey(t.name), t.slug);
+    for (const l of t.layouts) if (!out.has(nameKey(l.label))) out.set(nameKey(l.label), t.slug);
+  }
+  return out;
+}
+
+/**
+ * Which track an option of a track poll is, so that two layouts of one track
+ * are known for the same track. An option picked from the catalog is found
+ * there. One that was typed is read as "Track - Layout": the part before the
+ * last " - " names the track (found in the catalog if it is there), and an
+ * option with no " - " is a track by itself. Pure.
+ */
+export const trackOfLabel = (index) => (label) => {
+  const whole = nameKey(label);
+  if (index.has(whole)) return index.get(whole);
+  const cut = String(label ?? '').lastIndexOf(' - ');
+  const head = cut > 0 ? nameKey(String(label).slice(0, cut)) : whole;
+  return index.get(head) ?? `name:${head}`;
+};
+
 // The pictures are asked for on every look at a poll, and the catalogs change
 // only when the app loads them or the admin names a series, so they are kept
 // for a while once read.
 const PICTURES_KEPT_MS = 5 * 60 * 1000;
-let pictures = null; // { graph, at, value }
+let pictures = null; // { graph, at, value: { pictures, tracks } }
 /** Forget the pictures read (the catalogs or a series name changed; tests swap graphs under it). */
 export const forgetPictures = () => { pictures = null; };
 
-/** The picture index, read from the catalogs in the graph. Empty when they are not loaded. */
-export async function optionPictures() {
+async function optionCatalog() {
   const g = graph();
   if (pictures && pictures.graph === g && Date.now() - pictures.at < PICTURES_KEPT_MS) return pictures.value;
   const { series, tracks } = await readCatalog();
-  const value = pictureIndex(series, tracks);
+  const value = { pictures: pictureIndex(series, tracks), tracks: trackIndex(tracks) };
   pictures = { graph: g, at: Date.now(), value };
   return value;
 }
+
+/** The picture index, read from the catalogs in the graph. Empty when they are not loaded. */
+export const optionPictures = async () => (await optionCatalog()).pictures;
+
+/** label → track, read from the track catalog in the graph (see trackOfLabel). Works with no catalog loaded. */
+export const trackResolver = async () => trackOfLabel((await optionCatalog().catch(() => ({ tracks: new Map() }))).tracks);
 
 export async function nameSeries(slug, name) {
   const { series } = await readCatalog();

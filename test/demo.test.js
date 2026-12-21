@@ -53,7 +53,7 @@ test('the placeholder accounts: an admin linked to a driver and a plain driver a
   }
 });
 
-test('the club it starts with: Fall 2026, Long Beach, an empty Winter Series and one open car poll', async () => {
+test('the club it starts with: Fall 2026, Long Beach, an empty Winter Series, one open car poll and the Winter schedule being voted on', async () => {
   useDemoStores(); forgetSnapshot(); forgetPolls();
   await loadPointsFormats();
   await seedDemoClub();
@@ -64,7 +64,13 @@ test('the club it starts with: Fall 2026, Long Beach, an empty Winter Series and
   assert.deepEqual([standings.length, standings[0].displayName, standings[0].total], [20, 'Nick Beaver', 153]);
   assert.equal((await computeStake({ seasonSlug: 'fall-2026' })).pool, 1078);
 
-  const [poll] = await pollsFor({ admin: true });
+  const all = await pollsFor({ admin: true });
+  const [poll] = all;
+  // The Winter Series' schedule: the opening and final rounds in two polls held together, each with its note, and the rounds between in one.
+  const schedule = all.filter((p) => p.kind === 'schedule-poll').sort((a, b) => a.rounds[0] - b.rounds[0]);
+  assert.deepEqual(schedule.map((p) => [p.slug, p.rounds, p.status, Boolean(p.note)]), [['winter-schedule-round-1', [1], 'open', true], ['winter-schedule-rounds-2-to-5', [2, 3, 4, 5], 'open', true], ['winter-schedule-round-6', [6], 'open', true]]);
+  assert.equal(schedule[0].group, schedule[2].group);
+  assert.notEqual(schedule[0].note, schedule[2].note);
   assert.deepEqual([poll.kind, poll.status, poll.winnerCount, poll.options.length, poll.ballots, poll.placed, poll.held], ['car-poll', 'open', 4, 8, 6, 48, 100]);
   // The two demo accounts' drivers hold stake points and have not placed them yet.
   const mine = new Map(poll.admin.drivers.map((d) => [d.custId, d]));
@@ -98,10 +104,18 @@ test('a running poll is shown at the top of the home page and has a page of its 
   const driver = { id: 'a-74088', email: 'nick@demo.test', privileges: [], driverId: 74088 };
   // Home: the open poll, and for a signed-in driver how many stake points they have placed.
   const home = await import('../src/routes/+page.server.js');
-  assert.deepEqual((await home.load({ locals: {} })).polls.map((p) => [p.slug, p.name, p.points]), [['winter-car-poll-demo', 'Winter car poll (demo)', null]]);
-  // And who leads it now: the top of the tally, three at most.
-  assert.deepEqual((await home.load({ locals: {} })).polls[0].leading, ['Lotus 49', 'NASCAR Legends (1987)', 'Legends']);
-  assert.deepEqual((await home.load({ locals: { account: driver } })).polls.map((p) => [p.points, p.placed]), [[20, 0]]);
+  // The two polls for the opening and final rounds are one entry, as they are one page.
+  assert.deepEqual((await home.load({ locals: {} })).polls.map((p) => [p.slug, p.name, p.points]), [
+    ['winter-car-poll-demo', 'Winter car poll (demo)', null],
+    ['winter-schedule-rounds-2-to-5', 'Winter Series: rounds 2 to 5', null],
+    ['winter-schedule-round-1', 'Winter Series: opening and final rounds', null],
+  ]);
+  // And who leads each now: the top of the tally, three at most; for polls held together, each round's leader.
+  const seen = (await home.load({ locals: {} })).polls;
+  assert.deepEqual(seen[0].leading, ['Lotus 49', 'NASCAR Legends (1987)', 'Legends']);
+  assert.deepEqual(seen[2].leading, ['round 1 Road America - Full Course', 'round 6 Watkins Glen International - Classic Boot']);
+  // A driver's stake points, added up across polls held together.
+  assert.deepEqual((await home.load({ locals: { account: driver } })).polls.map((p) => [p.points, p.placed]), [[20, 0], [20, 0], [40, 0]]);
   // Its own page, by its address.
   const one = await import('../src/routes/polls/[slug]/+page.server.js');
   // The page asks for this again every few seconds under the name it declares, which keeps its tally live.
@@ -123,9 +137,12 @@ test('a running poll is shown at the top of the home page and has a page of its 
   assert.equal(images[2], '/catalog/cars/classic-lotus-49.jpg');
   assert.ok(images.every((i) => i?.startsWith('/catalog/cars/')), 'every car in the demo poll is named as the catalog names it');
   await assert.rejects(async () => one.load({ locals: {}, params: { slug: 'no-such-poll' }, depends }), (e) => e.status === 404);
-  // /polls itself lists nothing: it goes to the one open poll.
+  // The opening round's page brings the final round's poll with it.
+  const rounds = await one.load({ locals: {}, params: { slug: 'winter-schedule-round-6' }, depends });
+  assert.deepEqual(rounds.polls.map((p) => p.slug).sort(), ['winter-schedule-round-1', 'winter-schedule-round-6']);
+  // /polls itself lists nothing: with several polls open it goes home, where they are shown.
   const index = await import('../src/routes/polls/+server.js');
-  await assert.rejects(async () => index.GET({ locals: {} }), (e) => e.status === 303 && e.location === '/polls/winter-car-poll-demo');
+  await assert.rejects(async () => index.GET({ locals: {} }), (e) => e.status === 303 && e.location === '/');
   // And the nav has no Polls entry.
   assert.doesNotMatch(readFileSync(new URL('../src/lib/Layout.svelte', import.meta.url), 'utf8'), /label: 'Polls'/);
 });

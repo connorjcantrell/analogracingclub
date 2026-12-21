@@ -59,7 +59,7 @@ function adminCreates(form) {
   return call(admin.polls.POST, {
     method: 'POST', account: ADMIN,
     body: {
-      kind: form.kind, name: form.name.trim(), opensAt: form.opensAt || undefined, closesAt: form.closesAt,
+      kind: form.kind, name: form.name.trim(), note: form.note?.trim() || undefined, opensAt: form.opensAt || undefined, closesAt: form.closesAt,
       stakeSeason: form.stakeSeason || undefined, stakePointsTotal: Number(form.stakeTotal ?? 100),
       ...(form.shortlistOf ? { shortlistOf: form.shortlistOf } : { options: form.optionsText.split('\n').map((x) => x.trim()).filter(Boolean) }),
       ...(schedule
@@ -149,7 +149,7 @@ test('the tally adds up the ballots; ties go to the option more drivers backed, 
   assert.deepEqual(winnersOf(tally(options, []), 2), []);
 });
 
-test('the no-repeat rule: a track fills one round, where it holds more points', () => {
+test('the no-repeat rule: a track fills one round, in one layout, where it holds more points', () => {
   const row = (key, points, supporters = 1, order = 1) => ({ key, label: key.toUpperCase(), points, supporters, order });
   // The same track tops both polls: it goes to the round where it holds more, and the other takes its next.
   let out = placeTogether([
@@ -169,9 +169,21 @@ test('the no-repeat rule: a track fills one round, where it holds more points', 
   // Different tracks on top: nothing is passed over.
   out = placeTogether([{ slug: 'r1', rounds: [1], ranked: [row('y', 5), row('x', 4)] }, { slug: 'r7', rounds: [7], ranked: [row('x', 9)] }]);
   assert.deepEqual([out.get('r1').placed[0].key, out.get('r7').placed[0].key, out.get('r1').passed.length], ['y', 'x', 0]);
-  // One poll for several rounds: the most points take the earliest round.
+  // One poll for several rounds elects that many tracks, the most points first, and not their order.
   out = placeTogether([{ slug: 'mid', rounds: [4, 2, 3], ranked: [row('a', 9), row('b', 7), row('c', 5), row('d', 1)] }]);
-  assert.deepEqual(out.get('mid').placed.map((p) => [p.round, p.key]), [[2, 'a'], [3, 'b'], [4, 'c']]);
+  assert.deepEqual(out.get('mid').placed.map((p) => [p.round, p.key]), [[null, 'a'], [null, 'b'], [null, 'c']]);
+  // Two layouts of one track are the same track: within a poll the one with more points is elected and the next track moves up.
+  const lay = (key, track, points) => ({ ...row(key, points), track });
+  out = placeTogether([{ slug: 'mid', rounds: [2, 3], ranked: [lay('lime-classic', 'lime', 9), lay('lime-gp', 'lime', 8), lay('z', 'zolder', 5)] }]);
+  assert.deepEqual(out.get('mid').placed.map((p) => p.key), ['lime-classic', 'z']);
+  assert.deepEqual(out.get('mid').passed.map((p) => [p.key, p.poll, p.as]), [['lime-gp', 'mid', 'LIME-CLASSIC']]);
+  // And across polls held together: the round where the track holds more points keeps it, whatever the layout, and the other takes its next.
+  out = placeTogether([
+    { slug: 'r1', rounds: [1], ranked: [lay('x-full', 'x', 30), lay('y', 'y', 16)] },
+    { slug: 'r7', rounds: [7], ranked: [lay('x-short', 'x', 35), lay('z', 'z', 20)] },
+  ]);
+  assert.deepEqual([out.get('r7').placed[0].key, out.get('r1').placed[0].key], ['x-short', 'y']);
+  assert.deepEqual(out.get('r1').passed.map((p) => [p.key, p.round, p.as]), [['x-full', 7, 'X-SHORT']]);
   // Too few tracks with points leaves rounds open, and an option with no points is never placed.
   out = placeTogether([{ slug: 'mid', rounds: [2, 3, 4], ranked: [row('a', 9), row('b', 0)] }]);
   assert.deepEqual([out.get('mid').placed.length, out.get('mid').open], [1, [3, 4]]);
@@ -181,7 +193,7 @@ test('the no-repeat rule: a track fills one round, where it holds more points', 
     { slug: 'r1', rounds: [1], closesAt: '2027-01-03T00:00:00Z', ranked: [row('x', 5)] },
     { slug: 'r7', rounds: [7], closesAt: '2027-01-03T00:00:00Z', ranked: [row('y', 5)] },
   ]);
-  assert.deepEqual(byRound.get('mid').placed.map((p) => [p.round, p.key]), [[2, 'q'], [3, 'r']]);
+  assert.deepEqual(byRound.get('mid').placed.map((p) => [p.round, p.key]), [[null, 'q'], [null, 'r']]);
   assert.deepEqual(byRound.get('mid').passed.map((p) => [p.key, p.round]), [['x', 1], ['y', 7]]);
 });
 
@@ -392,10 +404,19 @@ test('the admin opens voting on rounds 1 and 7 of a seven round championship: tw
   await refused({ roundsText: 'first and last' }, /is not a round number/);
   await refused({ roundsText: '1, 7', championship: 'no-such' }, /choose the championship/);
 
-  const res = await adminCreates({ ...form, roundsText: '1, 7', perRound: true });
+  await refused({ roundsText: '1, 7', perRound: true, note: 'x'.repeat(281) }, /a poll's note can be at most 280 characters/);
+  const res = await adminCreates({ ...form, roundsText: '1, 7', perRound: true, note: '  Voted on   together. ' });
   assert.equal(res.status, 200, res.body.error);
   assert.deepEqual(res.body.polls, ['winter-schedule-round-1', 'winter-schedule-round-7']);
+  // The note given when they are made is on both; each poll's own can then be written, and taken away.
+  assert.deepEqual([(await anyoneSees('winter-schedule-round-1')).note, (await anyoneSees('winter-schedule-round-7')).note], ['Voted on together.', 'Voted on together.']);
+  assert.equal((await patch('winter-schedule-round-1', { note: 'The opener: a track the grid knows.' })).status, 200);
+  assert.equal((await patch('winter-schedule-round-7', { note: '' })).status, 200);
+  assert.match((await patch('winter-schedule-round-7', { note: 'y'.repeat(300) })).body.error, /at most 280 characters/);
   const [r1, r7] = [await anyoneSees('winter-schedule-round-1'), await anyoneSees('winter-schedule-round-7')];
+  assert.deepEqual([r1.note, r7.note], ['The opener: a track the grid knows.', null]);
+  // A poll made with no note has none.
+  assert.equal((await anyoneSees('winter-car-poll')).note, null);
   assert.deepEqual([r1.name, r1.rounds, r1.roundCount, r1.winnerCount, r1.status], ['Winter schedule, round 1', [1], 7, 1, 'open']);
   assert.deepEqual([r7.name, r7.rounds, r7.roundCount, r7.championship], ['Winter schedule, round 7', [7], 7, { slug: 'winter-series', name: 'Winter Series' }]);
   // Same championship, same window: the polls page shows them side by side.
@@ -441,7 +462,7 @@ test('the opening and closing rounds cannot be the same track', async () => {
   assert.deepEqual(r7.result.passed, []);
 });
 
-test('the middle five rounds are voted on in one poll, and its top five tracks are added', async () => {
+test('the middle five rounds are voted on in one poll: the tracks already elected are not offered, and its top five are elected without an order', async () => {
   at('2027-01-12T20:00:00.000Z');
   const tracks = ['Lime Rock - Classic', 'Sebring - Club', 'Road America', 'Knockhill - Reverse', 'Belle Isle', 'Homestead Miami - Road Course B', 'Long Beach', 'Oulton Park - Fosters', 'Summit Point'];
   const res = await adminCreates({ kind: 'schedule-poll', name: 'Winter schedule, middle rounds', optionsText: tracks.join('\n'), championship: 'winter-series', roundCount: 7, roundsText: '2-6', closesAt: '2027-01-17T20:00', stakeSeason: 'fall-2026' });
@@ -450,35 +471,47 @@ test('the middle five rounds are voted on in one poll, and its top five tracks a
   const slug = res.body.polls[0];
   let p = await anyoneSees(slug);
   assert.deepEqual([p.rounds, p.winnerCount, p.roundCount, p.status], [[2, 3, 4, 5, 6], 5, 7, 'open']);
+  // Sebring opens the championship and Road America closes it, so neither is an option here.
+  assert.deepEqual(p.options.map((o) => o.label), ['Lime Rock - Classic', 'Knockhill - Reverse', 'Belle Isle', 'Homestead Miami - Road Course B', 'Long Beach', 'Oulton Park - Fosters', 'Summit Point']);
+  assert.deepEqual(p.removed.map((x) => [x.label, x.round, x.poll]), [['Sebring - Club', 1, 'Winter schedule, round 1'], ['Road America', 7, 'Winter schedule, round 7']]);
+  // Points sent for a removed track are let go, not refused: the rest of the ballot is saved.
+  assert.deepEqual((await places(slug, NB, { 'road-america': 11, 'knockhill-reverse': 9 })).body.allocations, { 'knockhill-reverse': 9 });
 
   for (const [custId, allocations] of [
-    [NB, { 'road-america': 11, 'knockhill-reverse': 9 }], [CT, { 'belle-isle': 15 }], [PN, { 'long-beach': 9 }], [CC, { 'lime-rock-classic': 5, 'oulton-park-fosters': 4 }],
+    [CT, { 'belle-isle': 15 }], [PN, { 'long-beach': 9 }], [CC, { 'lime-rock-classic': 5, 'oulton-park-fosters': 4 }],
     [AB, { 'homestead-miami-road-course-b': 7 }], [AW, { 'summit-point': 6 }], [TK, { 'sebring-club': 5 }],
   ]) assert.equal((await places(slug, custId, allocations)).status, 200);
 
   at('2027-01-18T04:00:00.000Z');
   p = await anyoneSees(slug);
   assert.deepEqual(p.result.tally.map((r) => [r.label, r.points]), [
-    ['Belle Isle', 15], ['Road America', 11], ['Knockhill - Reverse', 9], ['Long Beach', 9], ['Homestead Miami - Road Course B', 7],
-    ['Summit Point', 6], ['Lime Rock - Classic', 5], ['Sebring - Club', 5], ['Oulton Park - Fosters', 4],
+    ['Belle Isle', 15], ['Knockhill - Reverse', 9], ['Long Beach', 9], ['Homestead Miami - Road Course B', 7],
+    ['Summit Point', 6], ['Lime Rock - Classic', 5], ['Oulton Park - Fosters', 4],
   ]);
-  // The five tracks with the most points, in that order, fill rounds 2 to 6. Road America already
-  // closes the championship, so it is passed over and the next track moves up.
+  // The five tracks with the most points are elected. The poll does not say which round each takes.
   assert.deepEqual(p.result.winners.map((w) => [w.round, w.label]), [
-    [2, 'Belle Isle'], [3, 'Knockhill - Reverse'], [4, 'Long Beach'], [5, 'Homestead Miami - Road Course B'], [6, 'Summit Point'],
+    [null, 'Belle Isle'], [null, 'Knockhill - Reverse'], [null, 'Long Beach'], [null, 'Homestead Miami - Road Course B'], [null, 'Summit Point'],
   ]);
-  assert.deepEqual(p.result.passed.map((x) => [x.label, x.round]), [['Road America', 7]]);
+  assert.deepEqual(p.result.passed, []);
   assert.deepEqual(p.result.open, []);
+  // Six drivers' ballots count: the one whose only points were on Sebring has none.
+  assert.equal(p.ballots, 6);
 });
 
 test('the admin puts the winners on the schedule, and the championship now specifies seven rounds', async () => {
-  const put = (slug) => call(admin.schedule.POST, { method: 'POST', slug, account: ADMIN });
+  const put = (slug, rounds) => call(admin.schedule.POST, { method: 'POST', slug, account: ADMIN, body: rounds ? { rounds } : undefined });
   const first = await put('winter-schedule-round-7');
   assert.equal(first.status, 200, first.body.error);
   assert.deepEqual(first.body.placed, [{ round: 7, track: 'Road America' }]);
   assert.match(first.body.notes.join(' '), /Winter Series now specifies 7 rounds/);
   assert.deepEqual((await put('winter-schedule-round-1')).body.placed, [{ round: 1, track: 'Sebring - Club' }]);
-  assert.equal((await put('winter-schedule-middle-rounds')).body.placed.length, 5);
+  // The middle rounds were elected without an order: the admin says which round each takes.
+  assert.match((await put('winter-schedule-middle-rounds')).body.error, /say which round each of the 5 elected tracks takes/);
+  assert.match((await put('winter-schedule-middle-rounds', { 2: 'belle-isle', 3: 'belle-isle', 4: 'long-beach', 5: 'summit-point', 6: 'knockhill-reverse' })).body.error, /Belle Isle is given two rounds/);
+  assert.match((await put('winter-schedule-middle-rounds', { 2: 'belle-isle', 3: 'lime-rock-classic', 4: 'long-beach', 5: 'summit-point', 6: 'knockhill-reverse' })).body.error, /was not elected by this poll/);
+  const middle = await put('winter-schedule-middle-rounds', { 2: 'belle-isle', 3: 'knockhill-reverse', 4: 'long-beach', 5: 'homestead-miami-road-course-b', 6: 'summit-point' });
+  assert.equal(middle.status, 200, middle.body.error);
+  assert.equal(middle.body.placed.length, 5);
   // Only a schedule poll decides rounds.
   assert.match((await put('winter-car-final')).body.error, /only a schedule poll decides rounds/);
 

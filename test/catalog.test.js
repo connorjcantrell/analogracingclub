@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { useGraph, memoryGraph, graph } from '../src/lib/server/graph/index.js';
 import { graphs } from '../src/lib/server/graph/terms.js';
-import { parseCatalog, loadCatalog, readCatalog, nameSeries, pictureIndex, optionPictures, forgetPictures, nameKey, SERIES_NS, TRACKS_NS } from '../src/lib/server/catalog/index.js';
+import { parseCatalog, loadCatalog, readCatalog, nameSeries, pictureIndex, optionPictures, forgetPictures, nameKey, trackIndex, trackOfLabel, trackResolver, SERIES_NS, TRACKS_NS } from '../src/lib/server/catalog/index.js';
 
 test('a nested car or layout gets an address under its series or track', () => {
   const triples = parseCatalog(`@prefix arc: <https://analogracingclub.com/ns#> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix dct: <http://purl.org/dc/terms/> .
@@ -91,4 +91,22 @@ test('with no catalogs loaded there are no pictures, and nothing fails', async (
   forgetPictures();
   assert.equal((await optionPictures()).size, 0);
   assert.equal(pictureIndex([], []).size, 0);
+});
+
+test('which track an option is: two layouts of one track are the same track, picked from the catalog or typed', async () => {
+  useGraph(memoryGraph());
+  forgetPictures();
+  await loadCatalog();
+  const trackOf = await trackResolver();
+  // From the catalog: every layout of a track, and the track's bare name.
+  assert.equal(trackOf('Lime Rock Park - Classic'), trackOf('Lime Rock Park - Grand Prix'));
+  assert.equal(trackOf('Lime Rock Park - Classic'), trackOf('lime rock park'));
+  assert.notEqual(trackOf('Lime Rock Park - Classic'), trackOf('Road America - Full Course'));
+  // Typed, and not in the catalog: the part before the last " - " names the track.
+  assert.equal(trackOf('Belle Isle - 2019'), trackOf('Belle Isle'));
+  assert.equal(trackOf('Homestead Miami - Road Course B'), trackOf('homestead miami - Oval'));
+  assert.notEqual(trackOf('Belle Isle'), trackOf('Long Beach'));
+  // With no catalog at all it still tells tracks apart by name.
+  const bare = trackOfLabel(trackIndex([]));
+  assert.deepEqual([bare('Sebring - Club') === bare('Sebring - International'), bare('Sebring - Club') === bare('Road America')], [true, false]);
 });

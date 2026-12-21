@@ -36,7 +36,7 @@ export function liveTally(options, standing, saved = {}, mine = saved) {
     const s = from.get(o.key);
     const was = saved?.[o.key] ?? 0, now = mine?.[o.key] ?? 0;
     return {
-      key: o.key, label: o.label, image: o.image ?? null, order: i, mine: now,
+      key: o.key, label: o.label, image: o.image ?? null, track: o.track ?? null, order: i, mine: now,
       points: Math.max(0, (s?.points ?? 0) - was + now),
       supporters: Math.max(0, (s?.supporters ?? 0) - (was > 0 ? 1 : 0) + (now > 0 ? 1 : 0)),
     };
@@ -46,8 +46,29 @@ export function liveTally(options, standing, saved = {}, mine = saved) {
   return ranked;
 }
 
+/**
+ * The options that would win if the poll closed now: from the top of the
+ * tally, up to `cut`, those that hold points. With `oneLayout` (a schedule
+ * poll) a track counts once: a second layout of a track already in is passed
+ * over and the next option moves up, as the no-repeat rule has it.
+ *   →  { in: Set of keys, last: the key of the lowest one in, passed: Map key → the label that holds its track }
+ */
+export function electedNow(ranked, cut, oneLayout = false) {
+  const inKeys = new Set(), passed = new Map(), tracks = new Map();
+  let last = null;
+  for (const r of ranked) {
+    if (inKeys.size >= cut || !(r.points > 0)) break;
+    const track = oneLayout ? (r.track ?? r.key) : r.key;
+    if (tracks.has(track)) { passed.set(r.key, tracks.get(track)); continue; }
+    tracks.set(track, r.label);
+    inKeys.add(r.key);
+    last = r.key;
+  }
+  return { in: inKeys, last, passed };
+}
+
 /** How many of the ranked options would win if the poll closed now: the top `cut` that hold points. */
-export const winningNow = (ranked, cut) => ranked.filter((r) => r.points > 0).slice(0, Math.max(0, cut)).length;
+export const winningNow = (ranked, cut) => electedNow(ranked, cut).in.size;
 
 const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -70,4 +91,35 @@ export function timeLeft(ms) {
   if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
   if (m > 0) return `${m}m ${String(sec).padStart(2, '0')}s`;
   return `${sec}s`;
+}
+
+/** A run of round numbers in words: "2 to 6", "1 and 7", "1, 3 and 5". */
+export function roundsText(rounds) {
+  const r = [...rounds].sort((a, b) => a - b);
+  if (r.length <= 1) return r.join('');
+  if (r.length > 2 && r.every((n, i) => i === 0 || n === r[i - 1] + 1)) return `${r[0]} to ${r.at(-1)}`;
+  return `${r.slice(0, -1).join(', ')} and ${r.at(-1)}`;
+}
+
+/**
+ * The polls shown together on one page, and what kind of page that is:
+ *   opening-final  two schedule polls held together, one for round 1 and one
+ *                  for the championship's last round
+ *   middle         one schedule poll that fills several rounds
+ *   pair           other schedule polls held together
+ *   single         one poll
+ * `polls` are those of one page (a poll and any held with it), in any order.
+ *   →  { layout, polls (by round), heading }
+ */
+export function pollPage(polls) {
+  const byRound = [...polls].sort((a, b) => (a.rounds?.[0] ?? 0) - (b.rounds?.[0] ?? 0));
+  const schedule = (p) => p.kind === 'schedule-poll';
+  const [a, b] = byRound;
+  const championship = a?.championship?.name ?? '';
+  if (byRound.length === 2 && byRound.every((p) => schedule(p) && p.rounds.length === 1) && a.rounds[0] === 1 && b.rounds[0] === b.roundCount) {
+    return { layout: 'opening-final', polls: byRound, heading: `${championship}: opening and final rounds` };
+  }
+  if (byRound.length === 1 && schedule(a) && a.rounds.length > 1) return { layout: 'middle', polls: byRound, heading: `${championship}: rounds ${roundsText(a.rounds)}` };
+  if (byRound.length > 1) return { layout: 'pair', polls: byRound, heading: championship ? `${championship}: schedule polls` : a.name };
+  return { layout: 'single', polls: byRound, heading: a?.name ?? '' };
 }

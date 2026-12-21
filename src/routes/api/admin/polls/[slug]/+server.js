@@ -3,7 +3,7 @@ import { updatePoll, deletePoll, closeNow, now } from '$lib/server/poll/index.js
 
 const status = (e) => (e.message === 'poll not found' ? 404 : 400);
 
-// PATCH { name?, opensAt?, closesAt?, winnerCount?, options?, closeNow?, startNow? }:
+// PATCH { name?, note?, opensAt?, closesAt?, winnerCount?, options?, closeNow?, startNow? }:
 // only the fields given change. `closeNow` closes the poll at this moment,
 // along with any schedule polls that share its window (see closeNow).
 // `startNow` opens it at this moment: with `closesAt`, that is how the final

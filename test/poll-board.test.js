@@ -2,7 +2,7 @@
 // points, who would win now, the search, and the time left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { liveTally, winningNow, matches, timeLeft, placedOf, sameAllocations, clean } from '../src/lib/poll-board.js';
+import { liveTally, winningNow, electedNow, matches, timeLeft, placedOf, sameAllocations, clean, pollPage, roundsText } from '../src/lib/poll-board.js';
 import { tally } from '../src/lib/server/poll/tally.js';
 
 const OPTIONS = [{ key: 'a', label: 'Alpha' }, { key: 'b', label: 'Bravo' }, { key: 'c', label: 'Charlie', image: '/c.jpg' }, { key: 'd', label: 'Delta' }];
@@ -70,4 +70,34 @@ test('the time left reads short: days and hours, then hours and minutes, then mi
   assert.equal(timeLeft(45 * S + 900), '45s');
   assert.equal(timeLeft(0), null);
   assert.equal(timeLeft(-5), null);
+});
+
+test('a page of polls gets the layout that fits it: the opening and final rounds, the rounds between, or a board each', () => {
+  const schedule = (slug, rounds, roundCount = 7) => ({ slug, name: slug, kind: 'schedule-poll', rounds, roundCount, championship: { slug: 'winter', name: 'Winter Series' } });
+  // Round 1 and the last round, held together, in either order.
+  const openingFinal = pollPage([schedule('r7', [7]), schedule('r1', [1])]);
+  assert.deepEqual([openingFinal.layout, openingFinal.heading, openingFinal.polls.map((p) => p.slug)], ['opening-final', 'Winter Series: opening and final rounds', ['r1', 'r7']]);
+  // One poll that fills several rounds.
+  const middle = pollPage([schedule('mid', [2, 3, 4, 5, 6])]);
+  assert.deepEqual([middle.layout, middle.heading], ['middle', 'Winter Series: rounds 2 to 6']);
+  // Two rounds held together that are not the first and the last: a board each, side by side.
+  assert.equal(pollPage([schedule('r2', [2]), schedule('r3', [3])]).layout, 'pair');
+  assert.equal(pollPage([schedule('r1', [1]), schedule('r6', [6])]).layout, 'pair');
+  // A schedule poll for one round alone, and any other poll: one board, under the poll's own name.
+  assert.deepEqual([pollPage([schedule('r4', [4])]).layout, pollPage([{ slug: 'car', name: 'Winter car poll', kind: 'car-poll', rounds: [] }]).heading], ['single', 'Winter car poll']);
+});
+
+test('rounds read in words: a run, a pair, a list', () => {
+  assert.deepEqual([roundsText([2, 3, 4, 5, 6]), roundsText([7, 1]), roundsText([1, 3, 5]), roundsText([4]), roundsText([2, 3])], ['2 to 6', '1 and 7', '1, 3 and 5', '4', '2 and 3']);
+});
+
+test('who would be elected now: in a schedule poll a track counts once, and the next option moves up', () => {
+  const options = [{ key: 'lime-classic', label: 'Lime Rock - Classic', track: 'lime' }, { key: 'lime-gp', label: 'Lime Rock - Grand Prix', track: 'lime' }, { key: 'zolder', label: 'Zolder', track: 'zolder' }, { key: 'spa', label: 'Spa', track: 'spa' }];
+  const ranked = liveTally(options, [{ key: 'lime-classic', points: 9, supporters: 2 }, { key: 'lime-gp', points: 8, supporters: 2 }, { key: 'zolder', points: 5, supporters: 1 }, { key: 'spa', points: 0, supporters: 0 }]);
+  const two = electedNow(ranked, 2, true);
+  assert.deepEqual([[...two.in], two.last, [...two.passed]], [['lime-classic', 'zolder'], 'zolder', [['lime-gp', 'Lime Rock - Classic']]]);
+  // Where layouts are not the question (a car poll, a plain track poll) the top two are the top two.
+  assert.deepEqual([...electedNow(ranked, 2).in], ['lime-classic', 'lime-gp']);
+  // Never an option with no points, however many places are left.
+  assert.deepEqual([...electedNow(ranked, 4, true).in], ['lime-classic', 'zolder']);
 });

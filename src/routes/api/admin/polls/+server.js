@@ -6,7 +6,7 @@ export async function GET({ locals }) {
   return json(await pollsFor({ account: locals.account ?? null, admin: true }));
 }
 
-// POST { kind, name, closesAt, opensAt?, winnerCount?, options? | shortlistOf?, narrowTo?,
+// POST { kind, name, note?, closesAt, opensAt?, winnerCount?, options? | shortlistOf?, narrowTo?,
 //        stakeSeason?, stakePointsTotal?, championship?, rounds?, roundCount?, perRound? }
 // `kind` is car-poll, track-poll or schedule-poll. `options` is a list of
 // names; `shortlistOf` the slug of the poll whose winners are the options

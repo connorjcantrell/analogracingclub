@@ -41,13 +41,22 @@ import { computeStake } from '../stake/index.js';
 import { listSeasons } from '../season.js';
 import { pickStakeSeason } from '../home.js';
 import { leagueTime } from '../../format.js';
-import { POLL_KINDS, optionsAre, shareStakePoints, pollStatus, roundsOf, cleanAllocations, placedOf, tally, winnersOf, placeTogether } from './tally.js';
+import { POLL_KINDS, optionsAre, shareStakePoints, pollStatus, roundsOf, cleanAllocations, placedOf, tally, winnersOf, placeTogether, trackKey } from './tally.js';
+import { trackResolver } from '../catalog/index.js';
 
 export { POLL_KINDS };
 
 const KIND_CLASSES = { 'car-poll': ['Poll', 'CarPoll'], 'track-poll': ['Poll', 'TrackPoll'], 'schedule-poll': ['Poll', 'TrackPoll', 'SchedulePoll'] };
 const KINDS = Object.values(POLL_KINDS);
 const isSchedule = (p) => p.kind === POLL_KINDS.schedule;
+const RDFS_COMMENT = 'http://www.w3.org/2000/01/rdf-schema#comment';
+/** A poll's note, as it may be kept: one short paragraph, or null for none. */
+const NOTE_MAX = 280;
+function cleanNote(raw) {
+  const note = String(raw ?? '').trim().replace(/\s+/g, ' ');
+  if (note.length > NOTE_MAX) throw new Error(`a poll's note can be at most ${NOTE_MAX} characters`);
+  return note || null;
+}
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // The clock. Tests move it; the site never does.
@@ -66,6 +75,8 @@ export function pollTriples(p) {
     triple(P, arc('winnerCount'), int(p.winnerCount)),
     triple(P, arc('stakeSeason'), ref(ids.season(p.stakeSeason))), triple(P, arc('stakePointsTotal'), int(p.stakePointsTotal)),
   ];
+  // The admin's note for this poll, shown under it on its page.
+  if (p.note) out.push(triple(P, RDFS_COMMENT, str(p.note)));
   // A poll with no window has not been started.
   if (p.opensAt && p.closesAt) out.push(triple(P, arc('opensAt'), dateTime(p.opensAt)), triple(P, arc('closesAt'), dateTime(p.closesAt)));
   if (p.shortlistOf) out.push(triple(P, arc('shortlistOf'), ref(ids.poll(p.shortlistOf))));
@@ -113,7 +124,7 @@ export function readPolls(triples) {
     const types = new Set(g.links(P, RDF_TYPE));
     const kind = types.has(arc('SchedulePoll')) ? POLL_KINDS.schedule : types.has(arc('CarPoll')) ? POLL_KINDS.car : POLL_KINDS.track;
     return {
-      slug: tail(P), name: g.text(P, RDFS_LABEL), kind,
+      slug: tail(P), name: g.text(P, RDFS_LABEL), kind, note: g.text(P, RDFS_COMMENT) ?? null,
       opensAt: moment(g.text(P, arc('opensAt'))), closesAt: moment(g.text(P, arc('closesAt'))), createdAt: moment(g.text(P, arc('createdAt'))),
       winnerCount: g.number(P, arc('winnerCount')) ?? 1,
       stakeSeason: tail(g.link(P, arc('stakeSeason'))) || null, stakePointsTotal: g.number(P, arc('stakePointsTotal')) ?? 100,
@@ -174,7 +185,7 @@ export const loadPolls = async () => readPolls(await graph().getGraph(graphs.pol
  * closed at the same moment are placed together under the no-repeat rule.
  * Returns a Map of slug → view, in the order the polls were created.
  */
-export function workOut(polls, papers, at = new Date()) {
+export function workOut(polls, papers, at = new Date(), trackOf = null) {
   const views = new Map();
   const taken = new Map(); // championship → Map of track key → { round, poll }
   const empty = { holdings: new Map(), ballots: new Map() };
@@ -197,9 +208,20 @@ export function workOut(polls, papers, at = new Date()) {
         // Its window has opened, but the poll that gives it its options is still running.
         if (!known && status === 'open') status = 'waiting';
       }
+      // Which track each option is, where the options are tracks (see the no-repeat rule).
+      if (trackOf && p.kind !== POLL_KINDS.car) options = options.map((o) => ({ ...o, track: trackOf(o.label) }));
+      // A track elected for this championship by a poll that closed before
+      // this one is no longer an option here, in any layout: it is removed,
+      // and points that were on it are back with their drivers.
+      let removed = [];
+      const elected = isSchedule(p) ? taken.get(p.championship) : null;
+      if (elected?.size) {
+        removed = options.filter((o) => elected.has(trackKey(o))).map((o) => ({ key: o.key, label: o.label, ...elected.get(trackKey(o)) }));
+        options = options.filter((o) => !elected.has(trackKey(o)));
+      }
       const ranked = tally(options, paper.ballots.values());
       views.set(p.slug, {
-        ...p, status, options, ranked, holdings: paper.holdings, ballots: paper.ballots,
+        ...p, status, options, removed, ranked, holdings: paper.holdings, ballots: paper.ballots,
         winners: status === 'closed' && !isSchedule(p) ? winnersOf(ranked, p.winnerCount) : [],
         passed: [], open: [],
       });
@@ -217,8 +239,9 @@ export function workOut(polls, papers, at = new Date()) {
 
 /** Every poll worked out as it stands now. */
 export async function pollViews({ at = now() } = {}) {
+  const trackOf = await trackResolver();
   const { polls, papers, names } = await load();
-  return { views: workOut(polls, papers, at), names };
+  return { views: workOut(polls, papers, at, trackOf), names };
 }
 
 // --- what the pages show -------------------------------------------------
@@ -243,18 +266,24 @@ export async function pollsFor({ account = null, admin = false, at = now() } = {
   const out = [];
   for (const v of views.values()) {
     const closed = v.status === 'closed';
-    const placedAll = [...v.ballots.values()].reduce((a, b) => a + placedOf(b.allocations), 0);
+    // Only points on what is still an option count: a track elected elsewhere takes its option with it.
+    const optionKeys = new Set(v.options.map((o) => o.key));
+    const onOptions = (allocations) => Object.fromEntries(Object.entries(allocations ?? {}).filter(([key]) => optionKeys.has(key)));
+    const counted = [...v.ballots.values()].map((b) => onOptions(b.allocations)).filter((a) => Object.keys(a).length);
+    const placedAll = counted.reduce((a, allocations) => a + placedOf(allocations), 0);
     const held = [...v.holdings.values()].reduce((a, n) => a + n, 0);
     const view = {
-      slug: v.slug, name: v.name, kind: v.kind, status: v.status, opensAt: v.opensAt, closesAt: v.closesAt,
+      slug: v.slug, name: v.name, note: v.note ?? null, kind: v.kind, status: v.status, opensAt: v.opensAt, closesAt: v.closesAt,
       winnerCount: v.winnerCount, stakeSeason: { slug: v.stakeSeason, name: seasonName(v.stakeSeason) }, stakePointsTotal: v.stakePointsTotal,
       shortlistOf: v.shortlistOf ? { slug: v.shortlistOf, name: views.get(v.shortlistOf)?.name ?? v.shortlistOf, closed: views.get(v.shortlistOf)?.status === 'closed' } : null,
       // The poll that takes its shortlist from this one, when this is a first stage.
       feeds: feedOf.has(v.slug) ? { slug: feedOf.get(v.slug).slug, name: feedOf.get(v.slug).name } : null,
       championship: v.championship ? { slug: v.championship, name: championshipName(v.championship) } : null,
       rounds: v.rounds, roundCount: v.roundCount,
-      options: v.options.map((o) => ({ key: o.key, label: o.label })),
-      ballots: v.ballots.size, holders: v.holdings.size, held, placed: placedAll,
+      options: v.options.map((o) => ({ key: o.key, label: o.label, track: o.track ?? null })),
+      // Tracks that were options and are not any more: elected for this championship by a poll that closed earlier.
+      removed: v.removed.map((x) => ({ key: x.key, label: x.label, round: x.round, as: x.as, poll: views.get(x.poll)?.name ?? x.poll })),
+      ballots: counted.length, holders: v.holdings.size, held, placed: placedAll,
       // Schedule polls of one championship that share a window are shown side by side.
       group: isSchedule(v) && v.closesAt ? `${v.championship}|${v.opensAt}|${v.closesAt}` : null,
       // The tally as it stands, for everyone, from the moment the poll opens:
@@ -265,14 +294,14 @@ export async function pollsFor({ account = null, admin = false, at = now() } = {
       result: closed ? {
         tally: v.ranked.map(row),
         winners: v.winners.map((w) => ({ key: w.key, label: w.label, points: w.points, round: w.round ?? null })),
-        passed: v.passed.map((x) => ({ key: x.key, label: x.label, points: x.points, round: x.round, poll: views.get(x.poll)?.name ?? x.poll })),
+        passed: v.passed.map((x) => ({ key: x.key, label: x.label, points: x.points, round: x.round, as: x.as, poll: views.get(x.poll)?.name ?? x.poll, here: x.poll === v.slug })),
         open: v.open,
       } : null,
       mine: null, admin: null,
     };
     if (custId != null) {
       const points = v.holdings.get(custId) ?? 0;
-      const allocations = v.ballots.get(custId)?.allocations ?? {};
+      const allocations = onOptions(v.ballots.get(custId)?.allocations);
       view.mine = { points, allocations, placed: placedOf(allocations), savedAt: v.ballots.get(custId)?.savedAt ?? null };
     }
     if (admin) {
@@ -345,7 +374,7 @@ const replacePoll = (p) => rewrite(graphs.polls, (before) => {
 
 /**
  * Create a poll, as the admin page asks for it:
- *   { kind, name, slug?, opensAt?, closesAt, winnerCount?, options? | shortlistOf?, narrowTo?,
+ *   { kind, name, note?, slug?, opensAt?, closesAt, winnerCount?, options? | shortlistOf?, narrowTo?,
  *     stakeSeason?, stakePointsTotal?, championship?, rounds?, roundCount?, perRound? }
  *
  * `narrowTo` makes it a two-stage poll: stage 1, with the window given,
@@ -394,7 +423,8 @@ export async function createPoll(input = {}) {
     shortlistOf = source.slug;
   } else options = cleanOptions(input.options ?? []);
 
-  const common = { kind, opensAt, closesAt, createdAt: at, stakeSeason: season.slug, stakePointsTotal, shortlistOf, options, championship: null, rounds: [], roundCount: null };
+  // The note given here goes on every poll this makes; each poll's can be changed afterwards.
+  const common = { kind, note: cleanNote(input.note), opensAt, closesAt, createdAt: at, stakeSeason: season.slug, stakePointsTotal, shortlistOf, options, championship: null, rounds: [], roundCount: null };
   const twoStage = input.narrowTo != null && input.narrowTo !== '';
   let plans;
   if (kind === POLL_KINDS.schedule) {
@@ -459,6 +489,8 @@ export async function updatePoll(slug, patch = {}) {
     if (!name) throw new Error('name the poll');
     next.name = name;
   }
+  // An empty note takes the note away.
+  if (patch.note != null) next.note = cleanNote(patch.note);
   if (patch.opensAt != null && patch.opensAt !== '') next.opensAt = when(patch.opensAt, 'opens').toISOString();
   if (patch.closesAt != null && patch.closesAt !== '') next.closesAt = when(patch.closesAt, 'closes').toISOString();
   // Giving a poll that was not started a window starts it (or schedules it).
@@ -562,26 +594,43 @@ export async function retakeStakePoints(slug) {
  * lengthened to the poll's round count if it is shorter, and nothing else
  * about a round changes. Returns { championship, placed: [{ round, track }], open: [round], notes }.
  */
-export async function putOnSchedule(slug) {
+export async function putOnSchedule(slug, assign = null) {
   const { views } = await pollViews();
   const v = views.get(slug);
   if (!v) throw new Error('poll not found');
   if (!isSchedule(v)) throw new Error('only a schedule poll decides rounds of a schedule');
   if (v.status !== 'closed') throw new Error('this poll has not closed, so it has no winners yet');
+  // A poll for several rounds elects its tracks and not their order: the
+  // admin says which round each takes, `assign` being round → option key.
+  let winners = v.winners;
+  if (v.rounds.length > 1) {
+    const given = Object.entries(assign ?? {}).filter(([, key]) => key != null && key !== '').map(([round, key]) => [Number(round), String(key)]);
+    if (given.length !== v.winners.length) throw new Error(`say which round each of the ${plural(v.winners.length, 'elected track')} takes: this poll does not decide their order`);
+    const seen = new Set();
+    winners = given.map(([round, key]) => {
+      const won = v.winners.find((w) => w.key === key);
+      if (!v.rounds.includes(round)) throw new Error(`round ${round} is not one this poll decides`);
+      if (!won) throw new Error(`"${key}" was not elected by this poll`);
+      if (seen.has(key)) throw new Error(`${won.label} is given two rounds`);
+      seen.add(key);
+      return { ...won, round };
+    }).sort((a, b) => a.round - b.round);
+  }
   const club = await loadClub();
   const championship = club.championships.find((c) => c.slug === v.championship);
   if (!championship) throw new Error('the championship this poll decides no longer exists');
-  const length = Math.max(championship.schedule.length, v.roundCount ?? 0, ...v.winners.map((w) => w.round));
+  const length = Math.max(championship.schedule.length, v.roundCount ?? 0, ...winners.map((w) => w.round));
   const schedule = Array.from({ length }, (_, n) => {
     const planned = championship.schedule.find((r) => r.round === n + 1) ?? {};
-    const won = v.winners.find((w) => w.round === n + 1);
+    const won = winners.find((w) => w.round === n + 1);
     return { track: won ? won.label : planned.track ?? null, date: planned.date ?? null, doublePoints: planned.doublePoints === true };
   });
   await updateChampionship(championship.slug, { schedule });
   const notes = [];
   if (length > championship.schedule.length) notes.push(`${championship.name} now specifies ${plural(length, 'round')}.`);
-  if (v.open.length) notes.push(`No track won round${v.open.length === 1 ? '' : 's'} ${v.open.join(', ')}: too few options held stake points. ${v.open.length === 1 ? 'It is' : 'They are'} left as ${v.open.length === 1 ? 'it was' : 'they were'}.`);
-  return { championship: championship.slug, placed: v.winners.map((w) => ({ round: w.round, track: w.label })), open: v.open, notes };
+  if (v.open.length && v.rounds.length > 1) notes.push(`${plural(v.open.length, 'round')} of this poll's ${v.rounds.length} ${v.open.length === 1 ? 'has' : 'have'} no track: too few options held stake points.`);
+  else if (v.open.length) notes.push(`No track won round${v.open.length === 1 ? '' : 's'} ${v.open.join(', ')}: too few options held stake points. ${v.open.length === 1 ? 'It is' : 'They are'} left as ${v.open.length === 1 ? 'it was' : 'they were'}.`);
+  return { championship: championship.slug, placed: winners.map((w) => ({ round: w.round, track: w.label })), open: v.open, notes };
 }
 
 // --- what a driver does --------------------------------------------------
@@ -605,7 +654,11 @@ export async function saveBallot(slug, custId, allocations) {
   const driver = Number(custId);
   const points = v.holdings.get(driver) ?? 0;
   if (!points) throw new Error('you hold no stake points in this poll');
-  const clean = cleanAllocations(allocations, { options: v.options, points });
+  // A page left open may still hold points on a track that has since been
+  // elected elsewhere and removed from this poll: those are let go, not refused.
+  const gone = new Set(v.removed.map((x) => x.key));
+  const still = allocations && typeof allocations === 'object' && !Array.isArray(allocations) ? Object.fromEntries(Object.entries(allocations).filter(([key]) => !gone.has(key))) : allocations;
+  const clean = cleanAllocations(still, { options: v.options, points });
   const savedAt = at.toISOString();
   await editPaper(slug, (paper) => {
     if (Object.keys(clean).length) paper.ballots.set(driver, { savedAt, allocations: clean }); else paper.ballots.delete(driver);

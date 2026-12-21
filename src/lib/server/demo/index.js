@@ -10,7 +10,9 @@
 //   - the Fall 2026 championship (six rounds) and the Long Beach single
 //     session, uploaded from data/ through the same path the admin page uses,
 //     and an empty Winter Series to try a schedule poll on;
-//   - one open car poll with a few ballots already placed;
+//   - one open car poll with a few ballots already placed, and the Winter
+//     Series' schedule being voted on: the opening and final rounds in two
+//     polls held together, and the rounds between in one;
 //   - two placeholder accounts in an accounts file that is also in memory:
 //     an admin linked to one driver and a plain driver account (see ACCOUNTS).
 //
@@ -29,7 +31,8 @@ import { useStore, memoryStore } from '../store/index.js';
 import { createSeason, seasonDate, listSeasons } from '../season.js';
 import { createChampionship, updateChampionship } from '../club/championships.js';
 import { uploadEvent } from '../upload/index.js';
-import { createPoll, saveBallot } from '../poll/index.js';
+import { createPoll, updatePoll, saveBallot } from '../poll/index.js';
+import { slugify } from '../club/index.js';
 import { createAccount } from '../account/auth.js';
 
 export const DEMO = process.env.ARC_DEMO === '1';
@@ -77,6 +80,10 @@ const eventFile = (id) => readFileSync(join(process.cwd(), 'data', `eventresult-
 // Named as the car catalog names them, which is how the admin's picker writes
 // them, so the poll page finds their pictures.
 const CARS = ['Supercars Gen 3', 'NASCAR Legends (1987)', 'Lotus 49', 'Lotus 79', 'Mazda MX-5 Cup', 'Legends', 'Late Model Stock', 'Street Stock'];
+// The Winter Series' schedule, named as the track catalog names its layouts.
+const TRACKS = ['Road America - Full Course', 'Sebring International Raceway - International', 'Lime Rock Park - Classic', 'Knockhill Racing Circuit - International', 'Summit Point Raceway - Summit Point Raceway',
+  'Oulton Park Circuit - Fosters', 'Watkins Glen International - Classic Boot', 'Virginia International Raceway - Full Course', 'Mid-Ohio Sports Car Course - Full Course', 'Brands Hatch Circuit - Indy'];
+const on = (label, n) => ({ [slugify(label)]: n });
 // A few drivers have already placed their stake points; the two with demo accounts have not.
 const BALLOTS = [
   [118581, { 'lotus-49': 15 }], [17869, { 'nascar-legends-1987': 6, legends: 4 }], [1126243, { 'supercars-gen-3': 5, 'lotus-79': 2 }],
@@ -116,6 +123,16 @@ export async function seedDemoClub() {
   await createChampionship({ slug: 'winter-series', name: 'Winter Series', season: 'winter-26-27', pointsFormat: 'fast-four/v2', droppedRounds: 1, rounds: 6 });
 
   const week = 7 * 24 * 60 * 60 * 1000;
+  // The schedule polls: the opening and final rounds in two polls held
+  // together, and the rounds between in one. Each has the admin's note.
+  const { polls: [opening, final] } = await createPoll({ kind: 'schedule-poll', name: 'Winter schedule', championship: 'winter-series', rounds: '1, 6', perRound: true, options: TRACKS, closesAt: new Date(Date.now() + 5 * week / 7), stakeSeason: 'fall-2026' });
+  await updatePoll(opening, { note: 'The opener. Somewhere most of the grid already knows, so the first heat is about racing and not about learning the track.' });
+  await updatePoll(final, { note: 'The finale, with double points on the line. Vote for the track you want the title decided on.' });
+  const { polls: [middle] } = await createPoll({ kind: 'schedule-poll', name: 'Winter schedule, rounds 2 to 5', championship: 'winter-series', rounds: '2-5', options: TRACKS, closesAt: new Date(Date.now() + 6 * week / 7), stakeSeason: 'fall-2026',
+    note: 'Four rounds from one vote. Spread your points across the tracks you want; the top four get a round each.' });
+  for (const [custId, allocations] of [[118581, on(TRACKS[0], 9)], [17869, { ...on(TRACKS[2], 4), ...on(TRACKS[0], 3) }], [1142650, on(TRACKS[5], 6)]]) await saveBallot(opening, custId, allocations);
+  for (const [custId, allocations] of [[118581, on(TRACKS[0], 6)], [17869, on(TRACKS[6], 7)], [16632, on(TRACKS[7], 5)]]) await saveBallot(final, custId, allocations);
+  for (const [custId, allocations] of [[118581, { ...on(TRACKS[1], 6), ...on(TRACKS[6], 5) }], [17869, { ...on(TRACKS[2], 5), ...on(TRACKS[8], 4) }], [1142650, { ...on(TRACKS[5], 4), ...on(TRACKS[1], 2) }], [886440, on(TRACKS[9], 4)]]) await saveBallot(middle, custId, allocations);
   const { polls: [slug] } = await createPoll({ kind: 'car-poll', name: 'Winter car poll (demo)', options: CARS, winnerCount: 4, closesAt: new Date(Date.now() + week), stakeSeason: 'fall-2026' });
   for (const [custId, allocations] of BALLOTS) await saveBallot(slug, custId, allocations);
 }
