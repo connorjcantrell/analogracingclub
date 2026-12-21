@@ -416,17 +416,21 @@ footer a:hover { color: var(--text); }
   header.nav-open .nav-toggle span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
   header.nav-open .nav-toggle span:nth-child(2) { opacity: 0; }
   header.nav-open .nav-toggle span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
-  /* The menu unfolds beneath the bar: a quick slide on its height with a
-     fade, and the same back. Closed, it is out of the tab order too. */
+  /* The menu unfolds beneath the bar, over the page: a quick slide on its
+     height with a fade, and the same back. It hangs from the bar rather than
+     growing it, so opening it moves nothing (a bar that grew would shift the
+     scroll position by the menu's height, and that counts as scrolling away).
+     Closed, it is out of the tab order too. */
   header nav {
-    order: 2; width: 100%; flex-direction: column; gap: 0; margin: 0;
-    border-top: var(--rule); border-top-width: 0;
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 40;
+    display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0 var(--gutter);
+    background: var(--bg); border-bottom: var(--rule); border-bottom-width: 0;
     max-height: 0; overflow: hidden; opacity: 0; visibility: hidden;
-    transition: max-height 0.2s ease, opacity 0.15s ease, margin 0.2s ease, visibility 0s linear 0.2s;
+    transition: max-height 0.2s ease, opacity 0.15s ease, visibility 0s linear 0.2s;
   }
   header.nav-open nav {
-    max-height: 24rem; opacity: 1; visibility: visible; margin-top: 0.7rem; border-top-width: 1px;
-    transition: max-height 0.2s ease, opacity 0.15s ease 0.05s, margin 0.2s ease, visibility 0s;
+    max-height: 24rem; opacity: 1; visibility: visible; border-bottom-width: 1px;
+    transition: max-height 0.2s ease, opacity 0.15s ease 0.05s, visibility 0s;
   }
   header nav a { padding: 0.8rem 0; border-bottom: var(--rule); font-size: 1rem; }
   header nav a:last-child { border-bottom: 0; }
