@@ -65,6 +65,8 @@
   const winning = $derived(elected.in.size);
   const top = $derived(Math.max(1, ranked[0]?.points ?? 0));
   const anyPictures = $derived(p.options.some((o) => o.image));
+  // Cars are listed with their place. Tracks are not: the points say it, and the line shows who is in.
+  const numbered = $derived(p.kind === 'car-poll');
   const wonAt = (key) => p.result?.winners.find((w) => w.key === key) ?? null;
   // A poll for several rounds elects that many tracks; which round each takes is decided afterwards.
   const cutText = $derived(p.kind === 'schedule-poll' ? (cut === 1 ? `Takes round ${p.rounds[0]}` : `Top ${cut} get a round`)
@@ -332,22 +334,24 @@
 
     {#if counted}
       <div class={['caps', { pictured: anyPictures }]} aria-hidden="true">
-        <span class="c-pos"></span>{#if anyPictures}<span class="c-pic"></span>{/if}<span class="c-who">{thing}</span>
+        {#if numbered}<span class="c-pos"></span>{/if}{#if anyPictures}<span class="c-pic"></span>{/if}<span class="c-who">{thing}</span>
         <span class="c-pts">Stake points</span>{#if canPlace}<span class="c-step">Yours</span>{/if}
       </div>
     {/if}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <ol class={['tower', { counted, placing: canPlace }]} onpointermove={touch} onpointerdown={touch} onkeydown={touch} onfocusin={touch}>
+    <ol class={['tower', { counted, placing: canPlace, numbered }]} onpointermove={touch} onpointerdown={touch} onkeydown={touch} onfocusin={touch}>
       {#each shown as r (r.key)}
         {@const won = closed ? wonAt(r.key) : null}
         {@const inNow = !closed && counted && elected.in.has(r.key)}
         {@const mv = open ? moved[r.key] : null}
         <li class={{ in: inNow || won, backed: r.mine > 0, cutline: open && !filtering && settled && winning === cut && cut < ranked.length && r.key === elected.last }}
           data-cut={cutText} animate:flip={{ duration: calm ? 0 : 380 }}>
-          <span class="pos">
-            {#if counted && r.points > 0}<span class="rank">{r.rank}</span>{/if}
-            {#if mv}<span class={['mv', mv.by > 0 ? 'up' : 'down']} title={mv.by > 0 ? `Up ${mv.by}` : `Down ${-mv.by}`}>{mv.by > 0 ? '▲' : '▼'}</span>{/if}
-          </span>
+          {#if numbered}
+            <span class="pos">
+              {#if counted && r.points > 0}<span class="rank">{r.rank}</span>{/if}
+              {#if mv}<span class={['mv', mv.by > 0 ? 'up' : 'down']} title={mv.by > 0 ? `Up ${mv.by}` : `Down ${-mv.by}`}>{mv.by > 0 ? '▲' : '▼'}</span>{/if}
+            </span>
+          {/if}
           {#if anyPictures}<span class="pic">{#if r.image}<img src={r.image} alt="" loading="lazy" decoding="async" width="160" height="90">{/if}</span>{/if}
           <span class="who">
             <span class="label">{r.label}</span>
@@ -551,6 +555,9 @@
     }
     .tower:not(.counted) li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who step"; }
     .tower.counted:not(.placing) li { grid-template-columns: 1.9rem minmax(0, 1fr) auto; grid-template-areas: "pos who who" "pos meter pts"; }
+    /* With no place numbers (track polls) the name starts the row. */
+    .tower.counted:not(.numbered) li { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "who who step" "meter pts step"; }
+    .tower.counted:not(.numbered):not(.placing) li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who who" "meter pts"; }
     .pos { grid-area: pos; align-self: start; padding-top: 0.1rem; }
     .rank { font-size: 1.2rem; }
     .who { grid-area: who; }
