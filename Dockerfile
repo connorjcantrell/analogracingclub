@@ -20,6 +20,9 @@ COPY --from=build /app/build ./build
 COPY src/lib ./src/lib
 # The concept graph, loaded into Fluree at start.
 COPY vocab ./vocab
+# The car and track catalogs, loaded into Fluree at start: the poll form's
+# picker reads them from there. (Their pictures are in static/, so in build/.)
+COPY catalog ./catalog
 
 ENV NODE_ENV=production
 ENV PORT=8004

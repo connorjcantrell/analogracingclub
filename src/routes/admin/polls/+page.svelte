@@ -61,7 +61,14 @@
   let renaming = $state(null);
   let newName = $state('');
   let pickMsg = $state('');
-  const loadCatalog = async () => { catalog = await fetch('/api/admin/catalog').then((r) => (r.ok ? r.json() : null)).catch(() => null); };
+  // `catalogState` says why there is nothing to pick from when there is not:
+  // the catalogs could not be read, or they are empty (the server could not
+  // load the catalog files when it started).
+  let catalogState = $state('loading');
+  const loadCatalog = async () => {
+    catalog = await fetch('/api/admin/catalog').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    catalogState = !catalog ? 'unread' : catalog.series?.length || catalog.tracks?.length ? 'ready' : 'empty';
+  };
   $effect(() => { loadCatalog(); });
   const optionLines = $derived(optionsText.split('\n').map((x) => x.trim()).filter(Boolean));
   const isPicked = (label) => optionLines.includes(label);
@@ -216,7 +223,11 @@
     <p class="desc" style="margin-top:0.6rem">Stage 1 uses the window below and selects {narrowTo}. The final between those {narrowTo} is made now but not started: start it from the list below once stage 1 has closed. It starts from zero, and every driver holds their full stake points in it again.</p>
   {/if}
   {#if !shortlistOf}
-    {#if catalog}
+    {#if catalogState === 'empty'}
+      <p class="msg err picker-note" role="status">The car and track catalogs are empty, so there is nothing to pick from. The server loads them when it starts, from <code>catalog/cars.ttl</code> and <code>catalog/tracks.ttl</code>; its log says why if that failed. Until then, type the options below.</p>
+    {:else if catalogState === 'unread'}
+      <p class="msg err picker-note" role="status">The car and track catalogs could not be read just now. Reload the page to try again, or type the options below.</p>
+    {:else if catalog}
       <div class="picker">
         <div class="row">
           <input type="search" placeholder={wantsTracks ? 'Find a track or layout' : 'Find a series'} bind:value={pickFilter}>
@@ -380,6 +391,9 @@
   .edit { margin: 1rem 0 0.8rem; }
   /* The catalog picker above the options box. */
   .picker { display: block; width: 100%; flex: 1 1 100%; margin: 0.8rem 0 0.4rem; }
+  /* Why there is nothing to pick from, on a line of its own like the picker. */
+  .picker-note { display: block; width: 100%; flex: 1 1 100%; margin: 0.8rem 0 0.4rem; max-width: 62ch; }
+  .picker-note code { font-size: 0.95em; }
   .picker .row { display: flex; flex-wrap: wrap; }
   .picker .row { gap: 1rem; align-items: center; }
   .picker input[type=search] { min-width: 16rem; }
