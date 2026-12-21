@@ -1,5 +1,5 @@
 <script>
-  import { IPC_WATCH, IPC_LIMIT, IPC_GRACE_RACES } from '$lib/stake-rules.js';
+  import { IPC_LIMIT, IPC_GRACE_RACES } from '$lib/stake-rules.js';
   import { DISCORD_URL } from '$lib/links.js';
   import FormatExplainer from '$lib/FormatExplainer.svelte';
   import { FORMAT_SECTIONS } from '$lib/format-sections.js';
@@ -53,7 +53,7 @@
 
 <section class="about-block" id="culture">
   <h3>Culture</h3>
-  <p>We are a club with no race officials and no penalties, so respect for each other comes first. Race hard, but treat other drivers like teammates. Avoiding contact matters more than gaining a position. Settle incidents directly and respectfully after the race. The one hard line is incidents per corner: a driver at or over {IPC_LIMIT.toFixed(3)} in the championship standings is driving more aggressively than the club allows, has {IPC_GRACE_RACES} races to bring it under, and sits out the rest of the season if still over, welcome back the next. The site shows the rate on every result, in the standings and on the Stake page, yellow from {IPC_WATCH.toFixed(3)} and red at the limit.</p>
+  <p>We are a club with no race officials and no penalties, so respect for each other comes first. Race hard, but treat other drivers like teammates. Avoiding contact matters more than gaining a position. Settle incidents directly and respectfully after the race. The one hard line is incidents per corner: a driver at or over {IPC_LIMIT.toFixed(3)} in the championship standings is driving more aggressively than the club allows, has {IPC_GRACE_RACES} races to bring it under, and sits out the rest of the season if still over, welcome back the next. The site shows the rate on every result, in the standings and on the Stake page, in red at the limit.</p>
   <ol class="rules">
     {#each RULES as [lead, rest] (lead)}<li><strong>{lead}</strong> {rest}</li>{/each}
   </ol>

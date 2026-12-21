@@ -102,38 +102,34 @@ export function eventTally(sub) {
  * The club's limit on incidents per corner: a driver at or over IPC_LIMIT in
  * the championship standings is driving more aggressively than the club
  * allows. They have two races to bring it under; still over after that, they
- * sit out the rest of the season, and are welcome back the next. From
- * IPC_WATCH up to the limit is the warning band. Both are read against the
- * same rate the standings show, and for reference a race with four incident
- * points comes to about 0.025, varying with the track.
+ * sit out the rest of the season, and are welcome back the next. It is read
+ * against the same rate the standings show, and for reference a race with
+ * four incident points comes to about 0.025, varying with the track.
  */
-export const IPC_WATCH = 0.04;
 export const IPC_LIMIT = 0.05;
 /** How many races a driver over the limit has to bring it under. */
 export const IPC_GRACE_RACES = 2;
 
-/** Pure. 'over' at the limit or above, 'watch' from IPC_WATCH up to it, null beneath (or with no rate). */
-export const ipcBand = (ipc) => (ipc == null ? null : ipc >= IPC_LIMIT ? 'over' : ipc >= IPC_WATCH ? 'watch' : null);
+/** Pure. 'over' at the limit or above, null beneath (or with no rate). */
+export const ipcBand = (ipc) => (ipc == null ? null : ipc >= IPC_LIMIT ? 'over' : null);
 
 const ipc3 = (v) => v.toFixed(3);
-/** What a rate in red means on hover (near the limit, or over it), by what the rate covers: one race, or a season's standings. */
+/** What a rate in red means on hover (over the limit), by what the rate covers: one race, or a season's standings. */
 export const IPC_TITLES = {
   race: {
-    watch: `Close to the club's limit in this race (${ipc3(IPC_WATCH)} to ${ipc3(IPC_LIMIT)} incidents per corner). The rate that counts is the one in the championship standings.`,
     over: `Over the club's limit in this race (${ipc3(IPC_LIMIT)} incidents per corner or more). One race over is a warning; the rate that counts is the one in the championship standings.`,
   },
   season: {
-    watch: `Close to the club's limit (${ipc3(IPC_WATCH)} to ${ipc3(IPC_LIMIT)} incidents per corner). Under ${ipc3(IPC_WATCH)} is comfortably clear.`,
     over: `Over the club's limit (${ipc3(IPC_LIMIT)} incidents per corner or more): ${IPC_GRACE_RACES} races to bring it under, or the rest of the season out.`,
   },
 };
 
 /**
  * Pure. The band a driver's row carries, which colours its incidents-per-corner
- * figure: `{ band, title, level }`, where band is
- * 'over' or 'watch' from the rate against the club's limit, else 'clean' with
- * its level (0–1) when the driver is cleaner than the median, else null. The
- * limit outranks the green: a driver over it is never shown as clean.
+ * figure: `{ band, title, level }`, where band is 'over' when the rate is at
+ * the club's limit or above, else 'clean' with its level (0–1) when the driver
+ * is cleaner than the median, else null. The limit outranks the green: a
+ * driver over it is never shown as clean.
  * `scope` is 'race' or 'season' and picks the titles; `cleanTitle` is the
  * green's own, since each page's green is read against a different field.
  */

@@ -15,7 +15,7 @@
   --text: #ebe9e3;
   --muted: #9c9a94;
   --accent: #f4a102;
-  --accent-ink: var(--accent); /* amber as text: links, the live figure and the incidents-per-corner warning (not points: see .total) */
+  --accent-ink: var(--accent); /* amber as text: links and the live figure (not points: see .total) */
   --accent-soft: #ffc24d; /* amber text on hover */
   --accent-dim: rgba(244, 161, 2, 0.13);
   --on-accent: #141516;
@@ -163,8 +163,8 @@ tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover td { background-image: linear-gradient(var(--hover), var(--hover)); }
 td { color: var(--text); font-weight: 400; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-/* Points are in the page's own ink, not amber: amber beside the incidents-per-corner
-   column is that column's warning, and an amber total next to it blurred the two. */
+/* Points are in the page's own ink, not amber, so the incidents-per-corner
+   column's colours are the only ones in a row. */
 .total { font-family: var(--display); font-weight: 600; font-size: 1.05rem; color: var(--text); }
 /* A standings round discarded by the series' drop rule. */
 .dropped { color: var(--muted); text-decoration: line-through; }
@@ -758,12 +758,10 @@ tr.clean {
   background-image: linear-gradient(to right, color-mix(in srgb, var(--green) calc(var(--clean) * var(--clean-max)), transparent), transparent 85%);
 }
 /* The club's limit on incidents per corner (see stake-rules.js IPC_LIMIT):
-   from IPC_WATCH up to it the figure is amber, a warning; at or over it, red.
-   The row's title says which. A figure in either band is never also green. */
-/* The warning is the club's amber. Points are no longer amber (see .total), so here it means one thing. */
-tr.watch { --rate-ink: var(--accent); }
+   at or over it the figure is red. The row's title says so. A figure over
+   the limit is never also green. */
 tr.over { --rate-ink: var(--red); }
-tr.clean td.inc, tr.clean td.ipc, tr.watch td.inc, tr.watch td.ipc, tr.over td.inc, tr.over td.ipc { color: var(--rate-ink); }
+tr.clean td.inc, tr.clean td.ipc, tr.over td.inc, tr.over td.ipc { color: var(--rate-ink); }
 tr.over td.inc, tr.over td.ipc { font-weight: 600; }
 
 .chg { display: inline-block; vertical-align: middle; margin-left: 0.4rem; font-size: 0.74rem; font-family: var(--display); }
