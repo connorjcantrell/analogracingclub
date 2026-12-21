@@ -223,9 +223,10 @@
 
   /* The two tables, one after the other in the page's single column, each
      under its label with its title and the line beneath. */
-  /* A table has only four columns, so it keeps to four fifths of the
-     column; the photos and videos take the whole of it. */
-  .block { min-width: 0; }
+  /* A table has only four columns, so its block (the title, the line
+     beneath, the table and the link) keeps to four fifths of the column,
+     centred on it as the photos are; the videos take the whole of it. */
+  .block { width: 80%; min-width: 0; margin: 0 auto; }
   .block-head { margin: 0 0 0.5rem; }
   .block-head .sched-round { margin: 0; }
   /* The link to the full page, under what the block shows of it. */
@@ -240,7 +241,7 @@
   .home-videos :global(.videos) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
   /* The sheet: the standings page's timing-sheet look at a smaller size. */
-  .sheet { width: 80%; border-collapse: collapse; border-top: 1px solid var(--accent); }
+  .sheet { width: 100%; border-collapse: collapse; border-top: 1px solid var(--accent); }
   .sheet th {
     color: var(--muted); font-family: var(--display); font-weight: 500;
     font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.12em;
@@ -276,6 +277,7 @@
     /* The site's phone rule makes tables scrollable blocks; four columns
        fit, so the sheets stay real tables, here at the full width. The
        driver column takes the slack and wraps a long name. */
+    .block { width: 100%; }
     .sheet { display: table; width: 100%; }
     .sheet th, .sheet td { padding: 0.6rem 0.75rem; }
     .sheet td.drv { width: 100%; white-space: normal; }
