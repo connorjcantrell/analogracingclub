@@ -123,13 +123,25 @@ def build():
                        'section': (members[0]['section'] if members else (m['section'] if m else None)), 'analog': analog, 'basis': basis, 'evidence': ev,
                        'manual': m['manual'] if m else None, 'note': c.get('note'),
                        'cars': [{'slug': x['slug'], 'name': x['name'], 'image': x['image'], 'page': x['page']} for x in members]})
-    for m in man:                      # the manuals nobody curated: listed with what they say, and no cars matched to them
-        if m['manual'] in used or m['section'] == 'Other': continue
-        analog, basis, ev = evidence(m)
-        series.append({'slug': slug(m['title']), 'name': m['title'], 'sourceName': m['title'], 'club': False, 'section': m['section'], 'analog': analog, 'basis': basis,
-                       'evidence': ev, 'manual': m['manual'], 'note': None, 'cars': []})
+    # Every car left over is a series by itself, under iRacing's own name for it, so no car on
+    # iRacing's car page is missing from the catalog. Nothing says whether it is analog: no user
+    # manual has been matched to it (match one in club-series.json to have its manual read).
+    slugs, names = {s['slug'] for s in series}, {s['name'].lower() for s in series}
+    for c in cars:
+        if c['slug'] in placed: continue
+        key = slug(c['name'])
+        if key in slugs: key = c['slug'] if c['slug'] not in slugs else c['slug'] + '-car'
+        name = c['name'] if c['name'].lower() not in names else c['name'] + ' (car)'
+        slugs.add(key); names.add(name.lower()); placed.add(c['slug'])
+        series.append({'slug': key, 'name': name, 'sourceName': c['name'], 'club': False, 'section': c['section'], 'analog': None, 'basis': 'iRacing publishes no user manual for it',
+                       'evidence': {}, 'manual': None, 'note': None, 'cars': [{'slug': c['slug'], 'name': c['name'], 'image': c['image'], 'page': c['page']}]})
+    # A user manual nobody matched to a car is not a series (there is nothing to race): it is named here, to be matched.
+    unmatched = [m['title'] for m in man if m['manual'] not in used and m['section'] != 'Other']
+    print('user manuals not matched to a car:', '; '.join(unmatched) or 'none')
     assert len({s['slug'] for s in series}) == len(series), 'two series share a slug'
-    other = [{'slug': c['slug'], 'name': c['name'], 'section': c['section'], 'image': c['image'], 'page': c['page']} for c in cars if c['slug'] not in placed]
+    assert len({s['name'].lower() for s in series}) == len(series), 'two series share a name'
+    assert sorted(c['slug'] for s in series for c in s['cars']) == sorted(c['slug'] for c in cars), 'every car is in exactly one series'
+    other = []
     json.dump({'generated': 'scripts/catalog/collect.py', 'sources': [SITE + '/cars/', SITE + '/resources/user-manuals/', 'catalog/club-series.json'],
                'series': series, 'otherCars': other}, open(os.path.join(ROOT, 'catalog', 'cars.json'), 'w'), indent=1, ensure_ascii=False)
     # Tracks: one entry per track with each of its layouts; iRacing's own page gives the picture where the names line up.
@@ -137,6 +149,7 @@ def build():
     pics = [(words(t['name']), t) for t in tracks]
     out, seen = [], {}
     for r in lay:
+        if r['track'].strip().upper() == 'TBD': continue      # Sim Racer Hub's placeholder for a round with no track yet: not a track
         key = slug(r['track'])
         if key not in seen:
             w = words(r['track'])
@@ -156,7 +169,7 @@ def build():
 def images():
     thumb = lambda u: re.sub(r'(?:-\d+x\d+)?(\.\w+)$', r'-350x197\1', u)
     cars = json.load(open(os.path.join(ROOT, 'catalog', 'cars.json'))); tracks = json.load(open(os.path.join(ROOT, 'catalog', 'tracks.json')))
-    want = [('cars', c['slug'], c['image']) for s in cars['series'] if s['analog'] is True for c in s['cars']] + [('tracks', t['slug'], t['image']) for t in tracks['tracks'] if t['image']]
+    want = [('cars', c['slug'], c['image']) for s in cars['series'] for c in s['cars']] + [('tracks', t['slug'], t['image']) for t in tracks['tracks'] if t['image']]
     got = size = 0
     for kind, name, url in want:
         d = os.path.join(ROOT, 'static', 'catalog', kind); os.makedirs(d, exist_ok=True)

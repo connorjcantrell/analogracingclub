@@ -99,7 +99,7 @@ Named graphs, all in one ledger:
 | `graph/concepts` | The concept graph, loaded from `vocab/concepts.ttl` at start |
 | `graph/drivers` | The driver registry |
 | `graph/files` | One record per stored file |
-| `graph/cars` | The car series a car poll is voted on, loaded from `catalog/cars.ttl` at start |
+| `graph/cars` | The car series a car poll is voted on, loaded from `catalog/cars.ttl` at start. Every car on iRacing's car page is in exactly one: cars that race together are grouped by hand in `catalog/club-series.json`, where each user manual is also matched to its car, and any other car is a series by itself. The picker lists the analog ones unless the admin widens it |
 | `graph/tracks` | Every track with its layouts, loaded from `catalog/tracks.ttl` at start |
 | `graph/car-names` | The admin's own names for car series, kept apart from the generated catalog |
 | `graph/photos` | Each event's race photos (their public URLs) and which one is featured |

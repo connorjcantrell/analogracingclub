@@ -57,7 +57,10 @@
   // to the list below, which stays editable.
   let catalog = $state(null);
   let pickFilter = $state('');
-  let showUnconfirmed = $state(false);
+  // Which series the picker lists: those known to be analog (the default), also those nothing is known
+  // about, or every series, analog or not. The club races analog cars; the admin decides what is offered.
+  let listing = $state('analog');
+  const listed = (x) => listing === 'all' || x.analog === true || (listing === 'unconfirmed' && x.analog !== false);
   let renaming = $state(null);
   let newName = $state('');
   let pickMsg = $state('');
@@ -83,7 +86,7 @@
   }
   const matches = (text) => text.toLowerCase().includes(pickFilter.trim().toLowerCase());
   // A car poll is voted on series, and the club races only analog cars: those are listed unless the admin asks for the rest.
-  const seriesToPick = $derived((catalog?.series ?? []).filter((s) => (showUnconfirmed ? s.analog !== false : s.analog === true) && matches(s.name)));
+  const seriesToPick = $derived((catalog?.series ?? []).filter((s) => listed(s) && matches(s.name)));
   // A track poll offers layouts, each its own option. There are hundreds, so they are found by typing.
   const layoutsToPick = $derived(pickFilter.trim().length < 2 ? [] : (catalog?.tracks ?? []).flatMap((t) => t.layouts.map((l) => ({ ...l, image: t.image }))).filter((l) => matches(l.label)).slice(0, 40));
   async function saveSeriesName(s) {
@@ -240,7 +243,15 @@
         <div class="row">
           <input type="search" placeholder={wantsTracks ? 'Find a track or layout' : 'Find a series'} bind:value={pickFilter}>
           {#if !wantsTracks && seriesToPick.length}<label class="check"><input type="checkbox" checked={allListedPicked} indeterminate={someListedPicked && !allListedPicked} onchange={toggleAllListed}> Select all {seriesToPick.length} listed</label>{/if}
-          {#if !wantsTracks}<label class="check"><input type="checkbox" bind:checked={showUnconfirmed}> Also list series not confirmed analog</label>{/if}
+          {#if !wantsTracks}
+            <label class="field">List
+              <select bind:value={listing}>
+                <option value="analog">Analog series</option>
+                <option value="unconfirmed">Also those not confirmed analog</option>
+                <option value="all">Every series, analog or not</option>
+              </select>
+            </label>
+          {/if}
         </div>
         {#if !wantsTracks}
           <ul class="pick-list">
@@ -249,7 +260,7 @@
                 <label title={s.basis}>
                   <input type="checkbox" checked={isPicked(s.name)} onchange={() => togglePick(s.name)}>
                   {#if s.cars[0]?.image}<img src={s.cars[0].image} alt="" loading="lazy">{/if}
-                  <span><strong>{s.name}</strong>{#if s.analog !== true}<em> · not confirmed analog</em>{/if}<br><small>{s.cars.map((c) => c.name).join(', ') || s.sourceName}</small></span>
+                  <span><strong>{s.name}</strong>{#if s.analog === false}<em title={s.basis}> · not analog</em>{:else if s.analog !== true}<em title={s.basis}> · not confirmed analog</em>{/if}<br><small>{s.cars.map((c) => c.name).join(', ') || s.sourceName}</small></span>
                 </label>
                 {#if renaming === s.slug}
                   <span class="rename"><input type="text" maxlength="80" bind:value={newName} aria-label="Name for {s.catalogName}"><button class="btn sm" type="button" onclick={() => saveSeriesName(s)}>Save</button><button class="btn sm" type="button" onclick={() => (renaming = null)}>Cancel</button></span>
