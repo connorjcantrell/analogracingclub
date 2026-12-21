@@ -1,8 +1,8 @@
 <script>
   // The homepage: the carousel of the newest photos across the top, the
-  // last uploaded videos in a row beneath it, then the next race as a
-  // banner; then the last race's top eight beside the championship's; then
-  // the club's clean driving figure.
+  // last uploaded videos in a row beneath it, the last race's top eight,
+  // the championship's, the next race as a banner, then the club's clean
+  // driving figure.
   import { onMount } from 'svelte';
   import MediaCarousel from '$lib/MediaCarousel.svelte';
   import VideoStrip from '$lib/VideoStrip.svelte';
@@ -79,8 +79,8 @@
   </section>
 {/if}
 
-<!-- The page runs in one column: the newest photos, the last race's top eight,
-     the latest videos, then the championship's top eight. -->
+<!-- The page runs in one column: the newest photos, the latest videos, the
+     last race's top eight, then the championship's top eight. -->
 <!-- The newest race photos, one at a time, the width of the page. -->
 {#if data.media.length}
   <section class="media">
@@ -91,9 +91,22 @@
   </section>
 {/if}
 
+<!-- The last uploaded videos, one row of thumbnails, under the photos. -->
+{#if data.videos.length}
+  <section class={['home-section', 'home-videos', { first: !data.media.length }]}>
+    <div class="block">
+      <div class="block-head">
+        <p class="sched-round">Latest videos</p>
+      </div>
+      <VideoStrip videos={data.videos} />
+      <p class="block-foot"><a class="link" href="/videos">All videos →</a></p>
+    </div>
+  </section>
+{/if}
+
 <!-- The last race's top eight. -->
 {#if latest}
-  <section class={['home-section', { first: !data.media.length }]}>
+  <section class={['home-section', { first: !data.media.length && !data.videos.length }]}>
     <div class="block">
       <div class="block-head">
         <p class="sched-round">Latest result</p>
@@ -113,20 +126,9 @@
   </section>
 {/if}
 
-<!-- The last uploaded videos, one row of thumbnails. -->
-{#if data.videos.length}
-  <section class={['home-section', 'home-videos', { first: !data.media.length && !latest }]}>
-    <div class="block-head">
-      <p class="sched-round">Latest videos</p>
-    </div>
-    <VideoStrip videos={data.videos} />
-    <p class="block-foot"><a class="link" href="/videos">All videos →</a></p>
-  </section>
-{/if}
-
 <!-- The championship's top eight. -->
 {#if champ}
-  <section class={['home-section', { first: !data.media.length && !latest && !data.videos.length }]}>
+  <section class={['home-section', { first: !data.media.length && !data.videos.length && !latest }]}>
     <div class="block">
       <div class="block-head">
         <p class="sched-round">Championship</p>
@@ -230,8 +232,8 @@
      under its label with its title and the line beneath. */
   /* A table has only four columns, so its block (the title, the line
      beneath, the table and the link) keeps to four fifths of the column,
-     centred on it as the photos are. The banner and the club rate are blocks
-     too; the videos take the whole of it. */
+     centred on it as the photos are. The videos, the banner and the club
+     rate are blocks too. */
   .block { width: 80%; min-width: 0; margin: 0 auto; }
   .block-head { margin: 0 0 0.5rem; }
   .block-head .sched-round { margin: 0; }
