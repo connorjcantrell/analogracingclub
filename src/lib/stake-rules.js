@@ -116,7 +116,7 @@ export const IPC_GRACE_RACES = 2;
 export const ipcBand = (ipc) => (ipc == null ? null : ipc >= IPC_LIMIT ? 'over' : ipc >= IPC_WATCH ? 'watch' : null);
 
 const ipc3 = (v) => v.toFixed(3);
-/** What a yellow or red row means on hover, by what the rate covers: one race, or a season's standings. */
+/** What a rate in red means on hover (near the limit, or over it), by what the rate covers: one race, or a season's standings. */
 export const IPC_TITLES = {
   race: {
     watch: `Close to the club's limit in this race (${ipc3(IPC_WATCH)} to ${ipc3(IPC_LIMIT)} incidents per corner). The rate that counts is the one in the championship standings.`,
@@ -129,7 +129,8 @@ export const IPC_TITLES = {
 };
 
 /**
- * Pure. How a driver's row is painted: `{ band, title, level }`, where band is
+ * Pure. The band a driver's row carries, which colours its incidents-per-corner
+ * figure: `{ band, title, level }`, where band is
  * 'over' or 'watch' from the rate against the club's limit, else 'clean' with
  * its level (0–1) when the driver is cleaner than the median, else null. The
  * limit outranks the green: a driver over it is never shown as clean.

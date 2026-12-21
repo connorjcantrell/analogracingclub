@@ -1,7 +1,7 @@
 <script>
   // The "Inc/corner" header as a dotted term that explains itself on hover,
-  // focus or tap: what incidents per corner is, and what the three colours
-  // a row can take mean. `scope` says what the rate covers: one race, a
+  // focus or tap: what incidents per corner is, and what the two colours
+  // the figure can take mean. `scope` says what the rate covers: one race, a
   // championship's races, or a season's for stake, which changes the wording
   // of the green (whose median it is read against) and of the red (one race
   // over is a warning; the standings' rate is the one the limit is read on).
@@ -18,8 +18,7 @@
   <p><strong>Incidents per corner</strong>: {definition ?? `a driver’s incident points divided by the corners they drove, ${covers}.`} Lower is cleaner. For reference, four incident points over a race comes to about 0.025, varying with the track.</p>
   <ul class="bands">
     <li><span class="swatch green"></span><span><strong>Green</strong>: the cleaner half of {field}, under its median rate. The deeper the green, the cleaner.{#if scope === 'stake'}{' '}Their points count for more.{/if}</span></li>
-    <li><span class="swatch yellow"></span><span><strong>Yellow</strong>: {f(IPC_WATCH)} to {f(IPC_LIMIT)}, within reach of the club’s limit. Leave more room.</span></li>
-    <li><span class="swatch red"></span><span><strong>Red</strong>: {f(IPC_LIMIT)} and above, over the limit. {#if scope === 'race'}One race over is a warning; the rate the limit is read on is the one in the championship standings.{:else}A driver over it in the championship standings has {IPC_GRACE_RACES} races to bring it under. Still over after that, they sit out the rest of the season, and are welcome back the next.{/if}</span></li>
+    <li><span class="swatch red"></span><span><strong>Red</strong>: {f(IPC_WATCH)} and above. Up to {f(IPC_LIMIT)} is within reach of the club’s limit: leave more room. {f(IPC_LIMIT)} and above is over it. {#if scope === 'race'}One race over is a warning; the rate the limit is read on is the one in the championship standings.{:else}A driver over it in the championship standings has {IPC_GRACE_RACES} races to bring it under. Still over after that, they sit out the rest of the season, and are welcome back the next.{/if}</span></li>
   </ul>
 </InfoTip>
 
@@ -28,8 +27,8 @@
   .bands { list-style: none; padding: 0; margin: 0.6rem 0 0; }
   .bands li { display: flex; gap: 0.55rem; align-items: flex-start; margin: 0.45rem 0 0; }
   .bands strong { color: var(--text); font-weight: 600; }
-  .swatch { flex: none; width: 0.85rem; height: 0.85rem; margin-top: 0.2em; border-radius: 3px; }
-  .swatch.green { background: color-mix(in srgb, var(--green) 55%, transparent); }
-  .swatch.yellow { background: color-mix(in srgb, var(--yellow) 60%, transparent); }
-  .swatch.red { background: color-mix(in srgb, var(--red-deep) 85%, transparent); }
+  /* The legend's marks are the same two colours the figures are set in. */
+  .swatch { flex: none; width: 0.6rem; height: 0.6rem; margin-top: 0.38em; border-radius: 50%; }
+  .swatch.green { background: var(--green); }
+  .swatch.red { background: var(--red); }
 </style>

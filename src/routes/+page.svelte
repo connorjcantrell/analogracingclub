@@ -49,13 +49,13 @@
     return r === 0 ? { dir: 'flat', text: 'No change' } : { dir: r < 0 ? 'down' : 'up', text: `${r < 0 ? '▼' : '▲'}${Math.abs(r).toFixed(3)}` };
   });
 
-  // The two tables. A driver cleaner than the median sits on green (see
-  // app.css tr.clean), each table to its own scope: the race against its own
-  // field, the championship over its rounds, as the results and standings
-  // pages paint them.
+  // The two tables. A driver cleaner than the median has their rate in green
+  // (see app.css tr.clean), each table to its own scope: the race against its
+  // own field, the championship over its rounds, as the results and standings
+  // pages show them.
   const arrow = (v) => (v > 0 ? '▲' : '▼');
   const finish = (r) => (r.finish ? `P${r.finish}` : '—');
-  // A row at or near the club's limit goes yellow or red instead (see stake-rules.js rowBand).
+  // A rate at or near the club's limit is red instead (see stake-rules.js rowBand).
   const rowAttrs = (ipc, lv, scope, title) => { const b = rowBand({ ipc, level: lv, scope, cleanTitle: title }); return { class: b.band ?? undefined, style: b.level > 0 ? `--clean:${b.level}` : undefined, title: b.title }; };
   const CHAMP_CLEAN_TITLE = 'Cleaner than the field\'s median in this championship';
 </script>
@@ -250,7 +250,8 @@
   .sheet td.pos { font-family: var(--display); font-weight: 500; color: var(--muted); }
   .sheet td.drv { font-family: var(--display); font-weight: 500; letter-spacing: 0.02em; font-size: 1.05rem; }
   .sheet td.total { font-family: var(--display); font-weight: 600; font-size: 1.05rem; }
-  .sheet td.inc { font-family: var(--display); font-weight: 500; color: var(--muted); white-space: nowrap; }
+  /* The rate in the muted ink, unless its row is in a band (see app.css --rate-ink). */
+  .sheet td.inc { font-family: var(--display); font-weight: 500; color: var(--rate-ink, var(--muted)); white-space: nowrap; }
   .chg { margin-left: 0.4rem; font-size: 0.72rem; letter-spacing: 0.02em; font-weight: 500; }
   .chg-up { color: var(--green); }
   .chg-down { color: var(--red); }

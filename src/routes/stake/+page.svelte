@@ -142,7 +142,7 @@
         <tbody>
           {#each drivers as x, i (x.custId)}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-            <!-- A driver cleaner than the median sits on green, deeper the cleaner; one at or near the club's limit on yellow or red instead. -->
+            <!-- A driver cleaner than the median has their rate in green, deeper the cleaner; one at or near the club's limit in red instead. -->
             {@const band = ipcBand(x.ipc)}
             <tr class={['sheet-row', band ?? { clean: x.multiplier > 1 }, { peeked: peek?.custId === x.custId }]} style:--clean={band ? undefined : cleanLevel(x.multiplier)} title={band ? IPC_TITLES.season[band] : x.multiplier > 1 ? cleanText(x) : undefined} onclick={(e) => peekAt(x, e.currentTarget)}>
               <td class="pos"><span class="pos-box">{i + 1}</span><span class={['chg', 'pos-chg', { 'chg-up': x.posChange > 0, 'chg-down': x.posChange < 0 }]}>{posMoveText(x.posChange)}</span></td>
@@ -261,7 +261,7 @@
   /* The position move sits beside its figure, in a fixed slot so the figures line up. */
   table.tower td.pos { width: auto; }
   table.tower .pos-chg { display: inline-block; width: 1.8rem; text-align: left; margin-left: 0.15rem; }
-  /* A driver cleaner than the median sits on green: the site-wide tr.clean rule (app.css). */
+  /* A driver cleaner than the median has a green rate: the site-wide rule on the figure (app.css). */
 
   /* ---- The peek: the phone's card of hidden columns, beneath the tapped row ----
      Above the sticky header, below the driver modal. It fades in, holds

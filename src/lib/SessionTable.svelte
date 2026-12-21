@@ -19,7 +19,7 @@
   const scored = $derived(all.some((x) => pts(x) !== 0));
   // The result's own green: drivers under the field's incidents-per-corner median in this event.
   const clean = $derived(eventCleanLevels(sub));
-  // The event's rate per driver, for the yellow and red bands against the club's limit.
+  // The event's rate per driver, for the two bands against the club's limit (near it, and over it).
   const tally = $derived(eventTally(sub));
 </script>
 
@@ -43,7 +43,7 @@
           <td class="drv"><DriverName name={driverName(x.displayName)} /></td>
           {#each cols as c (c.head)}
             {@const v = c.cell(x, all, sub)}
-            <td class={['num', { muted: v == null }]}>{v ?? '—'}</td>
+            <td class={['num', { muted: v == null, inc: c.head === 'Inc/corner' }]}>{v ?? '—'}</td>
           {/each}
           {#if scored}<td class="num total">{pts(x) * mult}</td>{/if}
         </tr>
