@@ -411,11 +411,14 @@ app talks to them. `FLUREE_CACHE_MAX_MB` (default 512) caps Fluree's cache on th
 creates the zone's CNAMEs via `cloudflared tunnel route dns` or prints the two records to add
 in the dashboard (`@` and `www` → `<TUNNEL_UUID>.cfargotunnel.com`, proxied).
 
-**Cutover from the old stack.** With both stacks running (`DEST=/srv/apps/analogracingclub-kg
-APP_PORT=8005 ./scripts/deploy.sh` for this one, the old one still on 8004), `sudo
-scripts/cutover.sh` points Caddy's analogracingclub.com block at 8005 and reloads; the tunnel and
-DNS do not change. `sudo scripts/cutover.sh --back` points it at 8004 again. This stack's `.env`
-must say `ORIGIN=https://analogracingclub.com`, or sign-in posts are refused.
+**Where it runs.** The stack lives in `/srv/apps/analogracingclub` on port 8004, which is what
+Caddy's analogracingclub.com block proxies to, and `./scripts/deploy.sh` with no settings
+deploys there from the checkout; the checkout's `.env` (gitignored) is synced in first, after a
+check that it holds the stack's three required keys, so a stray one can never overwrite a good
+one. The stack was first run beside the old Mongo one as `/srv/apps/analogracingclub-kg` on 8005
+(`DEST=... APP_PORT=8005 ./scripts/deploy.sh`), and `sudo scripts/cutover.sh` / `--back` still
+point Caddy at 8005 or 8004 should two stacks ever run side by side again. The `.env` must say
+`ORIGIN=https://analogracingclub.com`, or sign-in posts are refused.
 
 **Rollback:** remove the Caddy block + ingress rules and reload; `docker compose down` (the
 named volumes are retained).

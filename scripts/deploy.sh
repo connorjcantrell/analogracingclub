@@ -37,10 +37,23 @@ rsync -a --delete \
 	--exclude 'public/assets/rounds/' \
 	"$SRC"/ "$DEST"/
 
+# The three settings the stack cannot start without (see .env.example).
+check_env() {
+	local file="$1" key
+	for key in BETTER_AUTH_SECRET STORE_ACCESS_KEY STORE_SECRET_KEY; do
+		if ! grep -Eq "^${key}=.+" "$file"; then
+			echo "error: $key is not set in $file (see .env.example)" >&2
+			return 1
+		fi
+	done
+}
+
 # The repo checkout's .env (gitignored) is the source of truth when it exists:
-# sync it so edits made there reach the running stack. Without one, whatever
-# is already in DEST is kept.
+# sync it so edits made there reach the running stack. It is checked before it
+# is copied, so a stray or outdated checkout .env can never overwrite a good
+# one in DEST. Without one, whatever is already in DEST is kept.
 if [ -f "$SRC/.env" ]; then
+	check_env "$SRC/.env" || { echo "error: $SRC/.env is not this stack's environment; $DEST/.env was left alone" >&2; exit 1; }
 	if ! cmp -s "$SRC/.env" "$DEST/.env" 2>/dev/null; then
 		echo "==> Sync .env -> $DEST/.env"
 		cp "$SRC/.env" "$DEST/.env"
@@ -49,18 +62,8 @@ elif [ ! -f "$DEST/.env" ]; then
 	echo "error: no $DEST/.env. Copy .env.example there and set BETTER_AUTH_SECRET" >&2
 	exit 1
 fi
-if grep -Eq '^BETTER_AUTH_SECRET=.+' "$DEST/.env"; then
-	echo "==> Sign-in: accounts (Better Auth)"
-else
-	echo "error: BETTER_AUTH_SECRET is not set in $DEST/.env. The app refuses to start in production without it" >&2
-	exit 1
-fi
-for key in STORE_ACCESS_KEY STORE_SECRET_KEY; do
-	if ! grep -Eq "^${key}=.+" "$DEST/.env"; then
-		echo "error: $key is not set in $DEST/.env. The file store and the app both need it (see .env.example)" >&2
-		exit 1
-	fi
-done
+check_env "$DEST/.env" || exit 1
+echo "==> Sign-in: accounts (Better Auth)"
 
 echo "==> Build + start (app + fluree + store) on port $APP_PORT"
 # The Compose project name is the directory basename ("analogracingclub"), so a
