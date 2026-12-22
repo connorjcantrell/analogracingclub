@@ -5,16 +5,17 @@
   // championship's races, or a season's for stake, which changes the wording
   // of the green (whose median it is read against) and of the red (one race
   // over is a warning; the standings' rate is the one the limit is read on).
+  // `short` is the header's phone-width label, where the column is narrow.
   import InfoTip from './InfoTip.svelte';
   import { IPC_LIMIT, IPC_GRACE_RACES } from './stake-rules.js';
-  let { scope = 'race', label = 'Inc/corner', definition = null } = $props();
+  let { scope = 'race', label = 'Inc/corner', short = null, definition = null } = $props();
   const f = (v) => v.toFixed(3);
   const covers = { race: 'across this race’s sessions', season: 'across the championship’s races so far', stake: 'over this season’s races so far' }[scope];
   const field = { race: 'the field in this race', season: 'the field in this championship', stake: 'the club this season' }[scope];
 </script>
 
 <InfoTip label="What incidents per corner means">
-  {#snippet button()}<span class="abbr">{label}</span>{/snippet}
+  {#snippet button()}<span class="abbr">{#if short}<span class="long">{label}</span><span class="short">{short}</span>{:else}{label}{/if}</span>{/snippet}
   <p><strong>Incidents per corner</strong>: {definition ?? `a driver’s incident points divided by the corners they drove, ${covers}.`} Lower is cleaner. For reference, four incident points over a race comes to about 0.025, varying with the track.</p>
   <ul class="bands">
     <li><span class="swatch green"></span><span><strong>Green</strong>: the cleaner half of {field}, under its median rate. The deeper the green, the cleaner.{#if scope === 'stake'}{' '}Their points count for more.{/if}</span></li>
@@ -24,6 +25,9 @@
 
 <style>
   .abbr { border-bottom: 1px dotted var(--muted); cursor: help; }
+  /* The phone-width label stands in for the long one under 640px. */
+  .short { display: none; }
+  @media (max-width: 640px) { .long { display: none; } .short { display: inline; } }
   .bands { list-style: none; padding: 0; margin: 0.6rem 0 0; }
   .bands li { display: flex; gap: 0.55rem; align-items: flex-start; margin: 0.45rem 0 0; }
   .bands strong { color: var(--text); font-weight: 600; }

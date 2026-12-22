@@ -17,6 +17,7 @@
   --accent: #f4a102;
   --accent-ink: var(--accent); /* amber as text: links and the live figure (not points: see .total) */
   --accent-soft: #ffc24d; /* amber text on hover */
+  --gold: #ffd76a; /* where the amber runs to on the clean check */
   --accent-dim: rgba(244, 161, 2, 0.13);
   --on-accent: #141516;
   --green: #86b584;

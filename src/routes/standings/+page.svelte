@@ -90,7 +90,7 @@
             <th class="num more" title="Rounds finished in the overall top 5">Top 5</th>
             <th class="num more" title="Rounds won on the overall order">Wins</th>
             <th class="num more" title={define('lap-led')}>Laps Led</th>
-            {#if hasIpc}<th class="num"><IpcTip scope="season" definition={define('incidents-per-corner', null)} /></th>{/if}
+            {#if hasIpc}<th class="num"><IpcTip scope="season" short="IPC" definition={define('incidents-per-corner', null)} /></th>{/if}
             <th class="num pts" title={define('standings')}>Total</th>
           </tr>
         </thead>
@@ -170,12 +170,14 @@
   }
 
   td.pos { width: 3rem; }
+  /* The position and, close by its side, the places moved since the last round. */
   .pos-box {
-    display: inline-block; min-width: 1.5rem;
+    display: inline-block; min-width: 1.15rem;
     font-family: var(--display); font-weight: 500; font-size: 1rem;
     font-variant-numeric: tabular-nums; color: var(--muted);
   }
   tbody tr:hover .pos-box { color: var(--text); }
+  td.pos .chg { margin-left: 0.15rem; }
 
   /* The points figure, heavier and larger than the row, in the page's own ink:
      amber here sat beside the incidents-per-corner warning and blurred it. */
