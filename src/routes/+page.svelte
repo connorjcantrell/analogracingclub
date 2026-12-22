@@ -8,6 +8,7 @@
   import VideoStrip from '$lib/VideoStrip.svelte';
   import ClubRateChart from '$lib/ClubRateChart.svelte';
   import InfoTip from '$lib/InfoTip.svelte';
+  import DriverName from '$lib/DriverName.svelte';
   import { driverName, resultsLink, fmtInstant, untilText, LEAGUE_TZ } from '$lib/format.js';
   import IpcTip from '$lib/IpcTip.svelte';
   import { RESULT_CLEAN_TITLE, WINDOW_RACES, ipcText, rowBand } from '$lib/stake-rules.js';
@@ -34,6 +35,9 @@
   const upcomingIn = $derived(upcoming && nowMs ? untilText(new Date(upcoming.startsAt).getTime() - nowMs) : null);
   const latest = $derived(data.latest);
   const champ = $derived(data.championship);
+  // Who wears the clean check in each table's season.
+  const latestClean = $derived(new Set(latest?.cleanDrivers ?? []));
+  const champClean = $derived(new Set(champ?.cleanDrivers ?? []));
   const standingsLink = $derived(champ ? `/standings?series=${encodeURIComponent(champ.series.slug)}` : '/standings');
   const roundsText = (n) => `${n} ${n === 1 ? 'round' : 'rounds'}`;
 
@@ -114,7 +118,7 @@
         <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num"><IpcTip scope="race" /></th><th class="num">{latest.scored ? 'Points' : 'Finish'}</th></tr></thead>
         <tbody>
           {#each latest.rows as r, i (r.custId)}
-            <tr {...rowAttrs(r.ipc, r.clean, 'race', RESULT_CLEAN_TITLE)}><td class="pos">{i + 1}</td><td class="drv">{driverName(r.name)}</td><td class="num inc">{ipcText(r.ipc)}</td><td class="num total">{latest.scored ? r.total : finish(r)}</td></tr>
+            <tr {...rowAttrs(r.ipc, r.clean, 'race', RESULT_CLEAN_TITLE)}><td class="pos">{i + 1}</td><td class="drv"><DriverName name={driverName(r.name)} clean={latestClean.has(r.custId)} /></td><td class="num inc">{ipcText(r.ipc)}</td><td class="num total">{latest.scored ? r.total : finish(r)}</td></tr>
           {/each}
         </tbody>
       </table>
@@ -138,7 +142,7 @@
           {#each champ.standings as x, i (x.custId)}
             <tr {...rowAttrs(x.ipc, champ.clean?.[x.custId] ?? 0, 'season', CHAMP_CLEAN_TITLE)}>
               <td class="pos">{i + 1}{#if x.change}<span class={['chg', x.change > 0 ? 'chg-up' : 'chg-down']}>{arrow(x.change)}{Math.abs(x.change)}</span>{/if}</td>
-              <td class="drv">{driverName(x.displayName)}</td>
+              <td class="drv"><DriverName name={driverName(x.displayName)} clean={champClean.has(x.custId)} /></td>
               <td class="num inc">{ipcText(x.ipc)}</td>
               <td class="num total">{x.total}</td>
             </tr>

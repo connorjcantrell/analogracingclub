@@ -11,6 +11,7 @@ import { listSeries, latestRaceBySeries } from './api/queries.js';
 import { resultsIndex } from './results.js';
 import { listVideosPublic } from './videos/index.js';
 import { computeStandings } from './standings/index.js';
+import { cleanDriverIds } from './stake/index.js';
 import { listSeasons } from './season.js';
 import { seasonAt } from '../seasons.js';
 import { publicSeries } from './views.js';
@@ -29,7 +30,8 @@ export const VIDEOS = 4;
  * results page shows them, and its top TOP as the results list orders them
  * (by points; an unscored single session by the deciding race's finish, and
  * `scored` says which), each with their incidents per corner in the race
- * and the results page's green for the row.
+ * and the results page's green for the row. `cleanDrivers` is who wears the
+ * clean check in the race's stake season (see cleanDriverIds).
  * Null with no race on file.
  */
 export async function latestResult() {
@@ -42,7 +44,8 @@ export async function latestResult() {
   const rows = roundTable(ev.sub).slice(0, TOP).map((r) => ({
     custId: r.custId, name: r.name, total: r.total, finish: r.feature?.finish ?? null, ipc: tally.get(r.custId)?.ipc ?? null, clean: levels[r.custId] ?? 0,
   }));
-  return { id: ev.id, title: eventTitle(ev), meta: eventMeta(ev), scored: rows.some((r) => r.total !== 0), rows };
+  const cleanDrivers = await cleanDriverIds({ seasonSlug: ev.sub.stakeSeason ?? ev.season });
+  return { id: ev.id, title: eventTitle(ev), meta: eventMeta(ev), scored: rows.some((r) => r.total !== 0), rows, cleanDrivers };
 }
 
 /** A race's photo for the page: the one marked featured, else its first upload, else null. */
@@ -87,15 +90,16 @@ export function roundsRunOf(docs) {
 /**
  * The championship card: the championship, its season, how far through its
  * schedule it is, the round it last ran (the newest to start, by id and
- * track, for the link to its results) and its top eight. Null when no
- * championship has raced.
+ * track, for the link to its results) and its top eight, with who wears the
+ * clean check in its season (`cleanDrivers`). Null when no championship has
+ * raced.
  */
 export async function championship() {
   const [seasons, series, latest, { docs }] = await Promise.all([listSeasons(), listSeries(), latestRaceBySeries(), snapshot()]);
   const roundsRun = roundsRunOf(docs);
   const s = pickChampionship({ seasons, series, roundsRun, latest });
   if (!s) return null;
-  const { standings, clean } = await computeStandings({ seriesSlug: s.slug });
+  const [{ standings, clean }, cleanDrivers] = await Promise.all([computeStandings({ seriesSlug: s.slug }), cleanDriverIds({ seriesSlug: s.slug })]);
   const last = docs.filter((d) => d.seriesSlug === s.slug)
     .sort((a, b) => (b.startTime ?? '').localeCompare(a.startTime ?? '') || (b.round ?? 0) - (a.round ?? 0))[0] ?? null;
   const run = roundsRun.get(s.slug) ?? 0;
@@ -103,6 +107,7 @@ export async function championship() {
     series: publicSeries(s),
     // The championship's own clean-driving highlight, as the standings page shows it.
     clean,
+    cleanDrivers,
     seasonName: seasons.find((x) => x.slug === s.season)?.name ?? null,
     roundsRun: run,
     roundsTotal: Math.max(s.schedule?.length ?? 0, run),

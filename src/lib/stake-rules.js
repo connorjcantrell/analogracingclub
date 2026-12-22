@@ -39,6 +39,23 @@ export const countedCorners = (track) => {
  */
 export const cleanLevel = (multiplier) => Math.min(1, Math.max(0, (multiplier - 1) / (MULT_MAX - 1)));
 
+/**
+ * Pure. Whether a driver wears the clean check, the circle check beside
+ * their name wherever it is shown: the stake multiplier's clean side (a
+ * calculated multiplier above 1, so cleaner than the season's median), under
+ * the club's limit, and at least MIN_RACES rounds of the season's
+ * championship completed (a lap or more): a single session or a special
+ * event does not count toward it, nor does last season's record, so a
+ * newcomer or a returning regular earns it with their second round.
+ * `roundsCompleted` is that count, as the stake fold reports it.
+ */
+export function isClean({ fixed = false, multiplier = 1, ipc = null, roundsCompleted = 0 } = {}) {
+  return !fixed && multiplier > 1 && ipcBand(ipc) == null && roundsCompleted >= MIN_RACES;
+}
+
+/** What the clean check means on hover, tap or focus. */
+export const CLEAN_CHECK_TEXT = `Clean driver: cleaner than the club median this season, with ${MIN_RACES} or more championship rounds completed.`;
+
 /** What a green row means, wherever one shows: on the home page's cleanest list, on the stake page and its card, and on a result. */
 export const CLEAN_TITLE = `Cleaner than the club median over its last ${WINDOW_RACES} races`;
 export const STAKE_CLEAN_TITLE = 'Cleaner than the club median this season';

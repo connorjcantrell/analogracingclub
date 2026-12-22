@@ -6,6 +6,7 @@
   import PageTitle from '$lib/PageTitle.svelte';
   import { driverName, trackName, resultsLink } from '$lib/format.js';
   import IpcTip from '$lib/IpcTip.svelte';
+  import DriverName from '$lib/DriverName.svelte';
   import { ipcText, rowBand } from '$lib/stake-rules.js';
   // The green here is the championship's own: each driver's rate in the Inc
   // column against the field's median, over this championship's races alone.
@@ -16,6 +17,8 @@
   // Term summaries come from the concept graph (see $lib/concepts.js).
   const define = (slug, fallback) => definitionOf(page.data.terms, slug, fallback);
   const d = $derived(data.standings);
+  // Who wears the clean check: the season's stake rule (see cleanDriverIds).
+  const cleanSet = $derived(new Set(d?.cleanDrivers ?? []));
   // The Fast Four tally only means something for a Fast Four series.
   const isFastFour = $derived(!!d?.series?.eventType?.display?.cards?.includes('fast-four'));
   // The picker already names the series when it shows, so the line beneath
@@ -98,7 +101,7 @@
             {@const b = rowBand({ ipc: x.ipc, level: d.clean?.[x.custId], scope: 'season', cleanTitle: CHAMP_CLEAN_TITLE })}
             <tr class={['sheet-row', b.band, { open: isOpen }]} style:--clean={b.level > 0 ? b.level : undefined} title={b.title} onclick={() => toggle(rowId(x))}>
               <td class="pos"><span class="pos-box">{i + 1}</span>{#if x.change}<span class={['chg', x.change > 0 ? 'chg-up' : 'chg-down']}>{x.change > 0 ? '▲' : '▼'}{Math.abs(x.change)}</span>{/if}</td>
-              <td class="drv">{driverName(x.displayName)}</td>
+              <td class="drv"><DriverName name={driverName(x.displayName)} clean={cleanSet.has(x.custId)} /></td>
               <td class="num more">{x.starts ?? 0}</td>
               {#if isFastFour}<td class="num more">{fastFourPct(x)}</td>{/if}
               <td class="num more">{x.top10 ?? 0}</td>

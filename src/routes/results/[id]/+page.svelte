@@ -43,9 +43,9 @@
     {/each}
   </div>
   {#if active === 'overall'}
-    <OverallTable {sub} mult={ev.multiplier} qualifyingPlaces={ev.qualifyingPlaces} />
+    <OverallTable {sub} mult={ev.multiplier} qualifyingPlaces={ev.qualifyingPlaces} cleanDrivers={data.cleanDrivers} />
   {:else}
-    <SessionTable {sub} kind={active} mult={ev.multiplier} qualifyingPlaces={ev.qualifyingPlaces} />
+    <SessionTable {sub} kind={active} mult={ev.multiplier} qualifyingPlaces={ev.qualifyingPlaces} cleanDrivers={data.cleanDrivers} />
   {/if}
   {#if sub.videos?.length}
     <div class="gallery-section">

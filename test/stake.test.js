@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { foldStake, multipliers, windowRecords } from '../src/lib/server/stake/index.js';
-import { MIN_RACES, WINDOW_RACES, MULT_MIN, MULT_MAX, cleanLevel, multText, countedCorners, levelsBelowMedian, eventCleanLevels, eventTally } from '../src/lib/stake-rules.js';
+import { MIN_RACES, WINDOW_RACES, MULT_MIN, MULT_MAX, IPC_LIMIT, cleanLevel, multText, countedCorners, levelsBelowMedian, eventCleanLevels, eventTally, isClean } from '../src/lib/stake-rules.js';
 
 // A result row; without laps the race does not count toward the multiplier,
 // so the tests above the multiplier section see every multiplier fixed at 1.
@@ -471,4 +471,46 @@ test('eventTally sums a driver’s incidents and laps across the event’s races
   assert.deepEqual(t.get(2), { incidents: 0, laps: 0, ipc: null });
   // No corner count on file: the count stands, the rate does not.
   assert.equal(eventTally({ ...sub, track: { ...ROAD, corners: null } }).get(1).ipc, null);
+});
+
+// ---- The clean check ----
+
+test('the clean check: the multiplier’s clean side, under the limit, with MIN_RACES championship rounds completed', () => {
+  assert.equal(isClean({ fixed: false, multiplier: 1.2, ipc: 0.01, roundsCompleted: 2 }), true);
+  // At the median, or rougher: no.
+  assert.equal(isClean({ fixed: false, multiplier: 1, ipc: 0.01, roundsCompleted: 2 }), false);
+  assert.equal(isClean({ fixed: false, multiplier: 0.8, ipc: 0.01, roundsCompleted: 2 }), false);
+  // Provisional, or short of the rounds: no.
+  assert.equal(isClean({ fixed: true, multiplier: 1, ipc: 0.01, roundsCompleted: 2 }), false);
+  assert.equal(isClean({ fixed: false, multiplier: 1.2, ipc: 0.01, roundsCompleted: MIN_RACES - 1 }), false);
+  // Under the median but at the club's limit: the limit outranks the green.
+  assert.equal(isClean({ fixed: false, multiplier: 1.2, ipc: IPC_LIMIT, roundsCompleted: 2 }), false);
+});
+
+test('a driver earns the check with their second championship round, however clean before it; single sessions do not count', () => {
+  // Drivers 1 and 2 hold stake from their earlier races (PRIOR), so driver 1
+  // is on the clean side of the median from round 1. Driver 2 is the rough one.
+  const r1 = doc(1, [{ kind: 'feature', results: [res(1, 1, 30, { incidents: 0, laps: 10 }), res(2, 2, 20, { incidents: 5, laps: 10 })] }]);
+  const single = doc(2, [{ kind: 'feature', results: [res(1, 1, 0, { incidents: 0, laps: 10 }), res(2, 2, 0, { incidents: 5, laps: 10 })] }], { round: null });
+  const r2 = doc(3, [{ kind: 'feature', results: [res(1, 1, 30, { incidents: 0, laps: 10 }), res(2, 2, 20, { incidents: 5, laps: 10 })] }], { round: 2 });
+  const byId = (out) => Object.fromEntries(out.drivers.map((d) => [d.custId, d]));
+
+  const one = byId(fold([r1]));
+  assert.ok(one[1].multiplier > 1 && !one[1].fixed);
+  assert.deepEqual([one[1].roundsCompleted, one[1].clean], [1, false]);
+
+  // A single session of the season: on the record and in the rate, but not a round.
+  const two = byId(fold([r1, single]));
+  assert.deepEqual([two[1].roundsCompleted, two[1].clean], [1, false]);
+
+  const three = byId(fold([r1, single, r2]));
+  assert.deepEqual([three[1].roundsCompleted, three[1].clean], [2, true]);
+  assert.deepEqual([three[2].roundsCompleted, three[2].clean], [2, false]);
+});
+
+test('a round the driver completed no lap of does not count toward the check', () => {
+  const r1 = doc(1, [{ kind: 'feature', results: [res(1, 1, 30, { incidents: 0, laps: 10 }), res(2, 2, 20, { incidents: 5, laps: 10 })] }]);
+  const dns = doc(2, [{ kind: 'feature', results: [res(1, 2, 0, { incidents: 0, laps: 0 }), res(2, 1, 30, { incidents: 5, laps: 10 })] }]);
+  const d1 = fold([r1, dns]).drivers.find((d) => d.custId === 1);
+  assert.deepEqual([d1.roundsCompleted, d1.clean], [1, false]);
 });

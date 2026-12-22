@@ -27,6 +27,7 @@ const less = (a, b) => a < b;
  *   stake        { stake, rank, of, eligible, entered, needed, window }: a
  *                provisional driver's stake is calculated like any other,
  *                but they hold no rank until it is firm
+ *   clean        whether the driver wears the clean check (see isClean)
  *   record       { events, wins, top5, top10, best }
  *   events       the season's events since their first, newest first:
  *                { id, round, title, track, date, finish, earned, stake }
@@ -65,7 +66,7 @@ export function profileOf(stake, custId) {
     return { id: p.id, round: st?.round ?? null, title: st?.title ?? null, track: st?.track ?? null, date: st?.date ?? null, finish: p.finish, earned: p.earned, stake: p.stake };
   }).reverse();
 
-  return { custId: me.custId, displayName: me.displayName, performance, cleanliness, stake: stakeView, record, events };
+  return { custId: me.custId, displayName: me.displayName, performance, cleanliness, clean: Boolean(me.clean), stake: stakeView, record, events };
 }
 
 /** A driver's place in a championship's standings, with the figures the standings page shows. Pure. */

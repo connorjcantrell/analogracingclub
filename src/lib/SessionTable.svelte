@@ -10,7 +10,9 @@
   import DriverName from './DriverName.svelte';
   import { RESULT_CLEAN_TITLE as CLEAN_TITLE, eventCleanLevels, eventTally, rowBand } from './stake-rules.js';
 
-  let { sub, kind, mult = 1, limit = Infinity, qualifyingPlaces = 0 } = $props();
+  // `cleanDrivers` is the custIds wearing the clean check in the event's season (see cleanDriverIds).
+  let { sub, kind, mult = 1, limit = Infinity, qualifyingPlaces = 0, cleanDrivers = [] } = $props();
+  const cleanSet = $derived(new Set(cleanDrivers));
   const all = $derived((session(sub, kind)?.results ?? []).slice()
     .sort((a, b) => (a.finish ?? Infinity) - (b.finish ?? Infinity)));
   const rows = $derived(all.slice(0, limit));
@@ -40,7 +42,7 @@
         {@const b = rowBand({ ipc: tally.get(x.custId)?.ipc ?? null, level: clean[x.custId], scope: 'race', cleanTitle: CLEAN_TITLE })}
         <tr class={b.band} style:--clean={b.level > 0 ? b.level : undefined} title={b.title}>
           <td class="pos"><span class="pos-box">{x.finish == null ? '—' : x.finish}</span></td>
-          <td class="drv"><DriverName name={driverName(x.displayName)} /></td>
+          <td class="drv"><DriverName name={driverName(x.displayName)} clean={cleanSet.has(x.custId)} /></td>
           {#each cols as c (c.head)}
             {@const v = c.cell(x, all, sub)}
             <td class={['num', { muted: v == null, inc: c.head === 'Inc/corner' }]}>{v ?? '—'}</td>

@@ -80,7 +80,7 @@
             {/each}
           </div>
         {/if}
-        <OverallTable sub={ev.sub} mult={ev.multiplier} limit={TOP} qualifyingPlaces={ev.qualifyingPlaces} />
+        <OverallTable sub={ev.sub} mult={ev.multiplier} limit={TOP} qualifyingPlaces={ev.qualifyingPlaces} cleanDrivers={data.cleanBySeason[ev.sub.stakeSeason ?? ev.season ?? ''] ?? []} />
         <p class="result-more"><a class="link" href={resultsLink(ev.id)}>Full results →</a></p>
       </article>
     {/each}

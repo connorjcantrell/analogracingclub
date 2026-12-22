@@ -2,6 +2,7 @@
   import { goto } from '$app/navigation';
   import PageTitle from '$lib/PageTitle.svelte';
   import ConceptTip from '$lib/ConceptTip.svelte';
+  import DriverName from '$lib/DriverName.svelte';
   import { driverName, fmtDate, ordinal, resultsLink } from '$lib/format.js';
 
   let { data } = $props();
@@ -26,7 +27,7 @@
 </svelte:head>
 
 <div class="tv-head">
-  <PageTitle inline>{name}</PageTitle>
+  <PageTitle inline><DriverName {name} clean={p?.clean ?? false} /></PageTitle>
   {#if data.seasons.length > 1}
     <select class="series-pick" value={data.season?.slug} onchange={pickSeason} aria-label="Season">
       {#each data.seasons as s (s.slug)}<option value={s.slug}>{s.name}</option>{/each}

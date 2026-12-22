@@ -56,6 +56,9 @@ export function indexEvents({ docs, series = [], seasons = [], videos = new Map(
   return { events, upcoming };
 }
 
+/** The stake season an event's clean checks are read from (see ./stake cleanDriverIds): the one it is filed to, else the season its date falls in. */
+export const stakeSeasonOf = (ev) => ev.sub?.stakeSeason ?? ev.season ?? null;
+
 /** The page's data: seasons for the picker, and the events of `seasonSlug` (every event when null or unknown). */
 export async function resultsIndex(seasonSlug = null) {
   const [{ docs }, series, seasons, videos] = await Promise.all([snapshot(), listSeries(), listSeasons(), videosByEvent()]);
