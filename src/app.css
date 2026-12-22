@@ -17,10 +17,10 @@
   --accent: #f4a102;
   --accent-ink: var(--accent); /* amber as text: links and the live figure (not points: see .total) */
   --accent-soft: #ffc24d; /* amber text on hover */
-  --gold: #ffd76a; /* where the amber runs to on the clean check */
   --accent-dim: rgba(244, 161, 2, 0.13);
   --on-accent: #141516;
   --green: #86b584;
+  --green-soft: #b5dcb0; /* where the green runs to on the clean check */
   --red: #d98b73;
   --yellow: #d6b964;
   /* A deeper red than the palette's salmon, for the row of a driver over the club's limit. */
