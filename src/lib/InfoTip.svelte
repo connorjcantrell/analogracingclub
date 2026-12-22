@@ -4,19 +4,20 @@
   // The panel is fixed to the viewport (a scrolling table cannot clip it) and
   // sits beneath the button, kept inside the screen with a margin either side,
   // so it fits a phone whole. A `button` snippet replaces the "i" with the
-  // caller's own trigger (a chip, say), styled by the caller.
-  let { label, button = null, children } = $props();
+  // caller's own trigger (a chip, say), styled by the caller. `maxWidth` is the
+  // panel's width in pixels where the screen allows; a one-liner wants less.
+  let { label, button = null, maxWidth = 340, children } = $props();
   const id = $props.id();
   let hover = $state(false), focus = $state(false), pinned = $state(false);
   const open = $derived(hover || focus || pinned);
   let btn = $state(null), panel = $state(null);
   let pos = $state({ top: 0, left: 0, width: 0 });
 
-  const MARGIN = 12, WIDTH = 340;
+  const MARGIN = 12;
   function place() {
     if (!btn) return;
     const r = btn.getBoundingClientRect();
-    const width = Math.min(WIDTH, window.innerWidth - 2 * MARGIN);
+    const width = Math.min(maxWidth, window.innerWidth - 2 * MARGIN);
     // Right-aligned to the button where that fits, else pushed in from the edges.
     const left = Math.min(Math.max(MARGIN, r.right - width), window.innerWidth - MARGIN - width);
     pos = { top: r.bottom, left, width };

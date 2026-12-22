@@ -3,6 +3,7 @@
   import PageTitle from '$lib/PageTitle.svelte';
   import InfoTip from '$lib/InfoTip.svelte';
   import ConceptTip from '$lib/ConceptTip.svelte';
+  import CleanBadge from '$lib/CleanBadge.svelte';
   import ClubRateChart from '$lib/ClubRateChart.svelte';
   import { page } from '$app/state';
   import { definitionOf } from '$lib/concepts.js';
@@ -142,11 +143,12 @@
         <tbody>
           {#each drivers as x, i (x.custId)}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-            <!-- A driver cleaner than the median has their rate in green, deeper the cleaner; one at or near the club's limit in amber or red instead. -->
+            <!-- A driver cleaner than the median has their rate in green, deeper the cleaner; one at or near the club's limit in amber or red instead.
+                 The clean half also wears the circle check by their name; a provisional driver's multiplier is fixed at 1, so they never do. -->
             {@const band = ipcBand(x.ipc)}
             <tr class={['sheet-row', band ?? { clean: x.multiplier > 1 }, { peeked: peek?.custId === x.custId }]} style:--clean={band ? undefined : cleanLevel(x.multiplier)} title={band ? IPC_TITLES.season[band] : x.multiplier > 1 ? cleanText(x) : undefined} onclick={(e) => peekAt(x, e.currentTarget)}>
               <td class="pos"><span class="pos-box">{i + 1}</span><span class={['chg', 'pos-chg', { 'chg-up': x.posChange > 0, 'chg-down': x.posChange < 0 }]}>{posMoveText(x.posChange)}</span></td>
-              <td class="drv"><button type="button" class="drv-btn" title="Every session: finish and points" aria-haspopup="dialog" onclick={(e) => { e.stopPropagation(); openDriver = x.custId; }}>{driverName(x.displayName)}</button></td>
+              <td class="drv"><span class="drv-name"><button type="button" class="drv-btn" title="Every session: finish and points" aria-haspopup="dialog" onclick={(e) => { e.stopPropagation(); openDriver = x.custId; }}>{driverName(x.displayName)}</button>{#if !band && x.multiplier > 1}<CleanBadge />{/if}</span></td>
               <td class="num wide">{x.races}</td>
               <td class="num wide">{x.points}</td>
               <td class="num ipc">{ipcText(x)}</td>
@@ -254,6 +256,8 @@
      the figures keep their right edge. */
   table.tower th.stake-head { text-align: left; }
   table.tower td.total .prov { color: var(--muted); font-weight: 500; font-style: italic; border-bottom: 1px dotted var(--muted); }
+  /* The name and its circle check: a name that wraps on a phone keeps the badge at its side. */
+  .drv-name { display: inline-flex; align-items: center; gap: 0.45rem; }
   .drv-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-bottom: 1px solid transparent; }
   .drv-btn:hover { border-bottom-color: var(--accent); }
   table.tower td.ipc { font-family: var(--display); font-weight: 500; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
