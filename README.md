@@ -251,6 +251,7 @@ src/lib/server/
   read/                the read model the pages share, rebuilt only when the ledger moves
   standings/  stake/   the folds over a championship's rounds and a season's events
   profile/             a driver's ranks, stake and record for a season
+  discord/             the summary posted to the club's webhook, and the server's scheduled events
   poll/                polls: stake points, ballots, tally, winners, schedule polls
   account/             sign-in (Better Auth), driver accounts, invitations
 src/hooks.server.js    legacy .html redirects, who is signed in, the admin gate, loading the points formats
@@ -373,14 +374,61 @@ stands for the event on the home page and in link previews, and any can be remov
 live in the images directory under the event's id (`/assets/rounds/<event id>/<hash>.<ext>`, the
 `round-images` volume) and the graph records their URLs (`graph/photos`, `src/lib/server/photos`).
 
+## Discord
+
+Each uploaded event is posted to the club's Discord in plain text (`src/lib/server/discord`):
+first, when the event brought anyone into good company, a post of one line welcoming them, then
+the results post. A driver linked to a Discord account on the accounts page is
+tagged; the rest are named.
+
+- **Welcome**: its own post, ahead of the results, tagging the drivers who entered good company
+  with the event (see the Good Company role below), as the season stood after it, into the
+  **Good Company** role. Nothing is posted when nobody did.
+- **Results**: the top eight of the event in the round's overall order (points across its
+  sessions, then the feature finish), each with those points, under a heading that names the race
+  by its round and track ("Results · round 6 of 6 at Knockhill Racing Circuit", or the track alone
+  for a single session; never the track's configuration) and links the results page.
+- **Standings**: one line, "Standings after round 6", linking the championship's standings page. A
+  championship round only; a single session or special event has none.
+
+The posts go as the upload finishes, and the upload's message on the admin page says so, or
+why not; a failed post never fails the upload. Each event's line has a **Discord** button that
+posts them again from what is stored (`POST /api/admin/events/<id>/discord`); an earlier event reads
+as it did at the time, and no role is changed. `DISCORD_WEBHOOK_URL` is the webhook (Server
+Settings → Integrations → Webhooks); empty, nothing is posted and the admin page says so.
+
+The home page's **Next race** banner is the server's next scheduled event: its name, start,
+place and cover, linking to it on Discord. A bot that is a member of the server reads the events
+every ten minutes into the graph (`graph/discord-events`), so a page load never waits on
+Discord; an event under way shows as "Happening now", and a scheduled one nobody started falls
+off three hours after its start. `DISCORD_BOT_TOKEN` and `DISCORD_GUILD_ID` turn it on (see
+`.env.example`); with either empty the banner shows the season as it stands.
+
+The same bot keeps the **Good Company** role in step with the season's incident rates
+(`src/lib/server/discord/roles.js`), after every upload, after every reprocess, and from the
+admin page's **Sync Good Company** button. The season is the one running now (else the most
+recent to have started), and its events are every event whose date falls in it: championship
+rounds, single sessions and special events alike. A driver who completed two or more of them (a
+lap or more) is rated by their incidents per corner across those with a corner count on file;
+the drivers under the median of those rates are in good company. The role is added to the
+members who should hold it and taken from everyone else holding it, so the role's list is the
+rule's list. The sync posts nothing: the drivers who entered good company with an event are
+welcomed in a post of their own ahead of that event's results.
+
+Who a driver is on Discord is a link the admin makes on the accounts page: **Find drivers on
+Discord** reads the server's members and proposes one for each unlinked driver by name (the same
+name, every word of the shorter name in the longer, or the last name with the first initial; two
+members who fit as well get no proposal), and the admin approves it or picks the member. Only an
+approved link counts, so the role is never given on a guess; a driver in good company with no
+link is named in the sync's message. The links live in `graph/discord-members`. The bot needs
+the Manage Roles permission, its own role above "Good Company" in the server's role list, and
+the Server Members intent; `DISCORD_GOOD_COMPANY_ROLE_ID` names the role.
+
 ## Not on the new stack yet
 
 These parts of the old site are not in this branch. Their code is on `main`.
 
 - Race videos and the followed YouTube channels: likewise the home page's video row.
-- Discord: the result pictures posted to the club's channel after an upload, and the club's
-  scheduled events behind the home page's "Next race" banner. Both keep their state in MongoDB
-  on `main`, so the banner here shows the season as it stands.
 - Schedule posts and the power rankings API.
 - Track selection by picking drivers (each round's track chosen by a named driver). Polls,
   schedule polls included, are on the new stack; the picks are not.
@@ -424,7 +472,8 @@ DEST=/srv/apps/analogracingclub-kg APP_PORT=8005 ./scripts/deploy.sh   # the new
    The port of 20 December 2026 showed exactly those and nothing else.
 
 The old site's schedule-card images (`schedule-*` folders) are copied with the rest but belong to
-nothing here; its Discord state, videos, schedule posts and track picks are not moved (see above).
+nothing here; its schedule posts and track picks are not moved (see above). Its Discord state
+needs no move: the events are read from Discord again.
 
 ## Deploy (behind the connorcantrell.com foundation)
 

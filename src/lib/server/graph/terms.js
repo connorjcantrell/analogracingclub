@@ -30,6 +30,10 @@ export const graphs = {
   photos: `${GRAPH}photos`,
   // The followed YouTube channels and the race videos found on them (see ../videos).
   videos: `${GRAPH}videos`,
+  // Discord: the server's scheduled events for the homepage's "Next race" banner (see ../discord).
+  discordEvents: `${GRAPH}discord-events`,
+  // Who each driver is on Discord: the user ids the admin has entered (see ../discord/roles.js).
+  discordMembers: `${GRAPH}discord-members`,
   pointsFormats: `${GRAPH}points-formats`,
   concepts: `${GRAPH}concepts`,
   raw: (eventId) => `${GRAPH}event/${eventId}/raw`,
@@ -57,6 +61,7 @@ export const ids = {
   photo: (eventId, key) => `${ID}event/${eventId}/photo/${key}`,
   channel: (id) => `${ID}channel/${id}`,
   video: (id) => `${ID}video/${id}`,
+  discordEvent: (id) => `${ID}discord-event/${id}`,
   poll: (slug) => `${ID}poll/${slug}`,
   pollOption: (slug, key) => `${ID}poll/${slug}/option/${key}`,
   holding: (slug, custId) => `${ID}poll/${slug}/holding/${custId}`,

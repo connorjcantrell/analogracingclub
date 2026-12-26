@@ -114,6 +114,11 @@ arc:Video a owl:Class ;
     rdfs:comment "An upload from a followed channel whose description names the site. Titled with rdfs:label; keyed by YouTube's video id. Which event it is shown under is worked out from its publish time and stored nowhere."@en ;
     dct:subject con:video .
 
+arc:DiscordEvent a owl:Class ;
+    rdfs:label "Discord scheduled event"@en ;
+    rdfs:comment "A scheduled event of the club's Discord server, as the bot last read it; the homepage's Next race banner shows the nearest. Named with rdfs:label; keyed by Discord's event id. Lives in graph/discord-events."@en ;
+    dct:subject con:discord .
+
 arc:RawGraph a owl:Class ;
     rdfs:label "Raw graph"@en ;
     rdfs:comment "Describes itself with prov:wasDerivedFrom (the event file) and prov:generatedAtTime (when it was lifted)."@en ;
@@ -718,3 +723,52 @@ arc:position a owl:DatatypeProperty ;
     rdfs:range xsd:integer ;
     rdfs:comment "Where the photo comes in the event's gallery, from 0."@en ;
     dct:subject con:photo .
+
+arc:status a owl:DatatypeProperty ;
+    rdfs:label "status"@en ;
+    rdfs:domain arc:DiscordEvent ;
+    rdfs:range xsd:integer ;
+    rdfs:comment "Discord's status code: 1 scheduled, 2 under way, 3 completed, 4 cancelled."@en ;
+    dct:subject con:discord .
+
+arc:startsAt a owl:DatatypeProperty ;
+    rdfs:label "starts at"@en ;
+    rdfs:domain arc:DiscordEvent ;
+    rdfs:range xsd:dateTime ;
+    rdfs:comment "The event's scheduled start."@en ;
+    dct:subject con:discord .
+
+arc:endsAt a owl:DatatypeProperty ;
+    rdfs:label "ends at"@en ;
+    rdfs:domain arc:DiscordEvent ;
+    rdfs:range xsd:dateTime ;
+    rdfs:comment "The event's scheduled end, when it has one."@en ;
+    dct:subject con:discord .
+
+arc:location a owl:DatatypeProperty ;
+    rdfs:label "location"@en ;
+    rdfs:domain arc:DiscordEvent ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Where an external event happens, as typed on Discord."@en ;
+    dct:subject con:discord .
+
+arc:image a owl:DatatypeProperty ;
+    rdfs:label "cover"@en ;
+    rdfs:domain arc:DiscordEvent ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The event's cover picture on Discord's CDN."@en ;
+    dct:subject con:discord .
+
+arc:recurring a owl:DatatypeProperty ;
+    rdfs:label "recurring"@en ;
+    rdfs:domain arc:DiscordEvent ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether the event repeats; a recurring event is listed once, at its next occurrence."@en ;
+    dct:subject con:discord .
+
+arc:discordUserId a owl:DatatypeProperty ;
+    rdfs:label "Discord user id"@en ;
+    rdfs:domain arc:Driver ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The member of the club's Discord server the admin has linked the driver to, for the roles the site keeps in step. Lives in graph/discord-members."@en ;
+    dct:subject con:discord .

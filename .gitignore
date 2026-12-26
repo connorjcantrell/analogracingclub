@@ -29,3 +29,7 @@ scripts/catalog/pdf/
 
 # The port from the old site (scripts/port): the old database, photos and answers, exported
 port-export/
+
+# Ledger dumps taken before a deploy, and the visual check's screenshots
+arc-*.gz
+shots/

@@ -3,7 +3,7 @@
   import PageTitle from '$lib/PageTitle.svelte';
   import AdminNav from '$lib/AdminNav.svelte';
   import ConceptTip from '$lib/ConceptTip.svelte';
-  import { post } from '$lib/api.js';
+  import { post, api } from '$lib/api.js';
   import { driverName, fmtDate } from '$lib/format.js';
 
   let { data } = $props();
@@ -57,6 +57,35 @@
     await refresh();
   }
 
+  // Who a driver is on Discord, for the Good Company role. "Find on Discord"
+  // reads the server's members and proposes one for each unlinked driver by
+  // name; the admin approves it, or picks another member, and the link is
+  // kept. Only a link the admin made counts.
+  const discordMsg = new Msg();
+  let members = $state(null);        // the server's members, once read: [{ id, name, names }]
+  let suggestions = $state({});      // custId → { id, name, fit }
+  let pick = $state({});             // custId → the member id chosen in the row
+  const memberOf = (id) => members?.find((m) => m.id === id) ?? null;
+  const linkedName = (d) => memberOf(data.discord[d.custId])?.name ?? data.discord[d.custId];
+  const FIT = { exact: 'same name', strong: 'name fits', likely: 'likely' };
+  async function findOnDiscord() {
+    discordMsg.set('Reading the server\'s members…');
+    const res = await api('/api/admin/discord/members');
+    if (!res.ok) return discordMsg.set(`Error: ${res.error}`, 'err');
+    members = res.members;
+    suggestions = res.suggestions;
+    for (const d of drivers) if (!data.discord[d.custId]) pick[d.custId] = suggestions[d.custId]?.id ?? '';
+    const n = Object.keys(suggestions).length;
+    discordMsg.set(`${members.length} members on the server; ${n} link${n === 1 ? '' : 's'} proposed. Approve each, or pick the member yourself.`, 'ok');
+  }
+  async function linkDiscord(d, id) {
+    const res = await post(`/api/admin/drivers/${d.custId}/discord`, { discordUserId: id || null }, 'PATCH');
+    if (!res.ok) return discordMsg.set(`Error: ${res.error}`, 'err');
+    discordMsg.set(res.discordUserId ? `${nameOf(d)} is ${memberOf(res.discordUserId)?.name ?? res.discordUserId} on Discord.` : `${nameOf(d)} is linked to nobody on Discord.`, 'ok');
+    await refresh();
+    if (members) { delete suggestions[d.custId]; pick[d.custId] = ''; }
+  }
+
   // Linking an account that has no driver (the admin's own, for one).
   let linkTo = $state({});
   const free = $derived(drivers.filter((d) => !d.account));
@@ -83,7 +112,7 @@
 
 <section class="panel">
   <h3>Driver accounts<ConceptTip slug="driver-account" /></h3>
-  <p class="desc">Every driver in the driver registry. A driver gets an account by invitation: make one, send them its link, and they choose their own email address and password. The link works once and for {data.days} days. {withAccount} of {drivers.length} drivers have an account.</p>
+  <p class="desc">Every driver in the driver registry. A driver gets an account by invitation: make one, send them its link, and they choose their own email address and password. The link works once and for {data.days} days. {withAccount} of {drivers.length} drivers have an account. The Discord column links each driver to a member of the club's Discord, for the Good Company role.</p>
   {#if fresh}
     <div class="fresh">
       <p><strong>Invitation link for {fresh.name}</strong>, good until {fmtDate(fresh.expiresAt)}. Copy it now: it is not shown again.</p>
@@ -97,7 +126,7 @@
     <p class="empty">No drivers yet. A driver joins the registry when an event they raced in is uploaded.</p>
   {:else}
     <table>
-      <thead><tr><th>Driver</th><th>Account</th><th></th></tr></thead>
+      <thead><tr><th>Driver</th><th>Account</th><th>Discord</th><th></th></tr></thead>
       <tbody>
         {#each drivers as d (d.custId)}
           <tr>
@@ -107,6 +136,27 @@
               {:else if d.invitation?.status === 'open'}<span class="muted">Invited, link good until {fmtDate(d.invitation.expiresAt)}</span>
               {:else if d.invitation}<span class="muted">Invitation expired</span>
               {:else}<span class="muted">None</span>{/if}
+            </td>
+            <td>
+              <div class="row discord">
+                {#if data.discord[d.custId]}
+                  <span title={`Discord user ${data.discord[d.custId]}`}>{linkedName(d)}</span>
+                  <button class="btn sm" type="button" onclick={() => linkDiscord(d, null)}>Unlink</button>
+                {:else if members}
+                  <select bind:value={pick[d.custId]} aria-label={`Discord member for ${nameOf(d)}`}>
+                    <option value="">Nobody</option>
+                    {#each members as m (m.id)}<option value={m.id} title={m.names}>{m.name}</option>{/each}
+                  </select>
+                  {#if suggestions[d.custId] && pick[d.custId] === suggestions[d.custId].id}
+                    <span class="tv-chip" title={`${suggestions[d.custId].name}: ${FIT[suggestions[d.custId].fit]}`}>{FIT[suggestions[d.custId].fit]}</span>
+                    <button class="btn sm primary" type="button" onclick={() => linkDiscord(d, pick[d.custId])}>Approve</button>
+                  {:else if pick[d.custId]}
+                    <button class="btn sm primary" type="button" onclick={() => linkDiscord(d, pick[d.custId])}>Link</button>
+                  {/if}
+                {:else}
+                  <span class="muted">Not linked</span>
+                {/if}
+              </div>
             </td>
             <td>
               <div class="row end">
@@ -125,6 +175,11 @@
     </table>
   {/if}
   <p class={['msg', msg.kind]}>{msg.text}</p>
+  <div class="row foot">
+    <button class="btn sm" type="button" onclick={findOnDiscord}>{members ? 'Read the server again' : 'Find drivers on Discord'}</button>
+    <span class="muted">Reads the Discord server's members and proposes one for each unlinked driver by name. Approve a proposal, or pick the member yourself; the Good Company role goes only to linked drivers.</span>
+  </div>
+  <p class={['msg', discordMsg.kind]}>{discordMsg.text}</p>
 </section>
 
 <section class="panel">
@@ -164,4 +219,8 @@
   .fresh input { flex: 1; min-width: 16rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; }
   .row.end { justify-content: flex-end; }
   td .tv-chip { margin-left: 0.5rem; }
+  .row.discord { flex-wrap: nowrap; }
+  .row.discord select { max-width: 13rem; }
+  .row.foot { margin-top: 1rem; align-items: center; }
+  .row.foot .muted { font-size: 0.85rem; flex: 1; min-width: 12rem; }
 </style>

@@ -18,6 +18,10 @@ const env = (name, fallback) => process.env[name] ?? (local[name] || undefined) 
 
 export const PORT = Number(process.env.PORT ?? 8004);
 
+// The site's public address, for links the site hands out (the Discord
+// posts). ORIGIN is what SvelteKit and Better Auth read too.
+export const SITE_ORIGIN = env('ORIGIN', 'https://analogracingclub.com');
+
 // The graph (see ./graph): one Fluree ledger holds every fact. In the Compose
 // stack Fluree is http://fluree:8090; locally it defaults to a Fluree
 // published on localhost (see docker-compose.dev.yml).
@@ -58,6 +62,20 @@ export const TEST_ACCOUNTS = process.env.NODE_ENV === 'production' ? null : {
 // read, in minutes. 0 turns the background poll off; the admin's "Check now"
 // still reads them.
 export const VIDEO_POLL_MINUTES = Number(env('VIDEO_POLL_MINUTES', 30));
+
+// Discord (see ./discord). The webhook each uploaded event's summary is
+// posted to (Server Settings -> Integrations -> Webhooks); empty turns posting
+// off, and the admin's Discord button says so. The bot token and server id
+// read the server's scheduled events for the homepage's "Next race" banner
+// (a bot that is a member of the server, no permissions needed); with either
+// empty the banner shows the season as it stands.
+export const DISCORD_WEBHOOK_URL = env('DISCORD_WEBHOOK_URL', '');
+export const DISCORD_BOT_TOKEN = env('DISCORD_BOT_TOKEN', '');
+export const DISCORD_GUILD_ID = env('DISCORD_GUILD_ID', '');
+// The "Good Company" role the same bot keeps in step with the season's
+// incident rates (see ./discord/roles.js); it needs Manage Roles for that.
+// Empty, the role is left alone.
+export const DISCORD_GOOD_COMPANY_ROLE_ID = env('DISCORD_GOOD_COMPANY_ROLE_ID', '');
 
 // The concept graph (see ./concepts): the club's vocabulary, loaded into the
 // graph when the app starts.

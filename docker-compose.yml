@@ -17,6 +17,12 @@ services:
       FLUREE_LEDGER: ${FLUREE_LEDGER:-arc:main}
       # Race videos: how often the followed YouTube channels are read, in minutes.
       VIDEO_POLL_MINUTES: ${VIDEO_POLL_MINUTES:-30}
+      # Discord: the webhook each uploaded event's summary is posted to, and
+      # the bot that reads the server's scheduled events (see .env.example).
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
+      DISCORD_GOOD_COMPANY_ROLE_ID: ${DISCORD_GOOD_COMPANY_ROLE_ID:-}
       # The file store: original files, behind the S3 API.
       STORE_ENDPOINT: http://store:7070
       STORE_ACCESS_KEY: ${STORE_ACCESS_KEY:?set STORE_ACCESS_KEY in .env (see .env.example)}

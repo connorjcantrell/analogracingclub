@@ -112,7 +112,7 @@
     const stake = res.stakeSeason ? `Counts toward ${seasonName(res.stakeSeason)} stake.` : res.season ? 'Left out of stake.' : 'No season covers its date, so it counts toward no stake.';
     // An event belongs to the season its start time falls in, whatever page it was uploaded from.
     const elsewhere = res.season && season && res.season !== season.slug ? `Its date falls in ${seasonName(res.season)}, so it is on that season's page.` : !res.season ? 'It is listed under events in no season.' : '';
-    uploadMsg.set([`Uploaded event ${res.eventId}: ${res.track}, ${res.drivers} drivers, ${res.results} classified results. ${stake}`, elsewhere, ...(res.notes ?? [])].filter(Boolean).join(' '), 'ok');
+    uploadMsg.set([`Uploaded event ${res.eventId}: ${res.track}, ${res.drivers} drivers, ${res.results} classified results. ${stake}`, elsewhere, ...(res.notes ?? []), discordText(res.discord), rolesText(res.roles)].filter(Boolean).join(' '), res.discord?.error || res.roles?.error ? 'err' : 'ok');
     fileInput.value = '';
     fileName = '';
     eventName = '';
@@ -144,11 +144,30 @@
     eventMsg.set(`Removed event ${e._id}.`, 'ok');
     await refresh();
   }
+  // What a Discord post reported: that it went, or the error (see $lib/server/discord).
+  const discordText = (d) => (!d ? 'Discord: no webhook configured.' : d.error ? `Discord: ${d.error}` : 'Posted to Discord.');
+  // What the role sync reported (see $lib/server/discord/roles.js). Nothing when no bot is configured.
+  const names = (xs) => (xs.length ? xs.join(', ') : 'nobody');
+  const rolesText = (r) => (!r ? '' : r.error ? `Good Company: ${r.error}`
+    : !r.season ? 'Good Company: no season to go by.'
+    : `Good Company in ${r.season}: ${r.members.length} of ${r.rated} drivers (${names(r.members)}); added ${names(r.added)}, removed ${names(r.removed)}${r.unmatched.length ? `; not linked to Discord: ${r.unmatched.join(', ')} (link them under Accounts)` : ''}.`);
+  async function syncRoles() {
+    eventMsg.set('Bringing the Good Company role in step…');
+    const res = await post('/api/admin/discord/roles');
+    eventMsg.set(res.ok ? rolesText(res) : `Error: ${res.error}`, res.ok ? 'ok' : 'err');
+  }
+  let discordMsg = $state({});
+  // The Discord posts for one event again: the Good Company welcome it earned, then its summary (see the route).
+  async function postToDiscord(e) {
+    discordMsg[e._id] = { text: 'Posting to Discord…', kind: '' };
+    const res = await post(`/api/admin/events/${encodeURIComponent(e._id)}/discord`);
+    discordMsg[e._id] = res.ok ? { text: 'Posted to Discord.', kind: 'ok' } : { text: `Error: ${res.error}`, kind: 'err' };
+  }
   async function reprocess() {
     eventMsg.set('Processing…');
     const res = await post('/api/admin/reprocess');
     if (!res.ok) return eventMsg.set(`Error: ${res.error}`, 'err');
-    eventMsg.set(`Processed ${res.processed} event${res.processed === 1 ? '' : 's'} again.`, 'ok');
+    eventMsg.set([`Processed ${res.processed} event${res.processed === 1 ? '' : 's'} again.`, rolesText(res.roles)].filter(Boolean).join(' '), res.roles?.error ? 'err' : 'ok');
     await refresh();
   }
 
@@ -375,10 +394,14 @@
             <span class="stake" title="The season whose stake this event's points count toward">{e.stakeExcluded ? 'Left out of stake' : e.stakeSeason ? `${seasonName(e.stakeSeason)} stake` : 'No season'}</span>
             <span class="acts">
               <button class={['btn', 'sm', { primary: photosFor === e._id }]} type="button" aria-expanded={photosFor === e._id} title="Upload race photos, pick the featured one" onclick={() => (photosFor = photosFor === e._id ? null : e._id)}>{photoCount(e)}</button>
+              <button class="btn sm" type="button" title="Post this event to the club's Discord again: the Good Company welcome for anyone who entered with it, then the top eight of its results with a link to the standings" onclick={() => postToDiscord(e)}>Discord</button>
               <a class="btn sm" href={`/api/admin/events/${encodeURIComponent(e._id)}/download`} title="Download the original file, as it was uploaded">Download</a>
               <button class="btn sm danger" type="button" onclick={() => removeEvent(e)}>Remove</button>
             </span>
           </li>
+          {#if discordMsg[e._id]}
+            <li class="note"><p class={['msg', discordMsg[e._id].kind]} aria-live="polite">{discordMsg[e._id].text}</p></li>
+          {/if}
           {#if photosFor === e._id}
             <li class="photos">{#key e._id}<PhotoPanel event={e} />{/key}</li>
           {/if}
@@ -408,6 +431,10 @@
       <div class="row foot">
         <button class="btn sm" type="button" onclick={reprocess}>Process every event again</button>
         <span class="muted">Applies the club's rules to every stored event again, in every season. Nothing is uploaded again.</span>
+      </div>
+      <div class="row foot">
+        <button class="btn sm" type="button" onclick={syncRoles}>Sync Good Company</button>
+        <span class="muted">Makes the Discord role's members the drivers under the season's median incidents per corner, with two or more of its events completed. Runs after every upload too; the welcome goes with the event's Discord posts.</span>
       </div>
     {/if}
     <p class={['msg', eventMsg.kind]} aria-live="polite">{eventMsg.text}</p>
@@ -616,6 +643,8 @@
   .events .acts { display: flex; gap: 0.4rem; }
   /* An event's photo panel, beneath its line, the width of the list. */
   .events li.photos { display: block; border-top: 0; padding-top: 0; }
+  .events li.note { display: block; border-top: 0; padding: 0 0 0.6rem; }
+  .events li.note .msg { margin: 0; }
   .events li.open { border-bottom: 0; }
   .events.stray { margin-top: 0.6rem; border-top: 1px solid var(--border); }
   .foot { margin-top: 1rem; align-items: center; }

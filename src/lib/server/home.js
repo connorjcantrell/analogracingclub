@@ -4,9 +4,8 @@
 // the club's incidents per corner race by race. pickStakeSeason serves the
 // stake page.
 //
-// Videos and the club's Discord events are not on the new stack yet, so the
-// video row and the "Next race" banner have nothing to show until they are:
-// the page then opens on the season as it stands. Photos are (see ./photos).
+// The "Next race" banner's event comes from ./discord/events.js; with none
+// the page opens on the season as it stands. Photos are ./photos, videos ./videos.
 import { listSeries, latestRaceBySeries } from './api/queries.js';
 import { resultsIndex } from './results.js';
 import { listVideosPublic } from './videos/index.js';
