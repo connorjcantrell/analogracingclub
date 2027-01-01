@@ -9,7 +9,6 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, mkdtempSync, cpSync, rmSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { tmpdir } from 'node:os';
-import { CONCEPTS_FILE } from '../src/lib/server/config.js';
 import { MAPPING_PATH } from '../src/lib/server/lift/index.js';
 import { CATALOG_FILES, loadCatalog, readCatalog } from '../src/lib/server/catalog/index.js';
 import { useGraph, memoryGraph } from '../src/lib/server/graph/index.js';
@@ -18,7 +17,7 @@ const root = process.cwd();
 const rel = (p) => relative(root, p).split(sep).join('/');
 
 // What the server reads from disk at start, relative to its working directory.
-const READ_AT_START = [rel(CONCEPTS_FILE), rel(MAPPING_PATH), CATALOG_FILES.cars.split(sep).join('/'), CATALOG_FILES.tracks.split(sep).join('/')];
+const READ_AT_START = [rel(MAPPING_PATH), CATALOG_FILES.cars.split(sep).join('/'), CATALOG_FILES.tracks.split(sep).join('/')];
 
 /** The directories and files the last stage of the Dockerfile copies from the checkout into /app. */
 function copiedIntoImage() {

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { mkdir, writeFile, unlink, readdir, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-// Uploaded race photos are runtime state, kept outside the build output in
+// Uploaded event photos are runtime state, kept outside the build output in
 // public/assets/rounds under the working directory (the Compose volume mounts
 // there; IMAGES_DIR overrides it). The route at /assets/rounds/* serves them;
 // the DB stores only the public path.

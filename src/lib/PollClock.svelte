@@ -6,7 +6,7 @@
   import { timeLeft } from '$lib/poll-board.js';
 
   let { poll, skew = 0, stale = false, define = () => undefined } = $props();
-  const STATUS = { 'not-started': 'Not started', scheduled: 'Scheduled', open: 'Open', waiting: 'Waiting', closed: 'Closed' };
+  const STATUS = { 'not-started': 'Not started', scheduled: 'Scheduled', open: 'Open', closed: 'Closed' };
   let tick = $state(Date.now());
   $effect(() => {
     const id = setInterval(() => { tick = Date.now(); }, 1000);
@@ -37,7 +37,7 @@
 <style>
   .clock { display: flex; align-items: baseline; gap: 0.35rem 0.7rem; flex-wrap: wrap; margin: 0; color: var(--muted); font-size: 0.95rem; }
   .st-open { color: var(--green); border-color: var(--green); }
-  .st-waiting, .st-scheduled, .st-not-started { color: var(--accent-ink); border-color: var(--accent); }
+  .st-scheduled, .st-not-started { color: var(--accent-ink); border-color: var(--accent); }
   strong { font-family: var(--display); font-weight: 600; font-size: 1.45rem; letter-spacing: 0.02em; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1; }
   strong.soon { color: var(--accent-ink); }
   .live { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--display); font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--green); }

@@ -1,4 +1,5 @@
-// The club's Discord hears of each uploaded event in plain text: first, when
+// The event summary post (https://analogracingclub.com/concept/event-summary-post):
+// the club's Discord hears of each uploaded event in plain text: first, when
 // the event brought anyone into good company, a post welcoming them (roles.js
 // welcomeMessage); then the results post, the top eight of the event's
 // results with their points under a heading that links the results page, and
@@ -38,7 +39,7 @@ export const resultOrder = (sub) => roundTable(sub).map((d) => ({ custId: d.cust
  */
 export function raceLine(ev, series = null) {
   const track = ev.sub?.track?.name || eventTitle(ev);
-  if (ev.kind !== 'league' || ev.round == null) return track;
+  if (ev.kind !== 'round' || ev.round == null) return track;
   const total = series?.schedule?.length ?? 0;
   return `round ${ev.round}${total >= ev.round ? ` of ${total}` : ''} at ${track}`;
 }
@@ -79,7 +80,7 @@ export const welcomePost = ({ welcome = [], roleId = DISCORD_GOOD_COMPANY_ROLE_I
 export async function resultSummary(id, { origin = SITE_ORIGIN, links = null, roleId = DISCORD_GOOD_COMPANY_ROLE_ID } = {}) {
   const ev = await resultEvent(id);
   if (!ev) return null;
-  const series = ev.kind === 'league' && ev.seriesSlug ? await getSeries(ev.seriesSlug) : null;
+  const series = ev.kind === 'round' && ev.seriesSlug ? await getSeries(ev.seriesSlug) : null;
   const [known, season] = await Promise.all([links ?? loadLinks(), ev.season ? resultsIndex(ev.season) : null]);
   return {
     race: raceLine(ev, series),

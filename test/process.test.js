@@ -63,13 +63,12 @@ test('a points table pays by position, the field-size scale by the size of the f
   assert.equal(positionPoints(v1, 'feature', null, 12), 0);
 });
 
-test('AI cars and no-shows are removed and the rest ranked again from first', async () => {
-  // The sample event has AI cars in every session.
+test('no-shows are removed and the rest ranked again from first', async () => {
   const { raw } = await rawOf(86498933);
   const feature = raw.sessions.find((s) => s.name === 'FEATURE');
-  assert.ok(feature.entries.some((e) => e.ai), 'the sample has AI cars');
   const rows = classify(feature);
-  assert.ok(rows.every((r) => !r.entry.ai && r.entry.laps > 0));
+  assert.equal(rows.length, feature.entries.filter((e) => e.laps > 0).length);
+  assert.ok(rows.every((r) => r.entry.laps > 0));
   assert.deepEqual(rows.map((r) => r.finish), rows.map((_, i) => i + 1));
   // The leader of the classification is zero behind, whoever led on track.
   assert.equal(rows[0].gap, 0);
@@ -153,7 +152,8 @@ test('qualifying points are paid only when the race after qualifying starts from
 });
 
 test('what each event pays under Fast Four v1', async () => {
-  const want = { 86498933: 109, 88714493: 154, 88888269: 146, 89058005: 162, 89227314: 163, 89399910: 143, 89569309: 155 };
+  // The sample (86498933) ran with computer-driven cars, which are classified and paid like any entry.
+  const want = { 86498933: 163, 88714493: 154, 88888269: 146, 89058005: 162, 89227314: 163, 89399910: 143, 89569309: 155 };
   for (const [id, total] of Object.entries(want)) {
     const { raw } = await rawOf(id);
     assert.equal(paid(processEvent(raw, { format: format('fast-four/v1') }).sessions), total, `event ${id}`);

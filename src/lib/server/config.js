@@ -77,9 +77,11 @@ export const DISCORD_GUILD_ID = env('DISCORD_GUILD_ID', '');
 // Empty, the role is left alone.
 export const DISCORD_GOOD_COMPANY_ROLE_ID = env('DISCORD_GOOD_COMPANY_ROLE_ID', '');
 
-// The concept graph (see ./concepts): the club's vocabulary, loaded into the
-// graph when the app starts.
-export const CONCEPTS_FILE = process.env.CONCEPTS_FILE ?? join(process.cwd(), 'vocab', 'concepts.ttl');
+// The concept graph (see ./concepts): the club's vocabulary, kept in Rune and
+// loaded into the graph when the app starts. This is where Rune serves the
+// whole graph as Turtle. From inside a container, 127.0.0.1 is the container:
+// name the machine Rune runs on (http://host.docker.internal:7863/... on Docker Desktop).
+export const CONCEPTS_URL = env('CONCEPTS_URL', 'http://127.0.0.1:7863/g/analog-racing-club/export.ttl');
 
 export const UPLOAD_MAX_BYTES = Number(process.env.UPLOAD_MAX_BYTES ?? 5_000_000); // 5 MB
 

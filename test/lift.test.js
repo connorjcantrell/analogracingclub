@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { eventOf, flatten, lift } from '../src/lib/server/lift/index.js';
 
-// The sample event file: one event, five sessions, fourteen entrants (eight of
-// them AI cars) in each.
+// The sample event file: one event, five sessions, fourteen entrants in each.
 const file = JSON.parse(readFileSync(new URL('../data/eventresult-86498933.json', import.meta.url), 'utf8'));
 const event = file.data;
 const rows = event.session_results.flatMap((s) => s.results.map((r) => ({ ...r, session: s.simsession_number })));
@@ -37,7 +36,7 @@ test('flatten gives every row the keys of its event and session', () => {
   for (const e of flat.entries) {
     assert.equal(e.subsession_id, 86498933);
     assert.equal(typeof e.simsession_number, 'number');
-    assert.equal(e.driver_cust_id, e.ai ? null : e.cust_id);
+    assert.ok(!('ai' in e));
   }
 });
 
@@ -53,13 +52,9 @@ test('lift writes the event as iRacing reported it', async () => {
   assert.equal(typed('Entry').length, rows.length);
   assert.deepEqual(typed('Layout'), [`${ID}layout/${event.track.track_id}`]);
 
-  // Only people get a driver link; an AI car's entry says it is one.
-  const people = rows.filter((r) => r.ai !== true);
-  assert.equal(t.filter((x) => x.p === `${ARC}driver`).length, people.length);
-  const ai = rows.find((r) => r.ai === true);
-  const aiEntry = `${ID}event/86498933/session/${ai.session}/driver/${ai.cust_id}`;
-  assert.ok(has(aiEntry, `${ARC}aiCar`, lit('true', 'boolean')));
-  assert.ok(!t.some((x) => x.s === aiEntry && x.p === `${ARC}driver`));
+  // Every entry links to its driver, and nothing says whether a car was computer-driven.
+  assert.equal(t.filter((x) => x.p === `${ARC}driver`).length, rows.length);
+  assert.ok(!t.some((x) => x.p === `${ARC}aiCar`));
 
   // Nothing is adjusted: positions still count from 0 and -1 still means none.
   const feature = `${ID}event/86498933/session/0`;
@@ -68,8 +63,9 @@ test('lift writes the event as iRacing reported it', async () => {
   const noGap = rows.find((r) => r.interval === -1);
   assert.ok(has(`${ID}event/86498933/session/${noGap.session}/driver/${noGap.cust_id}`, `${ARC}gap`, lit(-1, 'integer')));
 
-  // RMLMapper and Morph-KGC give the same 1,118 triples from this mapping.
-  assert.equal(triples.length, 1118);
+  // 1,118 before the AI flag left the mapping (RMLMapper and Morph-KGC agreed on that count):
+  // 70 flags fewer, and a driver link for each of the 40 entries that had none.
+  assert.equal(triples.length, 1088);
 });
 
 // Every event file kept in data/: the sample above and the six rounds of the
@@ -99,7 +95,7 @@ for (const name of eventFiles) {
     assert.equal(typed('Entry'), entries.length);
     assert.equal(links('session'), ev.session_results.length);
     assert.equal(links('entry'), entries.length);
-    assert.equal(links('driver'), entries.filter((r) => r.ai !== true).length);
+    assert.equal(links('driver'), entries.length);
 
     const used = new Set();
     for (const { p, o } of t) {

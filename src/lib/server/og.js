@@ -69,7 +69,7 @@ export async function ogImagePath(name) {
   }
   const file = await findUpload(src.folder, src.file);
   if (!file) return null;
-  // A race photo: cover the box, cropping toward the region of interest.
+  // A event photo: cover the box, cropping toward the region of interest.
   await sharp(file).rotate().resize(OG_WIDTH, OG_HEIGHT, { fit: 'cover', position: 'attention' }).jpeg({ quality: 84 }).toFile(out);
   return out;
 }

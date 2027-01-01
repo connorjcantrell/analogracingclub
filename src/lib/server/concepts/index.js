@@ -1,16 +1,17 @@
 // The concept graph: the club's own vocabulary, kept in the graph beside the
 // facts it describes.
 //
-// vocab/concepts.ttl is where a concept is written down (SKOS: one preferred
-// label, a definition, an example where it helps, and its broader, narrower
-// and related concepts). When the app starts, the file is loaded into its own
-// named graph; the pages read term summaries and tooltips back from there, so
-// a definition is written once and shown everywhere.
-import { readFile } from 'node:fs/promises';
+// Rune is where a concept is written down (SKOS: one preferred label, a
+// definition, an example where it helps, and its broader, narrower and
+// related concepts) and where it is changed. When the app starts it asks Rune
+// for the whole graph (CONCEPTS_URL) and puts it in its own named graph; the
+// pages read term summaries and tooltips back from there, so a definition is
+// written once and shown everywhere. When Rune cannot be reached the named
+// graph keeps what it held from the last start that did reach it.
 import { Parser } from 'n3';
 import { graph } from '../graph/index.js';
 import { graphs, index, tail, BASE } from '../graph/terms.js';
-import { CONCEPTS_FILE } from '../config.js';
+import { CONCEPTS_URL } from '../config.js';
 
 const SKOS = 'http://www.w3.org/2004/02/skos/core#';
 const skos = (term) => `${SKOS}${term}`;
@@ -27,11 +28,28 @@ export function parseTurtle(text) {
   }));
 }
 
-/** Load the concept graph from its file into the graph. Putting back an unchanged graph commits nothing. */
-export async function loadConcepts(file = CONCEPTS_FILE) {
-  const triples = parseTurtle(await readFile(file, 'utf8'));
+/** How long Rune is given to answer at start. */
+const FETCH_MS = 5000;
+
+/** The whole concept graph as Rune serves it: Turtle text. */
+export async function fetchConcepts(url = CONCEPTS_URL, { fetch = globalThis.fetch } = {}) {
+  const res = await fetch(url, { headers: { accept: 'text/turtle' }, signal: AbortSignal.timeout(FETCH_MS) }).catch((e) => { throw new Error(`Rune did not answer at ${url}: ${e.message}`); });
+  if (!res.ok) throw new Error(`Rune answered ${res.status} at ${url}`);
+  return res.text();
+}
+
+/**
+ * Load the concept graph from Rune into the graph: `text` when the Turtle is
+ * already in hand, otherwise fetched from `url`. Putting back an unchanged
+ * graph commits nothing. An answer with no concepts in it is refused, so a
+ * bad answer never empties what is stored.
+ */
+export async function loadConcepts({ text = null, url = CONCEPTS_URL, fetch = globalThis.fetch } = {}) {
+  const triples = parseTurtle(text ?? await fetchConcepts(url, { fetch }));
+  const count = readConcepts(triples).size;
+  if (!count) throw new Error('the concept graph Rune gave holds no concepts');
   await graph().putGraph(graphs.concepts, triples);
-  return readConcepts(triples).size;
+  return count;
 }
 
 /**

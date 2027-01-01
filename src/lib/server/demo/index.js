@@ -125,7 +125,11 @@ export async function seedDemoClub() {
   const week = 7 * 24 * 60 * 60 * 1000;
   // The schedule polls: the opening and final rounds in two polls held
   // together, and the rounds between in one. Each has the admin's note.
-  const { polls: [opening, final] } = await createPoll({ kind: 'schedule-poll', name: 'Winter schedule', championship: 'winter-series', rounds: '1, 6', perRound: true, options: TRACKS, closesAt: new Date(Date.now() + 5 * week / 7), stakeSeason: 'fall-2026' });
+  // Held together: the same window, so the two are shown side by side.
+  const opensNow = new Date();
+  const closesSoon = new Date(Date.now() + 5 * week / 7);
+  const { polls: [opening] } = await createPoll({ kind: 'schedule-poll', name: 'Winter schedule, round 1', championship: 'winter-series', rounds: '1', options: TRACKS, opensAt: opensNow, closesAt: closesSoon, stakeSeason: 'fall-2026' });
+  const { polls: [final] } = await createPoll({ kind: 'schedule-poll', name: 'Winter schedule, round 6', championship: 'winter-series', rounds: '6', options: TRACKS, opensAt: opensNow, closesAt: closesSoon, stakeSeason: 'fall-2026' });
   await updatePoll(opening, { note: 'The opener. Somewhere most of the grid already knows, so the first heat is about racing and not about learning the track.' });
   await updatePoll(final, { note: 'The finale, with double points on the line. Vote for the track you want the title decided on.' });
   const { polls: [middle] } = await createPoll({ kind: 'schedule-poll', name: 'Winter schedule, rounds 2 to 5', championship: 'winter-series', rounds: '2-5', options: TRACKS, closesAt: new Date(Date.now() + 6 * week / 7), stakeSeason: 'fall-2026',

@@ -1,4 +1,4 @@
-// The "Good Company" role on the club's Discord, kept in step with the
+// The "Good Company" role (https://analogracingclub.com/concept/good-company) on the club's Discord, kept in step with the
 // season's incident rates after every upload (and on demand from the admin
 // page): a driver who has completed two or more of the season's events (a
 // championship round, single session or special event alike: a lap or more)

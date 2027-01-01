@@ -9,7 +9,7 @@ import { tail } from '../graph/terms.js';
 import { EVENT_KINDS } from '../club/index.js';
 
 const VIEW_KIND = { heat: 'sprint', warmup: 'practice' };
-const EVENT_TYPE = { 'championship-round': 'league-fast-four', 'single-session': 'hosted-qual-race', 'special-event': 'special-qual-race' };
+const EVENT_TYPE = { 'championship-round': 'championship-fast-four', 'single-session': 'hosted-qual-race', 'special-event': 'special-qual-race' };
 // iRacing reports "N/A" as the layout of a track that has only one.
 const layoutName = (n) => (n && !/^n\/?a$/i.test(n.trim()) ? n : null);
 
@@ -37,7 +37,7 @@ export function toDocument(ev, { formats = [], photos = null } = {}) {
     },
     cars,
     startTime: ev.startTime,
-    // The event's race photos, as the pages read them (see ../photos).
+    // The event's event photos, as the pages read them (see ../photos).
     images: photos?.images ?? [],
     featuredImage: photos?.featuredImage ?? null,
     simsessions: ev.sessions.map((s) => ({

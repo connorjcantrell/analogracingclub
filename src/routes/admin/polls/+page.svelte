@@ -30,7 +30,7 @@
     { id: 'schedule-poll', label: 'Schedule poll' },
   ];
   const kindLabel = (id) => KINDS.find((k) => k.id === id)?.label ?? id;
-  const STATUS = { 'not-started': 'Not started', scheduled: 'Scheduled', open: 'Open', waiting: 'Waiting', closed: 'Closed' };
+  const STATUS = { 'not-started': 'Not started', scheduled: 'Scheduled', open: 'Open', closed: 'Closed' };
 
   // ---- New poll -------------------------------------------------------------
   let kind = $state('car-poll');
@@ -40,9 +40,6 @@
   let note = $state('');
   let shortlistOf = $state('');
   let winnerCount = $state(1);
-  // Two stages: the first narrows the options to `narrowTo`, the final between them waits to be started.
-  let twoStage = $state(false);
-  let narrowTo = $state(3);
   let opensAt = $state('');
   let closesAt = $state('');
   let stakeSeason = $state('');
@@ -50,7 +47,6 @@
   let championship = $state('');
   let roundCount = $state(null);
   let roundsText = $state('');
-  let perRound = $state(false);
   const isSchedule = $derived(kind === 'schedule-poll');
   const wantsTracks = $derived(kind !== 'car-poll');
 
@@ -98,8 +94,9 @@
     renaming = null; pickMsg = '';
     await loadCatalog();
   }
-  // A shortlist of cars can only feed a car poll, and of tracks a track or schedule poll.
-  const sources = $derived(polls.filter((p) => (p.kind !== 'car-poll') === wantsTracks));
+  // A follow-on poll (concept/follow-on-poll) is made from a poll that has closed: a shortlist of cars can only
+  // feed a car poll, and of tracks a track or schedule poll.
+  const sources = $derived(polls.filter((p) => p.status === 'closed' && (p.kind !== 'car-poll') === wantsTracks));
   const chosen = $derived(championships.find((c) => c.slug === championship) ?? null);
   $effect(() => {
     if (!seasons.some((s) => s.slug === stakeSeason)) stakeSeason = data.stakeSeason ?? seasons[0]?.slug ?? '';
@@ -114,8 +111,8 @@
     const body = {
       kind, name: name.trim(), note: note.trim() || undefined, opensAt: opensAt || undefined, closesAt, stakeSeason: stakeSeason || undefined, stakePointsTotal: Number(stakeTotal),
       ...(shortlistOf ? { shortlistOf } : { options: optionsText.split('\n').map((x) => x.trim()).filter(Boolean) }),
-      ...(isSchedule ? { championship, rounds: roundsText, roundCount: roundCount === null || roundCount === '' ? undefined : Number(roundCount), perRound }
-        : { winnerCount: Number(winnerCount), ...(twoStage ? { narrowTo: Number(narrowTo) } : {}) }),
+      ...(isSchedule ? { championship, rounds: roundsText, roundCount: roundCount === null || roundCount === '' ? undefined : Number(roundCount) }
+        : { winnerCount: Number(winnerCount) }),
     };
     newMsg.set('Creating…');
     const res = await post('/api/admin/polls', body);
@@ -128,7 +125,7 @@
   // ---- Existing polls -------------------------------------------------------
   const windowText = (p) => (p.closesAt ? `${fmtInstant(p.opensAt)} to ${fmtInstant(p.closesAt)}` : 'No window yet');
   const decides = (p) => (p.kind === 'schedule-poll' ? `${p.championship?.name}, round${p.rounds.length === 1 ? '' : 's'} ${p.rounds.join(', ')} of ${p.roundCount}`
-    : p.feeds ? `narrows to ${p.winnerCount} for ${p.feeds.name}` : plural(p.winnerCount, 'winner'));
+    : p.shortlistOf ? `${plural(p.winnerCount, 'winner')}, following on from ${p.shortlistOf.name}` : plural(p.winnerCount, 'winner'));
   const winnersText = (p) => (p.result?.winners.length
     ? p.result.winners.map((w) => (w.round != null ? `R${w.round}: ${w.label}` : w.label)).join(', ')
     : p.status === 'closed' ? 'No winner: no stake points were placed' : '-');
@@ -145,7 +142,16 @@
     await refresh();
   }
   const api = (p, tail = '') => `/api/admin/polls/${encodeURIComponent(p.slug)}${tail}`;
-  // Start a poll that has no window yet (the final stage of a two-stage poll): it opens now and closes when the admin says.
+  // Start a poll that has no window yet: it opens now and closes when the admin says.
+  // A follow-on poll (concept/follow-on-poll): the form is set to follow on from a closed poll.
+  function followOn(p) {
+    kind = p.kind === 'schedule-poll' ? 'track-poll' : p.kind;
+    shortlistOf = p.slug;
+    name = `${p.name}, follow-on`;
+    winnerCount = 1;
+    newMsg.set(`Following on from ${p.name}: give the winner count and when it closes, then create it.`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
   function startNow(p) {
     const closes = edits[p.slug]?.closesAt;
     if (!closes) return listMsg.set(`Say when ${p.name} closes, then start it.`, 'err');
@@ -216,30 +222,22 @@
       </label>
       <label class="field" title={define('round-count', 'How many rounds the championship specifies')}>Round count <input type="number" min="1" bind:value={roundCount} oninput={() => (roundCountTyped = true)}></label>
       <label class="field" title='The rounds this poll decides, such as "1, 7" or "2-6"'>Rounds being voted on <input type="text" size="10" placeholder="1, 7" bind:value={roundsText}></label>
-      <label class="field" title="Each round gets a poll of its own, held at the same time and shown side by side. Without this, one poll fills every round from the top of its tally."><input type="checkbox" bind:checked={perRound}> One poll per round</label>
     </div>
     {#if !championships.length}<p class="desc">No championship exists yet. Create one under Events and championships.</p>{/if}
-    <p class="desc" style="margin-top:0.6rem">{perRound
-      ? 'Each round is voted on separately, with every driver holding their full stake points in each poll. A track cannot fill two rounds: the round where it holds more points keeps it.'
-      : 'One poll fills every round listed: the track with the most stake points takes the earliest round, the next track the next round.'}</p>
+    <p class="desc" style="margin-top:0.6rem">{define('schedule-poll', 'A poll linked to rounds of a championship\'s schedule.')} Linked to one round, the top track wins it; linked to several, the top tracks win a round each and you say which. Every driver holds their full stake points in each poll, so make the polls for the first and last rounds together, then one for the rounds between.</p>
   {/if}
 
   <div class="row" style="margin-top:0.8rem">
     <label class="field" title={define('shortlist')}>Options
       <select bind:value={shortlistOf}>
         <option value="">Listed below</option>
-        {#each sources as p (p.slug)}<option value={p.slug}>Shortlist: the winners of {p.name}</option>{/each}
+        {#each sources as p (p.slug)}<option value={p.slug}>Follow on from: the winners of {p.name}</option>{/each}
       </select>
     </label>
     {#if !isSchedule}
       <label class="field" title={define('winner-count')}>Winners <input type="number" min="1" bind:value={winnerCount}></label>
-      <label class="field" title={define('stage')}><input type="checkbox" bind:checked={twoStage}> Two stages</label>
-      {#if twoStage}<label class="field" title="How many options the first stage selects for the final">Stage 1 narrows to <input type="number" min="2" bind:value={narrowTo}></label>{/if}
     {/if}
   </div>
-  {#if twoStage && !isSchedule}
-    <p class="desc" style="margin-top:0.6rem">Stage 1 uses the window below and selects {narrowTo}. The final between those {narrowTo} is made now but not started: start it from the list below once stage 1 has closed. It starts from zero, and every driver holds their full stake points in it again.</p>
-  {/if}
   {#if !shortlistOf}
     {#if catalogState === 'empty'}
       <p class="msg err picker-note" role="status">The car and track catalogs are empty, so there is nothing to pick from. The server loads them when it starts, from <code>catalog/cars.ttl</code> and <code>catalog/tracks.ttl</code>; its log says why if that failed. Until then, type the options below.</p>
@@ -298,7 +296,7 @@
       <textarea class="intro" rows="6" placeholder={wantsTracks ? 'Lime Rock - Classic\nSebring - Club' : 'Supercars Gen 3\nNASCAR 87'} bind:value={optionsText}></textarea>
     </label>
   {:else}
-    <p class="desc" style="margin-top:0.6rem">{define('shortlist')} This poll has no options until that poll closes, so it cannot open before then.</p>
+    <p class="desc" style="margin-top:0.6rem">{define('follow-on-poll')} Its options are the winners of the poll it follows on from, and every driver holds their full stake points in it again.</p>
   {/if}
 
   <div class="row" style="margin-top:0.8rem">
@@ -308,7 +306,7 @@
   </div>
   <div class="row" style="margin-top:0.8rem">
     <label class="field" title="Leave blank to open now">Opens <input type="datetime-local" bind:value={opensAt}></label>
-    <label class="field">{twoStage && !isSchedule ? 'Stage 1 closes' : 'Closes'} <input type="datetime-local" bind:value={closesAt}></label>
+    <label class="field">Closes <input type="datetime-local" bind:value={closesAt}></label>
     <label class="field" title={define('stake-points')}>Stake points from
       <select bind:value={stakeSeason}>
         {#each seasons as s (s.slug)}<option value={s.slug}>{s.name}</option>{/each}
@@ -334,8 +332,7 @@
           <span class={['tv-chip', `st-${p.status}`]} title={define('poll-status')}>{STATUS[p.status]}</span>
           <span class="muted">{kindLabel(p.kind)} · {decides(p)} · {plural(p.ballots, 'ballot')} from {plural(p.holders, 'driver')}, {p.placed} of {p.held} stake points placed</span>
         </summary>
-        <p class="muted line">{windowText(p)}{p.shortlistOf ? ` · shortlist of ${p.shortlistOf.name}` : ''} · stake points from {p.stakeSeason.name}</p>
-        {#if p.status === 'waiting'}<p class="muted line">Its window has opened, but it has no options until {p.shortlistOf?.name} closes.</p>{/if}
+        <p class="muted line">{windowText(p)}{p.shortlistOf ? ` · follows on from ${p.shortlistOf.name}` : ''} · stake points from {p.stakeSeason.name}</p>
         {#if p.status === 'not-started'}<p class="muted line">{p.shortlistOf?.closed ? `${p.shortlistOf.name} has closed, so this poll can be started: give it a closing time and start it.` : `Not started. It can be started once ${p.shortlistOf?.name} has closed.`}</p>{/if}
         {#if p.status === 'closed'}
           <p class="line"><strong>Winners:</strong> {winnersText(p)}</p>
@@ -409,6 +406,7 @@
             {/if}
             <button class="btn sm primary" type="button" title="Make each winning track the planned track of its round" onclick={() => putOnSchedule(p)}>Put winners on the schedule</button>
           {/if}
+          {#if p.status === 'closed' && !p.followedBy}<button class="btn sm" type="button" title={define('follow-on-poll')} onclick={() => followOn(p)}>Follow on</button>{/if}
           <button class="btn sm danger" type="button" onclick={() => removePoll(p)}>Delete</button>
         </div>
       </details>
@@ -428,7 +426,7 @@
   .poll-name { font-family: var(--display); font-weight: 600; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.03em; }
   .poll summary .muted { font-size: 0.88rem; }
   .st-open { color: var(--green); border-color: var(--green); }
-  .st-waiting, .st-scheduled, .st-not-started { color: var(--accent-ink); border-color: var(--accent); }
+  .st-scheduled, .st-not-started { color: var(--accent-ink); border-color: var(--accent); }
   .line { margin: 0.35rem 0; font-size: 0.92rem; }
   .line strong { font-weight: 600; }
   .tally, .drivers { margin: 0.8rem 0; }

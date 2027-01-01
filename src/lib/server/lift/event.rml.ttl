@@ -40,9 +40,8 @@
   rml:logicalSource [ rml:source "rows.json" ; rml:referenceFormulation ql:JSONPath ; rml:iterator "$.entries[*]" ] ;
   rr:subjectMap [ rr:template "https://analogracingclub.com/id/event/{subsession_id}/session/{simsession_number}/driver/{cust_id}" ; rr:class arc:Entry ] ;
   rr:predicateObjectMap [ rr:predicate arc:iracingCustomerId ; rr:objectMap [ rml:reference "cust_id" ; rr:datatype xsd:integer ] ] ;
-  rr:predicateObjectMap [ rr:predicate arc:driver ; rr:objectMap [ rr:template "https://analogracingclub.com/id/driver/{driver_cust_id}" ; rr:termType rr:IRI ] ] ;
+  rr:predicateObjectMap [ rr:predicate arc:driver ; rr:objectMap [ rr:template "https://analogracingclub.com/id/driver/{cust_id}" ; rr:termType rr:IRI ] ] ;
   rr:predicateObjectMap [ rr:predicate arc:driverName ; rr:objectMap [ rml:reference "display_name" ] ] ;
-  rr:predicateObjectMap [ rr:predicate arc:aiCar ; rr:objectMap [ rml:reference "ai" ; rr:datatype xsd:boolean ] ] ;
   rr:predicateObjectMap [ rr:predicate arc:lapsCompleted ; rr:objectMap [ rml:reference "laps_complete" ; rr:datatype xsd:integer ] ] ;
   rr:predicateObjectMap [ rr:predicate arc:finishingPosition ; rr:objectMap [ rml:reference "finish_position" ; rr:datatype xsd:integer ] ] ;
   rr:predicateObjectMap [ rr:predicate arc:startingPosition ; rr:objectMap [ rml:reference "starting_position" ; rr:datatype xsd:integer ] ] ;

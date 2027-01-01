@@ -11,6 +11,7 @@
     { id: 'results', href: '/results', label: 'Results' },
     { id: 'standings', href: '/standings', label: 'Standings' },
     { id: 'stake', href: '/stake', label: 'Stake' },
+    { id: 'polls', href: '/polls', label: 'Polls' },
     { id: 'videos', href: '/videos', label: 'Videos' },
     { id: 'about', href: '/about', label: 'About' },
   ];

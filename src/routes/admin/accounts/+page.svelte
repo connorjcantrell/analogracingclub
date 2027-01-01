@@ -32,6 +32,41 @@
     msg.set(`Invitation made for ${nameOf(d)}. Any earlier link for them no longer works.`, 'ok');
     await refresh();
   }
+  // The same invitation, with the bot sending its link to the driver's linked Discord member. When
+  // the message cannot be sent the link is shown here all the same, to pass on another way.
+  const canDm = (d) => data.dmReady && !d.account && Boolean(data.discord[d.custId]);
+  async function inviteOnDiscord(d, { quiet = false } = {}) {
+    if (!quiet) msg.set(`Making the invitation and messaging ${nameOf(d)} on Discord…`);
+    const res = await post('/api/admin/invitations', { driverId: d.custId, discord: true });
+    if (!res.ok) { if (!quiet) msg.set(`Error: ${res.error}`, 'err'); return { sent: false, error: res.error }; }
+    if (res.dm.sent) {
+      if (!quiet) msg.set(`Sent ${nameOf(d)} their invitation on Discord. Any earlier link for them no longer works.`, 'ok');
+    } else {
+      fresh = { name: nameOf(d), link: res.link, expiresAt: res.expiresAt };
+      copied = false;
+      if (!quiet) msg.set(`The message to ${nameOf(d)} did not go: ${res.dm.error}. The invitation is made, and its link is below to pass on.`, 'err');
+    }
+    if (!quiet) await refresh();
+    return res.dm;
+  }
+  // Everyone with a Discord link and no account, one at a time so Discord's limits are kept.
+  const toInvite = $derived(drivers.filter((d) => canDm(d) && d.invitation?.status !== 'open'));
+  let sending = $state(false);
+  async function inviteAllOnDiscord() {
+    if (!confirm(`Message ${toInvite.length} driver${toInvite.length === 1 ? '' : 's'} on Discord with an invitation link each?`)) return;
+    sending = true;
+    let sent = 0;
+    const failed = [];
+    for (const d of toInvite) {
+      msg.set(`Messaging ${nameOf(d)}… (${sent + failed.length + 1} of ${toInvite.length})`);
+      const dm = await inviteOnDiscord(d, { quiet: true });
+      if (dm.sent) sent += 1; else failed.push(`${nameOf(d)} (${dm.error})`);
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    sending = false;
+    msg.set(`Sent ${sent} invitation${sent === 1 ? '' : 's'} on Discord.${failed.length ? ` Not sent: ${failed.join('; ')}. Use Invite for them and pass the link on another way.` : ''}`, failed.length ? 'err' : 'ok');
+    await refresh();
+  }
   async function copyLink() {
     try { await navigator.clipboard.writeText(fresh.link); copied = true; } catch { copied = false; }
   }
@@ -164,6 +199,7 @@
                   <button class="btn sm" type="button" onclick={() => unlink(d)}>Unlink</button>
                   {#if d.account.id !== data.me}<button class="btn sm danger" type="button" onclick={() => removeAccount(d.account, nameOf(d))}>Remove</button>{/if}
                 {:else}
+                  {#if canDm(d)}<button class="btn sm primary" type="button" disabled={sending} onclick={() => inviteOnDiscord(d)}>{d.invitation ? 'Resend on Discord' : 'Invite on Discord'}</button>{/if}
                   <button class="btn sm" type="button" onclick={() => invite(d)}>{d.invitation ? 'New link' : 'Invite'}</button>
                   {#if d.invitation?.status === 'open'}<button class="btn sm danger" type="button" onclick={() => withdraw(d)}>Withdraw</button>{/if}
                 {/if}
@@ -177,6 +213,7 @@
   <p class={['msg', msg.kind]}>{msg.text}</p>
   <div class="row foot">
     <button class="btn sm" type="button" onclick={findOnDiscord}>{members ? 'Read the server again' : 'Find drivers on Discord'}</button>
+    {#if data.dmReady && toInvite.length}<button class="btn sm primary" type="button" disabled={sending} onclick={inviteAllOnDiscord}>Invite {toInvite.length} on Discord</button>{/if}
     <span class="muted">Reads the Discord server's members and proposes one for each unlinked driver by name. Approve a proposal, or pick the member yourself; the Good Company role goes only to linked drivers.</span>
   </div>
   <p class={['msg', discordMsg.kind]}>{discordMsg.text}</p>

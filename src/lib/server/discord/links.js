@@ -1,4 +1,5 @@
-// Who a driver is on Discord: the user ids the admin has entered on the
+// The Discord member link (https://analogracingclub.com/concept/discord-member-link):
+// who a driver is on Discord: the user ids the admin has entered on the
 // accounts page, kept in the graph (one triple per driver), and the mention
 // that stands for a driver in a message.
 import { graph, rewrite } from '../graph/index.js';

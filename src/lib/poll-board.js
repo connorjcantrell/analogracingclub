@@ -123,3 +123,24 @@ export function pollPage(polls) {
   if (byRound.length > 1) return { layout: 'pair', polls: byRound, heading: championship ? `${championship}: schedule polls` : a.name };
   return { layout: 'single', polls: byRound, heading: a?.name ?? '' };
 }
+
+/** How long after it closes a poll stays on the polls page (https://analogracingclub.com/concept/polls-page). */
+export const RECENT_DAYS = 30;
+
+/**
+ * The polls page (https://analogracingclub.com/concept/polls-page): the polls
+ * running, and those that closed recently, each linking to the poll's own
+ * page. `polls` are as pollsFor gives them.
+ *   active  open now, and those scheduled to open, soonest first
+ *   recent  closed within `days`, latest first
+ * A poll that has no window yet, and one closed longer ago, are left out.
+ */
+export function pollListing(polls, at = new Date(), days = RECENT_DAYS) {
+  const t = new Date(at).getTime();
+  const closedAt = (p) => new Date(p.closesAt).getTime();
+  const active = polls.filter((p) => p.status === 'open' || p.status === 'scheduled')
+    .sort((a, b) => (a.status === b.status ? new Date(a.closesAt) - new Date(b.closesAt) : a.status === 'open' ? -1 : 1));
+  const recent = polls.filter((p) => p.status === 'closed' && t - closedAt(p) <= days * 86_400_000)
+    .sort((a, b) => closedAt(b) - closedAt(a));
+  return { active, recent };
+}

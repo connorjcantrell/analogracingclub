@@ -7,7 +7,7 @@ const seasons = [
   { slug: 'winter-26-27', name: 'Winter 26/27', startsAt: '2026-11-01T07:00:00Z', endsAt: null },
 ];
 const series = [{
-  slug: 'fall-2026-series', name: 'Fall 2026 Series', eventType: 'league-fast-four', season: 'fall-2026',
+  slug: 'fall-2026-series', name: 'Fall 2026 Series', eventType: 'championship-fast-four', season: 'fall-2026',
   qualifyingPlaces: 4,
   schedule: [{ round: 1, track: 'Spa', date: '2026-09-10', multiplier: 1 }, { round: 2, track: 'Monza', date: '2026-09-17', multiplier: 2 }, { round: 3, track: 'Suzuka', date: '2026-09-24', multiplier: 1 }],
 }];
@@ -19,12 +19,12 @@ const docs = [
   { _id: 'old', seriesSlug: null, eventType: 'hosted-qual-race', title: 'Before any season', startTime: '2026-01-05T20:00:00Z', simsessions: [] },
 ];
 
-test('kindOf: a series round is league; a standalone is single, or special by its type', () => {
-  assert.equal(kindOf(docs[0], series[0]), 'league');
+test('kindOf: a series round is round; a standalone is single, or special by its type', () => {
+  assert.equal(kindOf(docs[0], series[0]), 'round');
   assert.equal(kindOf(docs[2], null), 'single');
   assert.equal(kindOf(docs[3], null), 'special');
   assert.equal(kindOf({ eventType: 'nope' }, null), 'single');
-  assert.deepEqual(KINDS.map((k) => k.id), ['league', 'single', 'special']);
+  assert.deepEqual(KINDS.map((k) => k.id), ['round', 'single', 'special']);
 });
 
 test('indexEvents lists every race newest first, filed to the season its date falls in', () => {
@@ -32,11 +32,11 @@ test('indexEvents lists every race newest first, filed to the season its date fa
   assert.deepEqual(events.map((e) => e.id), ['x1', 'h1', 'r2', 'r1', 'old']);
   assert.deepEqual(events.map((e) => e.season), ['winter-26-27', 'fall-2026', 'fall-2026', 'fall-2026', null]);
   const r2 = events.find((e) => e.id === 'r2');
-  assert.equal(r2.kind, 'league');
+  assert.equal(r2.kind, 'round');
   assert.equal(r2.seriesName, 'Fall 2026 Series');
   assert.equal(r2.multiplier, 2);
   assert.equal(r2.qualifyingPlaces, 4);
-  assert.equal(r2.sub.eventType.id, 'league-fast-four');
+  assert.equal(r2.sub.eventType.id, 'championship-fast-four');
   const h1 = events.find((e) => e.id === 'h1');
   assert.equal(h1.round, null);
   assert.equal(h1.qualifyingPlaces, 0);

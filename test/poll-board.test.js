@@ -101,3 +101,16 @@ test('who would be elected now: in a schedule poll a track counts once, and the 
   // Never an option with no points, however many places are left.
   assert.deepEqual([...electedNow(ranked, 4, true).in], ['lime-classic', 'zolder']);
 });
+
+test('the polls page lists the polls running, soonest to close first, and those closed lately, latest first', async () => {
+  const { pollListing, RECENT_DAYS } = await import('../src/lib/poll-board.js');
+  const at = '2027-02-01T00:00:00.000Z';
+  const day = 86_400_000;
+  const poll = (slug, status, closesAt) => ({ slug, status, closesAt: new Date(new Date(at).getTime() + closesAt * day).toISOString() });
+  const { active, recent } = pollListing([
+    poll('later', 'open', 5), poll('soon', 'open', 1), poll('next-week', 'scheduled', 9), poll('idle', 'not-started', 3),
+    poll('yesterday', 'closed', -1), poll('last-week', 'closed', -7), poll('long-ago', 'closed', -RECENT_DAYS - 1),
+  ], at);
+  assert.deepEqual(active.map((p) => p.slug), ['soon', 'later', 'next-week']);
+  assert.deepEqual(recent.map((p) => p.slug), ['yesterday', 'last-week']);
+});

@@ -16,6 +16,7 @@
 
 <https://analogracingclub.com/concept>
     a skos:ConceptScheme ;
+    skos:prefLabel "Analog Racing Club concepts"@en ;
     dct:title "Analog Racing Club concepts"@en ;
     dct:description "The club's language: every important concept in the site, its rules and the kg rewrite, with how each relates to the others."@en ;
     dct:created "2026-12-19"^^xsd:date ;
@@ -50,7 +51,6 @@
         arc:session-name ,
         arc:session-type ,
         arc:entry ,
-        arc:ai-car ,
         arc:no-show ,
         arc:classification ,
         arc:position ,
@@ -528,7 +528,6 @@ arc:collection-sessions
         arc:heat ,
         arc:feature ,
         arc:entry ,
-        arc:ai-car ,
         arc:no-show ,
         arc:classification ,
         arc:position ,
@@ -668,15 +667,6 @@ arc:entry
     skos:inScheme <https://analogracingclub.com/concept> ;
     skos:topConceptOf <https://analogracingclub.com/concept> .
 
-arc:ai-car
-    a skos:Concept ;
-    skos:prefLabel "AI car"@en ;
-    skos:definition "A computer-driven car in a session, removed before the session is classified."@en ;
-    skos:related arc:classification ;
-    dct:source "src/lib/server/import/build-document.js" ;
-    skos:inScheme <https://analogracingclub.com/concept> ;
-    skos:topConceptOf <https://analogracingclub.com/concept> .
-
 arc:no-show
     a skos:Concept ;
     skos:prefLabel "No-show"@en ;
@@ -689,8 +679,8 @@ arc:no-show
 arc:classification
     a skos:Concept ;
     skos:prefLabel "Classification"@en ;
-    skos:definition "A session's order after AI cars and no-shows are removed and the remaining drivers are ranked again from first."@en ;
-    skos:related arc:entry, arc:ai-car, arc:no-show, arc:position, arc:processing ;
+    skos:definition "A session's order after no-shows are removed and the remaining drivers are ranked again from first."@en ;
+    skos:related arc:entry, arc:no-show, arc:position, arc:processing ;
     dct:source "src/lib/server/import/build-document.js" ;
     dct:source "Architecture spec for the kg rewrite, 2026-12-19" ;
     skos:inScheme <https://analogracingclub.com/concept> ;

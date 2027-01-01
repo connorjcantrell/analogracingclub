@@ -3,7 +3,7 @@ import { publicSeason, listSeasons } from '../season.js';
 import { listSeries } from '../api/queries.js';
 import { resolveEventType } from '../event-types.js';
 import { snapshot } from '../read/index.js';
-import { MIN_RACES, WINDOW_RACES, MULT_MIN, MULT_MAX, countedCorners, isClean } from '../../stake-rules.js';
+import { MIN_RACES, WINDOW_RACES, MULT_MIN, MULT_MAX, countedCorners } from '../../stake-rules.js';
 
 // Stake: a driver's share of every point the season has paid out, scaled by
 // how cleanly they raced, as a percentage. It is the club's steering weight:
@@ -25,7 +25,7 @@ import { MIN_RACES, WINDOW_RACES, MULT_MIN, MULT_MAX, countedCorners, isClean } 
 // races the club has on file, whatever season (or none) they were filed to.
 // A driver's rate is taken over the ones of those they ran that belong to
 // the season: a race filed elsewhere (last season's, or one excluded from
-// stake) counts toward the gate below but feeds no rate, so a new season
+// stake) takes its place in the window but feeds no rate, so a new season
 // starts every rate afresh. A race's corners are its laps times the layout's
 // corners per lap (see countedCorners). A driver at the median rate is 1.0x. Rougher than the
 // median, the multiplier falls in a straight line to MULT_MIN at the roughest
@@ -35,26 +35,20 @@ import { MIN_RACES, WINDOW_RACES, MULT_MIN, MULT_MAX, countedCorners, isClean } 
 // (a round's heat and feature count together); practice and qualifying are
 // left out, as is any race the driver completed no laps of. A race whose
 // event has no corner count on file counts as run but feeds no rate, as does
-// one outside the season. Until a driver has run MIN_RACES of the window's
-// races the multiplier is fixed at 1.0 and they do not shape the median; a
-// driver through the gate with no rated race yet (their only races of the
-// window being last season's) is calculated but rateless, so sits at 1.0. Then stake = points × multiplier,
+// one outside the season. Until a driver has raced MIN_RACES of the season's
+// events the multiplier is fixed at 1.0 and they do not shape the median; a
+// driver through the gate with no rated race in the window (the club having
+// run WINDOW_RACES races elsewhere since) is calculated but rateless, so sits at 1.0. Then stake = points × multiplier,
 // as a share of the sum of that across the field, so stakes always total 100%.
 //
-// The same gate marks a stake provisional: a driver under MIN_RACES of the
-// club's last WINDOW_RACES races is calculated like everyone else and joins
+// The same gate marks a stake provisional: a driver who has raced fewer than
+// MIN_RACES of the season's events (a championship round, a single session
+// or a special event alike) is calculated like everyone else and joins
 // the share (so the whole field totals 100%), but holds their stake
 // provisionally. The page shows it in the muted ink. When a season closes
 // the drivers still provisional are removed before the stake is spent, so a
-// newcomer has no say until they have raced a couple of times, and a driver
-// who stops racing loses theirs. Last season's regulars hold a firm stake
-// from the season's first race, on a rate taken from that race alone.
-//
-// One honour rides on top: the cleanest driver, the lowest rate among those
-// with a calculated multiplier, provided it beats the median. And one mark:
-// the clean check (`clean`, see isClean in stake-rules), worn by a driver on
-// the multiplier's clean side who has completed MIN_RACES rounds of the
-// season's championship, shown beside their name on every page.
+// driver has no say in a season until they have raced in it twice. Last
+// season's races open nothing: every driver starts a season provisional.
 
 // The standings' order: by stake, then points, then name.
 const byStake = (a, b) => b.stake - a.stake || b.points - a.points || a.displayName.localeCompare(b.displayName);
@@ -162,38 +156,33 @@ export function windowRecords(docs) {
  * `isRound(doc)` says whether a doc is a round of the season's own series (it
  * then keeps its round number; by default any doc with a round is) and
  * `multiplier(doc)` its points multiplier (1 by default). `history` is every
- * other session on file, from any season or none: they pay nothing and are
- * no step, but the races in them count toward each driver's MIN_RACES of
- * the club's window, in time order with the season's own. They feed no
- * rate: incidents per corner is the season's alone.
+ * other session on file, from any season or none: they pay nothing, are no
+ * step, open no gate and feed no rate. They only take their place in the
+ * club's window, in time order with the season's own, so the window stays
+ * the club's last WINDOW_RACES races.
  * Returns:
  *   steps    — the sessions that have run, in order: { id, seriesSlug, round,
  *              title, kind, track, config, date, pool } where pool is every
  *              point paid across the field up to and including that session,
  *              round is null for a session that is not one of the season's
  *              rounds (seriesSlug is null for a single session), and kind is
- *              'league' for a round, else what `kindOf` says
+ *              'round' for a round, else what `kindOf` says
  *   pool     — the final pool
  *   drivers  — sorted by current stake, then points: { custId, displayName,
- *              points, races, roundsCompleted, history, entered, eligible, ipc,
- *              multiplier, fixed, cleanest, clean, stake,
+ *              points, races, history, entered, eligible, ipc,
+ *              multiplier, fixed, stake,
  *              change, ipcChange, posChange, path: [{ id, points, stake,
  *              earned, finish, ipc, raceIpc, pos }] }. `races` is the
  *              season's sessions the driver took part in (a finish, or
- *              points), `roundsCompleted` how many rounds of the season's
- *              championship they completed a lap of (single sessions and
- *              special events not among them), `entered` how many of the club's last WINDOW_RACES
- *              races they completed a lap of, `history` how many of those
- *              are the season's own with a corner count, and so feed the
- *              rate, and `eligible`
+ *              points), `entered` how many of the season's events they
+ *              completed a lap of, `history` how many of the club's last
+ *              WINDOW_RACES races are the season's own that they ran with a
+ *              corner count, and so feed the rate, and `eligible`
  *              whether `entered` has reached MIN_RACES (until it has, the
  *              stake is provisional: held and shown, but removed at the
  *              season's close),
  *              `ipc`, `multiplier` and `fixed` the multiplier's parts after
- *              the latest session, `cleanest` marks the lowest rate in the
- *              field (ties share it), and `clean` whether they wear the clean
- *              check (isClean: the multiplier's clean side, under the limit,
- *              with `roundsCompleted` at MIN_RACES or more).
+ *              the latest session.
  *              `path` starts at the driver's first session
  *              and has an entry for every session since, sat out or not;
  *              `earned` is what the session paid them, `finish` where they
@@ -208,25 +197,25 @@ export function windowRecords(docs) {
  *              `posChange` the places gained since it (negative for lost).
  */
 // `kindOf` names a session that is not one of the season's rounds: 'single'
-// or 'special' (see ../results.js); a round is 'league'.
+// or 'special' (see ../results.js); a round is 'round'.
 export function foldStake(docs, { isRound = (d) => d.round != null, multiplier = () => 1, kindOf = () => 'single', history = [] } = {}) {
   const byDriver = new Map();
   // Every race each driver completed a lap of, oldest first: { id, incidents,
   // corners } per event (corners being laps × the layout's counted corners
   // per lap; null without a count, and null for a race outside the season,
-  // which counts as run but feeds no rate).
+  // which feeds no rate).
   const racesOf = new Map();
-  // How many rounds of the season's championship each driver completed a
-  // lap of: the clean check's own gate, window or no window.
-  const roundsCompleted = new Map();
   const push = (map, key, v) => (map.get(key) ?? map.set(key, []).get(key)).push(v);
   // The club's last WINDOW_RACES races, as of the session being folded. A
-  // driver's record is their races among them: all of them for the gate,
-  // the season's own with a corner count for the rate.
+  // driver's rate is taken over the season's own among them that have a
+  // corner count.
   const window = [];
   const inWindow = (custId) => { const w = new Set(window); return (racesOf.get(custId) ?? []).filter((r) => w.has(r.id)); };
-  const record = (custId) => { const rs = inWindow(custId); return { entered: rs.length, races: rs.filter((r) => r.corners != null) }; };
-  const eligible = (custId) => inWindow(custId).length >= MIN_RACES;
+  // The gate is the season's own: how many of its events each driver has
+  // raced (a lap or more), a round, a single session or a special event alike.
+  const seasonRaces = new Map();
+  const record = (custId) => ({ entered: seasonRaces.get(custId) ?? 0, races: inWindow(custId).filter((r) => r.corners != null) });
+  const eligible = (custId) => (seasonRaces.get(custId) ?? 0) >= MIN_RACES;
   const steps = [];
   let pool = 0;
   const prior = new Set(history.map((d) => d._id));
@@ -275,16 +264,16 @@ export function foldStake(docs, { isRound = (d) => d.round != null, multiplier =
     // A race the driver completed no laps of is not on their record.
     for (const [custId, run] of raced) {
       note(custId, run);
-      if (own && run.laps > 0) roundsCompleted.set(custId, (roundsCompleted.get(custId) ?? 0) + 1);
+      if (run.laps > 0) seasonRaces.set(custId, (seasonRaces.get(custId) ?? 0) + 1);
     }
     const step = {
-      id: d._id, seriesSlug: d.seriesSlug ?? null, round, title: d.title ?? null, kind: own ? 'league' : kindOf(d),
+      id: d._id, seriesSlug: d.seriesSlug ?? null, round, title: d.title ?? null, kind: own ? 'round' : kindOf(d),
       track: d.track?.name ?? null, config: d.track?.config ?? null, date: d.startTime ?? null, pool,
     };
     steps.push(step);
     // Stake after this session: points × the multiplier as it stands now, as
     // a share of that across the whole field, provisional drivers included
-    // (a driver under MIN_RACES of the window's races holds theirs
+    // (a driver under MIN_RACES of the season's events holds theirs
     // provisionally). Everyone seen so far gets a point on this step: a
     // driver who sat it out still moves, since the pool (and the field's
     // multipliers) changed around them.
@@ -318,29 +307,11 @@ export function foldStake(docs, { isRound = (d) => d.round != null, multiplier =
 
   const drivers = [...byDriver.values()]
     .map((drv) => ({
-      ...drv, races: drv.path.filter((p) => p.finish != null || p.earned > 0).length, roundsCompleted: roundsCompleted.get(drv.custId) ?? 0,
-      history: record(drv.custId).races.length, entered: record(drv.custId).entered, cleanest: false,
+      ...drv, races: drv.path.filter((p) => p.finish != null || p.earned > 0).length,
+      history: record(drv.custId).races.length, entered: record(drv.custId).entered,
     }))
-    .map((drv) => ({ ...drv, clean: isClean(drv) }))
     .sort(byStake);
-  // The honour: the cleanest calculated rate, if it beats the median
-  // (multiplier above 1).
-  const rated = drivers.filter((d) => !d.fixed && d.multiplier > 1);
-  const best = Math.min(...rated.map((d) => d.ipc));
-  for (const d of rated) if (d.ipc === best) d.cleanest = true;
   return { steps, pool, drivers };
-}
-
-/**
- * The drivers who wear the clean check in a season (see isClean), as custIds,
- * for the pages that name drivers without showing their stake. The season is
- * named as computeStake takes it; none, or a season with nothing filed, gives
- * an empty list.
- */
-export async function cleanDriverIds({ seasonSlug = null, seriesSlug = null }) {
-  if (!seasonSlug && !seriesSlug) return [];
-  const { drivers } = await computeStake({ seasonSlug, seriesSlug });
-  return drivers.filter((d) => d.clean).map((d) => d.custId);
 }
 
 /**
@@ -358,11 +329,9 @@ export async function computeStake({ seasonSlug = null, seriesSlug = null }) {
   if (!season) return { season: null, series: [], steps: [], pool: 0, drivers: [], axis: [] };
 
   const docs = all.filter((d) => d.stakeSeason === seasonSlug);
-  // Every other event on file, for the drivers' incident records, up to the
-  // moment the season closed (the next season's start). A race run after
-  // that belongs to a later season's window: it must not move a closed
-  // season's figures, or a driver who was provisional when the season ended
-  // would read as needing no more races.
+  // Every other event on file, for the club's window, up to the moment the
+  // season closed (the next season's start). A race run after that belongs
+  // to a later season's window: it must not move a closed season's figures.
   const closes = seasons.map((s) => new Date(s.startsAt)).filter((t) => t > new Date(season.startsAt)).sort((a, b) => a - b)[0] ?? null;
   const history = all.filter((d) => d.stakeSeason !== seasonSlug && (!closes || !(new Date(d.startTime ?? 0) >= closes)));
   const own = championships.filter((c) => c.season === seasonSlug);

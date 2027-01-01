@@ -1,5 +1,5 @@
 // The concepts the pages show, by slug, as the concept graph names them
-// (vocab/concepts.ttl, stored in Fluree). The layout sends the summary of
+// (kept in Rune, stored in Fluree). The layout sends the summary of
 // each one to the browser (see routes/+layout.server.js), and the pages read
 // them from there: a tooltip or a term summary shows the concept's own
 // definition, written once in the concept graph.
@@ -15,7 +15,7 @@ export const UI_CONCEPTS = [
   // Profile
   'profile', 'performance-rank', 'cleanliness-rank',
   // Polls
-  'poll', 'car-poll', 'track-poll', 'schedule-poll', 'stake-points', 'ballot', 'tally', 'poll-status', 'shortlist', 'stage',
+  'poll', 'car-poll', 'track-poll', 'schedule-poll', 'stake-points', 'ballot', 'tally', 'poll-status', 'shortlist', 'follow-on-poll', 'polls-page',
   'winner-count', 'no-repeat-rule', 'round-count', 'tie-break',
   // Accounts
   'account', 'driver-account', 'invitation',

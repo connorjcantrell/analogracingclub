@@ -2,7 +2,7 @@
 // admin page:
 //
 //   npm run ingest -- <file.json> --championship <slug> --round <n>
-//   npm run ingest -- <file.json> --single  --format <id> [--name "Event name"]
+//   npm run ingest -- <file.json> --single [--format <id>] [--name "Event name"]   (Incremental unless a format is named)
 //   npm run ingest -- <file.json> --special --format <id> [--name "Event name"]
 //   add --no-stake to leave the event out of stake
 //
@@ -19,7 +19,7 @@ const value = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? a
 const file = args.find((a, i) => !a.startsWith('--') && !(args[i - 1] ?? '').match(/^--(championship|round|format|name)$/));
 
 if (!file) {
-  console.error('usage: npm run ingest -- <file.json> (--championship <slug> --round <n> | --single --format <id> | --special --format <id>) [--name "..."] [--no-stake]');
+  console.error('usage: npm run ingest -- <file.json> (--championship <slug> --round <n> | --single [--format <id>] | --special --format <id>) [--name "..."] [--no-stake]');
   process.exit(1);
 }
 const stakeExcluded = flag('no-stake');

@@ -1,5 +1,5 @@
 <script>
-  // Grid of race photos with a click-to-enlarge lightbox. Render nothing when
+  // Grid of event photos with a click-to-enlarge lightbox. Render nothing when
   // there are no images so callers can wrap it in their own section.
   let { images = [] } = $props();
 
@@ -30,7 +30,7 @@
     <div class="gallery">
       {#each images as img, i (img.url)}
         <button class="shot" type="button" aria-label={`Enlarge ${img.name ?? `photo ${i + 1}`}`} onclick={() => openAt(i)}>
-          <img src={img.url} alt={img.name ?? `Race photo ${i + 1}`} loading="lazy">
+          <img src={img.url} alt={img.name ?? `Event photo ${i + 1}`} loading="lazy">
         </button>
       {/each}
     </div>

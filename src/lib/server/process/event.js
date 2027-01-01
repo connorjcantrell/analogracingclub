@@ -38,7 +38,6 @@ export function readRawEvent(triples) {
       custId: g.number(e, arc('iracingCustomerId')),
       driver: g.link(e, arc('driver')),
       name: g.text(e, arc('driverName')),
-      ai: g.flag(e, arc('aiCar')) === true,
       laps: g.number(e, arc('lapsCompleted')),
       finish: g.number(e, arc('finishingPosition')),
       start: g.number(e, arc('startingPosition')),
@@ -70,14 +69,13 @@ const ranked = (entries, field) => {
 };
 
 /**
- * Classify one session: AI cars and no-shows (no laps completed) are removed
- * and the remaining drivers ranked again from first, for the finish and for
- * the grid. Gaps are measured again from the top classified finisher, since
- * removing an AI car can remove the original leader.
+ * Classify one session: no-shows (no laps completed) are removed and the
+ * remaining drivers ranked again from first, for the finish and for the
+ * grid. Gaps are measured again from the top classified finisher.
  * Returns [{ entry, finish, start, gap }], finish order, unranked last.
  */
 export function classify(session) {
-  const kept = session.entries.filter((e) => e.custId != null && !e.ai && (e.laps ?? 0) > 0);
+  const kept = session.entries.filter((e) => e.custId != null && (e.laps ?? 0) > 0);
   const finish = ranked(kept, 'finish'), start = ranked(kept, 'start');
   const rows = kept.map((e) => ({ entry: e, finish: finish.get(e.iri) ?? null, start: start.get(e.iri) ?? null, gap: e.gap != null && e.gap >= 0 ? e.gap : null }));
   const lead = rows.find((r) => r.finish === 1);
@@ -167,10 +165,10 @@ export function processEvent(raw, { format, season = null }) {
   return { sessions, triples };
 }
 
-/** The drivers who took part in an event (people, not AI cars), with the name each last carried in it. */
+/** The drivers who took part in an event, with the name each last carried in it. */
 export function driversOf(raw) {
   const names = new Map();
-  for (const s of raw.sessions) for (const e of s.entries) if (e.custId != null && !e.ai && e.driver) names.set(e.custId, e.name ?? `Driver ${e.custId}`);
+  for (const s of raw.sessions) for (const e of s.entries) if (e.custId != null && e.driver) names.set(e.custId, e.name ?? `Driver ${e.custId}`);
   return names;
 }
 

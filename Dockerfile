@@ -18,8 +18,6 @@ COPY --from=build /app/build ./build
 # The command-line tools (npm run account, npm run ingest) and the lift
 # mapping, which is read from disk. The same modules are bundled into build/.
 COPY src/lib ./src/lib
-# The concept graph, loaded into Fluree at start.
-COPY vocab ./vocab
 # The car and track catalogs, loaded into Fluree at start: the poll form's
 # picker reads them from there. (Their pictures are in static/, so in build/.)
 COPY catalog ./catalog

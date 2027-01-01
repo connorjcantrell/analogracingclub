@@ -11,7 +11,7 @@
 // Drivers level on the figure share a place.
 import { computeStake } from '../stake/index.js';
 import { computeStandings } from '../standings/index.js';
-import { MIN_RACES, WINDOW_RACES } from '../../stake-rules.js';
+import { MIN_RACES } from '../../stake-rules.js';
 
 /** A place among `values`: one more than the number of values that beat `mine`. */
 const place = (values, mine, beats) => 1 + values.filter((v) => beats(v, mine)).length;
@@ -22,12 +22,11 @@ const less = (a, b) => a < b;
  * One driver's profile, from a season's stake as computeStake() returns it.
  * Pure. Null when the driver took no part in the season.
  *   performance  { rank, of, points }
- *   cleanliness  { rank, of, ipc, cleanest } or, for a provisional driver,
- *                { rank: null, of, ipc, races, needed, window }
- *   stake        { stake, rank, of, eligible, entered, needed, window }: a
+ *   cleanliness  { rank, of, ipc } or, for a provisional driver,
+ *                { rank: null, of, ipc, races, needed }
+ *   stake        { stake, rank, of, eligible, entered, needed }: a
  *                provisional driver's stake is calculated like any other,
  *                but they hold no rank until it is firm
- *   clean        whether the driver wears the clean check (see isClean)
  *   record       { events, wins, top5, top10, best }
  *   events       the season's events since their first, newest first:
  *                { id, round, title, track, date, finish, earned, stake }
@@ -41,14 +40,14 @@ export function profileOf(stake, custId) {
 
   const rated = drivers.filter((d) => !d.fixed && d.ipc != null);
   const cleanliness = me.fixed || me.ipc == null
-    ? { rank: null, of: rated.length, ipc: me.ipc ?? null, races: me.entered, needed: MIN_RACES, window: WINDOW_RACES }
-    : { rank: place(rated.map((d) => d.ipc), me.ipc, less), of: rated.length, ipc: me.ipc, cleanest: me.cleanest };
+    ? { rank: null, of: rated.length, ipc: me.ipc ?? null, races: me.entered, needed: MIN_RACES }
+    : { rank: place(rated.map((d) => d.ipc), me.ipc, less), of: rated.length, ipc: me.ipc };
 
   const holders = drivers.filter((d) => d.eligible);
   const stakeView = {
     stake: me.stake, eligible: me.eligible,
     rank: me.eligible ? place(holders.map((d) => d.stake), me.stake, more) : null, of: holders.length,
-    entered: me.entered, needed: MIN_RACES, window: WINDOW_RACES,
+    entered: me.entered, needed: MIN_RACES,
   };
 
   const raced = me.path.filter((p) => p.finish != null);
@@ -66,7 +65,7 @@ export function profileOf(stake, custId) {
     return { id: p.id, round: st?.round ?? null, title: st?.title ?? null, track: st?.track ?? null, date: st?.date ?? null, finish: p.finish, earned: p.earned, stake: p.stake };
   }).reverse();
 
-  return { custId: me.custId, displayName: me.displayName, performance, cleanliness, clean: Boolean(me.clean), stake: stakeView, record, events };
+  return { custId: me.custId, displayName: me.displayName, performance, cleanliness, stake: stakeView, record, events };
 }
 
 /** A driver's place in a championship's standings, with the figures the standings page shows. Pure. */

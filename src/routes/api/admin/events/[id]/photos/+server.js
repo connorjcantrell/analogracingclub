@@ -3,7 +3,7 @@ import { getSubsession } from '$lib/server/api/queries.js';
 import { saveImage, deleteImage } from '$lib/server/images.js';
 import { addPhotos, removePhoto } from '$lib/server/photos/index.js';
 
-// An event's race photos (see $lib/server/photos). The files go to the images
+// An event's event photos (see $lib/server/photos). The files go to the images
 // directory, content-addressed under the event's id, and the graph records
 // their URLs; the snapshot the pages read follows the ledger, so the next
 // request shows them.

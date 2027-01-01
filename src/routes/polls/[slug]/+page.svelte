@@ -34,7 +34,7 @@
     asking ??= invalidate('arc:poll').then(() => { stale = false; }, () => { stale = true; }).finally(() => { asking = null; });
     return asking;
   }
-  const pace = $derived(polls.some((p) => p.status === 'open' || p.status === 'waiting') ? LIVE_MS
+  const pace = $derived(polls.some((p) => p.status === 'open') ? LIVE_MS
     : polls.some((p) => p.status === 'scheduled' || p.status === 'not-started') ? IDLE_MS : 0);
   $effect(() => {
     if (!pace) return;

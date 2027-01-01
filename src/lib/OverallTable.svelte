@@ -10,13 +10,10 @@
   // results page; the homepage feed's per-type posts render their own tables
   // (see FastFourPost / SpecialEventPost).
   import { driverName, sessionKindsOf, sessionLabel, roundTable, posCell, roundPositionsGained, signed, raceSessions } from './format.js';
-  import DriverName from './DriverName.svelte';
   import IpcTip from './IpcTip.svelte';
   import { RESULT_CLEAN_TITLE as CLEAN_TITLE, eventCleanLevels, eventTally, ipcText, rowBand } from './stake-rules.js';
 
-  // `cleanDrivers` is the custIds wearing the clean check in the event's season (see cleanDriverIds).
-  let { sub, mult = 1, limit = Infinity, qualifyingPlaces = 0, cleanDrivers = [] } = $props();
-  const cleanSet = $derived(new Set(cleanDrivers));
+  let { sub, mult = 1, limit = Infinity, qualifyingPlaces = 0 } = $props();
   // The session columns. The heat is left to its own tab, and with a single
   // race its finish is the table's own order, so that column goes too.
   const singleRace = $derived(raceSessions(sub.eventType).length === 1);
@@ -67,7 +64,7 @@
       {@const b = rowBand({ ipc: ipc(d), level: clean[d.custId], scope: 'race', cleanTitle: CLEAN_TITLE })}
       <tr class={b.band} style:--clean={b.level > 0 ? b.level : undefined} title={b.title}>
         <td class="pos"><span class="pos-box">{i + 1}</span></td>
-        <td class="drv"><DriverName name={driverName(d.name)} clean={cleanSet.has(d.custId)} /></td>
+        <td class="drv">{driverName(d.name)}</td>
         {#each kinds as k (k)}<td class={['num', { more: k !== 'feature' }]}>{posCell(d[k])}</td>{/each}
         {#if gained}{@const g = roundPositionsGained(d)}<td class={['num', 'more', { muted: g == null }]}>{signed(g)}</td>{/if}
         <td class={['num', 'more', { muted: !led }]}>{led || '—'}</td>

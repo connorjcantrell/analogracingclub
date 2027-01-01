@@ -1,4 +1,4 @@
-// Client-side downscaling for photo uploads. Race photos come off phones and
+// Client-side downscaling for photo uploads. Event photos come off phones and
 // cameras at 10-25 MB, well past what the server accepts and far more than the
 // gallery needs. Downscale to fit a 2560px box and re-encode as JPEG until it
 // lands under the cap. Files that are already small pass through untouched.

@@ -8,8 +8,7 @@
   import VideoStrip from '$lib/VideoStrip.svelte';
   import ClubRateChart from '$lib/ClubRateChart.svelte';
   import InfoTip from '$lib/InfoTip.svelte';
-  import DriverName from '$lib/DriverName.svelte';
-  import { driverName, resultsLink, fmtInstant, untilText, LEAGUE_TZ } from '$lib/format.js';
+  import { driverName, resultsLink, fmtInstant, untilText, CLUB_TZ } from '$lib/format.js';
   import IpcTip from '$lib/IpcTip.svelte';
   import { RESULT_CLEAN_TITLE, WINDOW_RACES, ipcText, rowBand } from '$lib/stake-rules.js';
 
@@ -19,14 +18,14 @@
   // them and one is scheduled: the label over its name on one line, when and
   // where beneath, and the button to how to apply at the right (the event's
   // description and cover stay on Discord). Its start renders in
-  // the league's zone from the server and in the viewer's own once the page
+  // the club's zone from the server and in the viewer's own once the page
   // is in a browser, with the countdown while it is under a week off. Without
   // an event the banner is the season as it stands, and the same button.
   const upcoming = $derived(data.upcoming);
-  let tz = $state(LEAGUE_TZ);
+  let tz = $state(CLUB_TZ);
   let nowMs = $state(0);
   onMount(() => {
-    tz = Intl.DateTimeFormat().resolvedOptions().timeZone || LEAGUE_TZ;
+    tz = Intl.DateTimeFormat().resolvedOptions().timeZone || CLUB_TZ;
     nowMs = Date.now();
     const t = setInterval(() => (nowMs = Date.now()), 60_000);
     return () => clearInterval(t);
@@ -35,9 +34,6 @@
   const upcomingIn = $derived(upcoming && nowMs ? untilText(new Date(upcoming.startsAt).getTime() - nowMs) : null);
   const latest = $derived(data.latest);
   const champ = $derived(data.championship);
-  // Who wears the clean check in each table's season.
-  const latestClean = $derived(new Set(latest?.cleanDrivers ?? []));
-  const champClean = $derived(new Set(champ?.cleanDrivers ?? []));
   const standingsLink = $derived(champ ? `/standings?series=${encodeURIComponent(champ.series.slug)}` : '/standings');
   const roundsText = (n) => `${n} ${n === 1 ? 'round' : 'rounds'}`;
 
@@ -85,7 +81,7 @@
 
 <!-- The page runs in one column: the newest photos, the latest videos, the
      last race's top eight, then the championship's top eight. -->
-<!-- The newest race photos, one at a time, the width of the page; they need no label. -->
+<!-- The newest event photos, one at a time, the width of the page; they need no label. -->
 {#if data.media.length}
   <section class="media">
     <MediaCarousel items={data.media} />
@@ -118,7 +114,7 @@
         <thead><tr><th class="pos">Pos</th><th>Driver</th><th class="num"><IpcTip scope="race" /></th><th class="num">{latest.scored ? 'Points' : 'Finish'}</th></tr></thead>
         <tbody>
           {#each latest.rows as r, i (r.custId)}
-            <tr {...rowAttrs(r.ipc, r.clean, 'race', RESULT_CLEAN_TITLE)}><td class="pos">{i + 1}</td><td class="drv"><DriverName name={driverName(r.name)} clean={latestClean.has(r.custId)} /></td><td class="num inc">{ipcText(r.ipc)}</td><td class="num total">{latest.scored ? r.total : finish(r)}</td></tr>
+            <tr {...rowAttrs(r.ipc, r.clean, 'race', RESULT_CLEAN_TITLE)}><td class="pos">{i + 1}</td><td class="drv">{driverName(r.name)}</td><td class="num inc">{ipcText(r.ipc)}</td><td class="num total">{latest.scored ? r.total : finish(r)}</td></tr>
           {/each}
         </tbody>
       </table>
@@ -142,7 +138,7 @@
           {#each champ.standings as x, i (x.custId)}
             <tr {...rowAttrs(x.ipc, champ.clean?.[x.custId] ?? 0, 'season', CHAMP_CLEAN_TITLE)}>
               <td class="pos">{i + 1}{#if x.change}<span class={['chg', x.change > 0 ? 'chg-up' : 'chg-down']}>{arrow(x.change)}{Math.abs(x.change)}</span>{/if}</td>
-              <td class="drv"><DriverName name={driverName(x.displayName)} clean={champClean.has(x.custId)} /></td>
+              <td class="drv">{driverName(x.displayName)}</td>
               <td class="num inc">{ipcText(x.ipc)}</td>
               <td class="num total">{x.total}</td>
             </tr>
@@ -169,7 +165,7 @@
     <p class="hero-blurb">Nothing on the calendar yet. The next race is announced on the club's Discord.</p>
     <p class="hero-actions"><a class="btn" href="/about#apply">How to apply</a></p>
   {:else}
-    <p class="sched-round hero-label">iRacing league</p>
+    <p class="sched-round hero-label">iRacing League</p>
     <h1 class="hero-title">Analog Racing Club</h1>
     <p class="hero-blurb">Races are announced on the Discord; results, standings and stake appear here as they run.</p>
     <p class="hero-actions"><a class="btn" href="/about#apply">How to apply</a></p>

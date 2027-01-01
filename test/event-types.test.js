@@ -15,20 +15,20 @@ test('every event type declares ordered sessions, cards, and a default format', 
 });
 
 test('isEventType / resolveEventType fall back to the default', () => {
-  assert.ok(isEventType('league-fast-four'));
+  assert.ok(isEventType('championship-fast-four'));
   assert.equal(isEventType('nope'), false);
   assert.equal(resolveEventType('nope'), EVENT_TYPES[DEFAULT_EVENT_TYPE]);
 });
 
 test('sessionKinds returns internal kinds in order (heat maps to sprint)', () => {
-  assert.deepEqual(sessionKinds('league-fast-four'), ['qualifying', 'sprint', 'feature']);
+  assert.deepEqual(sessionKinds('championship-fast-four'), ['qualifying', 'sprint', 'feature']);
   assert.deepEqual(sessionKinds('hosted-qual-race'), ['qualifying', 'feature']);
 });
 
 test('publicDescriptor is JSON-safe and normalizes unknown ids to the default', () => {
-  const d = publicDescriptor('league-fast-four');
-  assert.equal(d.id, 'league-fast-four');
-  assert.equal(d.sessions.find((s) => s.kind === 'sprint').label, 'Heat');
+  const d = publicDescriptor('championship-fast-four');
+  assert.equal(d.id, 'championship-fast-four');
+  assert.equal(d.sessions.find((s) => s.kind === 'sprint').label, 'Heat Race');
   assert.deepEqual(d.display.cards, ['fast-four', 'heat-feature-winners']);
   assert.equal(publicDescriptor('nope').id, DEFAULT_EVENT_TYPE);
   assert.doesNotThrow(() => JSON.stringify(d));
@@ -41,7 +41,7 @@ test('eventTypeOptions expose id, name, defaultFormat, and container flag', () =
 });
 
 test('a hosted qual+race is a one-off, not a series container', () => {
-  assert.equal(isContainerType('league-fast-four'), true);
+  assert.equal(isContainerType('championship-fast-four'), true);
   assert.equal(isContainerType('hosted-qual-race'), false);
   assert.equal(isContainerType('nope'), false);
   // At least one type must be able to back a series.

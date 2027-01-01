@@ -15,6 +15,8 @@ services:
       # The graph: every fact, in one Fluree ledger.
       FLUREE_URL: http://fluree:8090
       FLUREE_LEDGER: ${FLUREE_LEDGER:-arc:main}
+      # The concept graph: where Rune serves it. Unreachable, the site keeps the concepts it last loaded.
+      CONCEPTS_URL: ${CONCEPTS_URL:-http://host.docker.internal:7863/g/analog-racing-club/export.ttl}
       # Race videos: how often the followed YouTube channels are read, in minutes.
       VIDEO_POLL_MINUTES: ${VIDEO_POLL_MINUTES:-30}
       # Discord: the webhook each uploaded event's summary is posted to, and

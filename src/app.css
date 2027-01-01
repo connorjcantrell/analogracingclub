@@ -20,7 +20,6 @@
   --accent-dim: rgba(244, 161, 2, 0.13);
   --on-accent: #141516;
   --green: #86b584;
-  --green-soft: #b5dcb0; /* where the green runs to on the clean check */
   --red: #d98b73;
   --yellow: #d6b964;
   /* A deeper red than the palette's salmon, for the row of a driver over the club's limit. */
@@ -244,7 +243,7 @@ a.link:hover { color: var(--accent-soft); }
   gap: 1.75rem; align-items: stretch; margin: 0 0 2.5rem;
 }
 .season-layout .carousel { margin: 0; }
-/* No race photos yet: the schedule takes the full width. */
+/* No event photos yet: the schedule takes the full width. */
 .season-layout.no-photos { grid-template-columns: 1fr; }
 /* Six equal rows that together fill the carousel's height; each row is inline. */
 .season-schedule { display: flex; flex-direction: column; border-top: var(--rule); }
@@ -489,7 +488,7 @@ main > h2 { font-size: clamp(1.8rem, 4vw, 2.4rem); margin-bottom: 2rem; }
 .rules li { margin: 0 0 0.6rem; padding-left: 0.2rem; line-height: 1.65; }
 .rules li::marker { color: var(--muted); font-family: var(--display); }
 .rules li strong { font-weight: 600; }
-/* Finding the league in iRacing: its identity beside the steps. */
+/* Finding the club's iRacing League: its identity beside the steps. */
 .join-grid { display: grid; grid-template-columns: minmax(0, 17rem) 1fr; gap: 1.5rem 2rem; align-items: start; margin: 1.5rem 0 1.25rem; }
 .join-id { margin: 0; padding: 1rem 1.2rem; border: var(--rule); border-radius: var(--radius); display: grid; gap: 0.6rem; }
 .join-id div { display: grid; gap: 0.1rem; }
@@ -537,7 +536,7 @@ main > h2 { font-size: clamp(1.8rem, 4vw, 2.4rem); margin-bottom: 2rem; }
 .tab:hover { color: var(--text); }
 .tab.active { color: var(--text); border-bottom-color: var(--accent); }
 
-/* ---------- Race photos ---------- */
+/* ---------- Event photos ---------- */
 .gallery-section { margin-top: 3rem; padding-top: 2rem; border-top: var(--rule); }
 /* A section heading within a page (the results page's Photos/Videos, the
    drivers page's Power Rankings): small accent lettering. */
@@ -676,7 +675,7 @@ main > h2 { font-size: clamp(1.8rem, 4vw, 2.4rem); margin-bottom: 2rem; }
 .post-body { color: var(--text); font-size: 1.02rem; line-height: 1.6; white-space: pre-line; margin: -1.6rem 0 2.2rem; }
 /* Feed titles run smaller than a full page heading. */
 .post .lp-h { margin-top: 0.3rem; font-size: clamp(1.25rem, 2.6vw, 1.65rem); }
-/* The Fast Four, inline above a league round's table. */
+/* The Fast Four, inline above a championship round's table. */
 .fast-four-inline {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1.1rem;
   margin: 0 0 1rem; font-size: 0.95rem;

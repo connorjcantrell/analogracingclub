@@ -1,4 +1,5 @@
-// The club's next Discord event on the homepage: its name, when and where,
+// The Next race banner (https://analogracingclub.com/concept/next-race-banner):
+// the club's next Discord event on the homepage: its name, when and where,
 // and its cover (the description and the interested count stay on Discord).
 // Discord lists a server's scheduled events to a bot that is a member of it
 // (GET /guilds/{id}/scheduled-events; the webhook the result posts use can
