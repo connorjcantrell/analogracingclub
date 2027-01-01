@@ -3,8 +3,6 @@
   import PageTitle from '$lib/PageTitle.svelte';
   import InfoTip from '$lib/InfoTip.svelte';
   import ConceptTip from '$lib/ConceptTip.svelte';
-  import CleanBadge from '$lib/CleanBadge.svelte';
-  import DriverName from '$lib/DriverName.svelte';
   import ClubRateChart from '$lib/ClubRateChart.svelte';
   import { page } from '$app/state';
   import { definitionOf } from '$lib/concepts.js';
@@ -38,11 +36,11 @@
   // 0.01, so two would read as zero). The multiplier itself is never shown;
   // the green rows are its only trace.
   const ipcText = (x) => (x.ipc == null ? '–' : x.ipc.toFixed(3));
-  // A driver under MIN_RACES of the club's last WINDOW_RACES races holds
+  // A driver who has raced fewer than MIN_RACES of the season's events holds
   // their stake provisionally: their row shows it in the muted ink, and its
   // panel says how many more races they need to keep it when the season ends.
   const racesText = (n) => `${n} ${n === 1 ? 'race' : 'races'}`;
-  const moreText = (x) => `${MIN_RACES - x.entered} more ${MIN_RACES - x.entered === 1 ? 'race' : 'races'} of the club’s last ${WINDOW_RACES} to keep their Stake`;
+  const moreText = (x) => `${MIN_RACES - x.entered} more ${MIN_RACES - x.entered === 1 ? 'race' : 'races'} this season to keep their Stake`;
   const PROV_NOTE = 'A provisional Stake counts for now; a driver still provisional when the season ends is removed from the share.';
   // A green row explains itself on hover: where the driver ranks for clean
   // driving among those whose rate counts (ties share a rank), over the
@@ -144,12 +142,11 @@
         <tbody>
           {#each drivers as x, i (x.custId)}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-            <!-- A driver cleaner than the median has their rate in green, deeper the cleaner; one at or near the club's limit in amber or red instead.
-                 The clean check by a name is the stake fold's `clean` (isClean): the clean half, once MIN_RACES championship rounds are completed. -->
+            <!-- A driver cleaner than the median has their rate in green, deeper the cleaner; one at or near the club's limit in amber or red instead. -->
             {@const band = ipcBand(x.ipc)}
             <tr class={['sheet-row', band ?? { clean: x.multiplier > 1 }, { peeked: peek?.custId === x.custId }]} style:--clean={band ? undefined : cleanLevel(x.multiplier)} title={band ? IPC_TITLES.season[band] : x.multiplier > 1 ? cleanText(x) : undefined} onclick={(e) => peekAt(x, e.currentTarget)}>
               <td class="pos"><span class="pos-box">{i + 1}</span><span class={['chg', 'pos-chg', { 'chg-up': x.posChange > 0, 'chg-down': x.posChange < 0 }]}>{posMoveText(x.posChange)}</span></td>
-              <td class="drv"><span class="drv-name"><button type="button" class="drv-btn" title="Every session: finish and points" aria-haspopup="dialog" onclick={(e) => { e.stopPropagation(); openDriver = x.custId; }}>{driverName(x.displayName)}</button>{#if x.clean}<CleanBadge />{/if}</span></td>
+              <td class="drv"><button type="button" class="drv-btn" title="Every session: finish and points" aria-haspopup="dialog" onclick={(e) => { e.stopPropagation(); openDriver = x.custId; }}>{driverName(x.displayName)}</button></td>
               <td class="num wide">{x.races}</td>
               <td class="num wide">{x.points}</td>
               <td class="num ipc">{ipcText(x)}</td>
@@ -185,7 +182,7 @@
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-head">
           <div>
-            <h3 id="modal-title" class="modal-name"><DriverName name={driverName(modal.displayName)} clean={modal.clean} /></h3>
+            <h3 id="modal-title" class="modal-name">{driverName(modal.displayName)}</h3>
             <p class="modal-sub">{pctText(modal.stake)} stake{#if !modal.eligible}{' · '}Provisional: {moreText(modal)}{/if}{#if modal.ipc != null}{' · '}{ipcText(modal)} incidents per corner{/if}{' · '}{racesText(modal.races)}{#if d?.season}{' · '}{d.season.name}{/if}</p>
           </div>
           <button class="modal-close" type="button" aria-label="Close" onclick={closeModal}>×</button>
@@ -257,8 +254,6 @@
      the figures keep their right edge. */
   table.tower th.stake-head { text-align: left; }
   table.tower td.total .prov { color: var(--muted); font-weight: 500; font-style: italic; border-bottom: 1px dotted var(--muted); }
-  /* The name and its circle check: a name that wraps on a phone keeps the badge at its side. */
-  .drv-name { display: inline-flex; align-items: center; gap: 0.45rem; }
   .drv-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-bottom: 1px solid transparent; }
   .drv-btn:hover { border-bottom-color: var(--accent); }
   table.tower td.ipc { font-family: var(--display); font-weight: 500; font-size: 1.05rem; font-variant-numeric: tabular-nums; }

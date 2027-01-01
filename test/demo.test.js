@@ -96,7 +96,7 @@ test('a test stack is seeded once: an empty graph gets the test set, and a graph
   assert.deepEqual(await pollsFor({ admin: true }), []);
 });
 
-test('a running poll is shown at the top of the home page and has a page of its own; there is no page that lists polls', async () => {
+test('a running poll is shown at the top of the home page and has a page of its own; a page lists the polls running and closed lately', async () => {
   useDemoStores(); forgetSnapshot(); forgetPolls();
   await loadPointsFormats();
   const log = console.log; console.log = () => {};
@@ -140,9 +140,12 @@ test('a running poll is shown at the top of the home page and has a page of its 
   // The opening round's page brings the final round's poll with it.
   const rounds = await one.load({ locals: {}, params: { slug: 'winter-schedule-round-6' }, depends });
   assert.deepEqual(rounds.polls.map((p) => p.slug).sort(), ['winter-schedule-round-1', 'winter-schedule-round-6']);
-  // /polls itself lists nothing: with several polls open it goes home, where they are shown.
-  const index = await import('../src/routes/polls/+server.js');
-  await assert.rejects(async () => index.GET({ locals: {} }), (e) => e.status === 303 && e.location === '/');
-  // And the nav has no Polls entry.
-  assert.doesNotMatch(readFileSync(new URL('../src/lib/Layout.svelte', import.meta.url), 'utf8'), /label: 'Polls'/);
+  // /polls lists the polls running, and those closed lately, each linking to its own page.
+  const index = await import('../src/routes/polls/+page.server.js');
+  const listing = await index.load({ locals: { account: driver } });
+  assert.deepEqual(listing.active.map((p) => p.slug).sort(), ['winter-car-poll-demo', 'winter-schedule-round-1', 'winter-schedule-round-6', 'winter-schedule-rounds-2-to-5']);
+  assert.deepEqual(listing.recent, []);
+  assert.deepEqual([listing.signedIn, listing.linked], [true, true]);
+  // And the nav has a Polls entry.
+  assert.match(readFileSync(new URL('../src/lib/Layout.svelte', import.meta.url), 'utf8'), /label: 'Polls'/);
 });

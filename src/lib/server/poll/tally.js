@@ -2,7 +2,10 @@
 // what a ballot may hold, the tally, the winners, and the no-repeat rule for
 // schedule polls. Nothing here reads or writes the graph (see ./index.js).
 //
-// The rules, as the concept graph has them:
+// The rules, as the concept graph has them (each concept's IRI is
+// https://analogracingclub.com/concept/<slug>, the slug being the term in lower case
+// with hyphens: stake-points, allocation, tally, tie-break, poll-winner,
+// follow-on-poll, no-repeat-track-rule, schedule-poll):
 //
 //   Stake points   whole points shared among the drivers who hold stake, in
 //                  proportion to it, adding up exactly to the poll's total
@@ -12,8 +15,9 @@
 //                  on ranks higher, then the one listed first
 //   Poll winner    the options with the most points, up to the winner count;
 //                  an option nobody put points on is never one
-//   Stage          a first stage narrows the options to a shortlist; the
-//                  final stage decides between them, starting from zero
+//   Follow-on poll made after another has closed, with that poll's winners
+//                  as its options and a winner count of its own, starting
+//                  from zero
 //   No-repeat rule a track fills at most one round of a championship's
 //                  schedule, in one layout only; where schedule polls would
 //                  place it twice, the round where it holds more points keeps
@@ -57,9 +61,10 @@ export function shareStakePoints(holders, total = 100) {
 }
 
 /**
- * Poll status: not started while the poll has no window (the final stage of a
- * two-stage poll, until the admin starts it), scheduled before the window
- * opens, open inside it, closed from its closing moment on.
+ * Poll status (https://analogracingclub.com/concept/poll-status): not started
+ * while the poll has no window, scheduled before the window opens, open inside
+ * it (the poll window, https://analogracingclub.com/concept/poll-window),
+ * closed from its closing moment on.
  */
 export function pollStatus({ opensAt, closesAt }, now = new Date()) {
   if (!opensAt || !closesAt) return 'not-started';

@@ -64,9 +64,9 @@
   </div>
 
   <h4 id="heat-and-feature">Heat and Feature</h4>
-  <p>A heat, then a feature. Their lengths are set for each event.</p>
+  <p>A heat race, then a feature. Their lengths are set for each event.</p>
   <ul>
-    <li><strong>Heat:</strong> Starts from the inverted grid. It pays no points. Your heat finish sets your feature grid.</li>
+    <li><strong>Heat Race:</strong> Starts from the inverted grid. It pays no points. Your heat finish sets your feature grid.</li>
     <li><strong>Feature:</strong> The main race, paid on the table below.</li>
   </ul>
 

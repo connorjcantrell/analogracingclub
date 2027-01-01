@@ -152,7 +152,7 @@ test('an upload that cannot be carried out is refused, and nothing is written', 
   await refuse({ kind: 'championship-round', championship: 'nope', round: 1 }, /championship not found/);
   await refuse({ kind: 'championship-round', championship: 'fall-2026', round: 0 }, /round must be a whole number from 1/);
   await refuse({ kind: 'single-session', pointsFormat: 'made-up/v9' }, /needs a points format/);
-  await refuse({ kind: 'single-session' }, /needs a points format/);
+  await refuse({ kind: 'special-event' }, /needs a points format/);
   await assert.rejects(uploadEvent(Buffer.from('{"not":"an event"}'), { kind: 'single-session', pointsFormat: 'incremental/v1' }), /not an iRacing event file/);
   await assert.rejects(uploadEvent(Buffer.from('not json'), { kind: 'single-session', pointsFormat: 'incremental/v1' }), /not JSON/);
   assert.equal(await graph().version(), before);
@@ -202,7 +202,8 @@ test('removing an event takes it out of status, standings and stake; its file st
 
 test('the Long Beach single session under Incremental: 45 points into the Winter 26/27 stake pool', async () => {
   await fresh();
-  const summary = await uploadLongBeach();
+  // A single session uploaded with no points format named follows Incremental.
+  const summary = await uploadEvent(eventFile(LONG_BEACH), { kind: 'single-session' });
   assert.equal(summary.season, 'winter-26-27');
   assert.equal(summary.stakeSeason, 'winter-26-27');
   const ev = await resultEvent(LONG_BEACH);
@@ -213,7 +214,7 @@ test('the Long Beach single session under Incremental: 45 points into the Winter
   const st = await computeStake({ seasonSlug: 'winter-26-27' });
   assert.equal(st.steps.length, 1);
   assert.equal(st.pool, 45);
-  // With nothing else on file every driver has run one race: under two of the club's last eight, so
+  // Every driver has raced one of the season's events, where a firm stake needs two, so all are
   // provisional. A provisional stake is calculated like any other, at a multiplier fixed at 1.
   assert.ok(st.drivers.every((d) => !d.eligible && d.multiplier === 1));
   assert.equal(by(st.drivers, CONNOR).points, 9);
@@ -223,7 +224,7 @@ test('the Long Beach single session under Incremental: 45 points into the Winter
   assert.deepEqual(await status(), [0, 6, false, 'active']);
 });
 
-test('stake: a season\'s events pay the pool, and every race on file feeds the clean-driving record', async () => {
+test('stake: a season\'s events pay the pool, and only its own events make a stake firm', async () => {
   await fresh();
   for (let round = 1; round <= 6; round += 1) await uploadRound(round);
   await uploadLongBeach();
@@ -237,11 +238,11 @@ test('stake: a season\'s events pay the pool, and every race on file feeds the c
   assert.equal(by(fall.drivers, NICK).points, 174);
   assert.equal(by(fall.drivers, NICK).stake, 19);
   assert.equal(by(fall.drivers, CONNOR).stake, 9.1);
-  // The cleanest driver sits at the top of the multiplier range, and nobody is outside it.
+  // The driver with the lowest rate sits at the top of the multiplier range, and nobody is outside it.
   assert.equal(Math.max(...fall.drivers.map((d) => d.multiplier)), 1.5);
   assert.ok(fall.drivers.every((d) => d.multiplier >= 0.5 && d.multiplier <= 1.5));
-  assert.deepEqual(fall.drivers.filter((d) => d.cleanest).map((d) => d.displayName), ['Colton Tindle']);
-  // Four drivers ran one race of the season: under two of the club's last eight, so provisional. Their
+  assert.equal(fall.drivers.find((d) => d.multiplier === 1.5).displayName, 'Colton Tindle');
+  // Four drivers raced one of the season's events, where a firm stake needs two, so provisional. Their
   // stake is calculated and in the share like anyone's, at a multiplier fixed at 1.
   const provisional = fall.drivers.filter((d) => !d.eligible);
   assert.deepEqual(provisional.map((d) => d.displayName).sort(), ['Alexander Stoker', 'Grant Hughes4', 'Ryan Long3', 'William Hammesfahr Jr']);
@@ -252,24 +253,23 @@ test('stake: a season\'s events pay the pool, and every race on file feeds the c
   // The whole field's stakes are shares of one whole (each is rounded to a tenth).
   assert.ok(Math.abs(fall.drivers.reduce((a, d) => a + d.stake, 0) - 100) < 0.5);
 
-  // Winter 26/27: Long Beach alone pays, and the Fall rounds are each driver's history.
+  // Winter 26/27: Long Beach alone pays. The Fall rounds open no gate in the new season, so after its
+  // one event everyone is provisional: each stake is the plain share of the points, at 1.0x.
   const winter = await computeStake({ seasonSlug: 'winter-26-27' });
   assert.equal(winter.pool, 45);
   assert.deepEqual(winter.drivers.map((d) => [d.displayName, d.points, d.stake, d.eligible]), [
-    ['Connor Cantrell', 9, 26.6, true],
-    ['Chad Bremer', 7, 20.7, true],
-    ['Grant Hughes4', 8, 15.8, true],
-    ['Andrew Bowman4', 6, 10, true],
-    ['Clint Dizney', 5, 9.9, false],
-    ['Warren Rohloff', 4, 7.9, true],
-    ['Lukas Bremer', 3, 5.9, false],
-    ['Drake Mason', 2, 2, true],
-    ['Bryce Dickman', 1, 1.3, true],
+    ['Connor Cantrell', 9, 20, false],
+    ['Grant Hughes4', 8, 17.8, false],
+    ['Chad Bremer', 7, 15.6, false],
+    ['Andrew Bowman4', 6, 13.3, false],
+    ['Clint Dizney', 5, 11.1, false],
+    ['Warren Rohloff', 4, 8.9, false],
+    ['Lukas Bremer', 3, 6.7, false],
+    ['Drake Mason', 2, 4.4, false],
+    ['Bryce Dickman', 1, 2.2, false],
   ]);
-  // The Fall rounds open the gate (a firm stake from the season's first race) but carry no rate into
-  // the new season: Connor won Long Beach without an incident, so his 9 points count at 1.5x.
-  assert.equal(by(winter.drivers, CONNOR).multiplier.toFixed(2), '1.50');
-  assert.equal(by(winter.drivers, CONNOR).ipc, 0);
+  // Connor won Long Beach without an incident: the rate shows, and the multiplier waits at 1.
+  assert.deepEqual([by(winter.drivers, CONNOR).multiplier, by(winter.drivers, CONNOR).fixed, by(winter.drivers, CONNOR).ipc], [1, true, 0]);
 });
 
 test('an event left out of stake pays no pool, and still counts for the standings', async () => {
@@ -365,7 +365,7 @@ test('the event page lists a heat only for an event that ran one', async () => {
   await uploadRound(NO_HEAT_ROUND);
   await uploadLongBeach();
   const sessionsOf = async (id) => (await resultEvent(id)).sub.eventType.sessions.map((s) => s.label);
-  assert.deepEqual(await sessionsOf(ROUNDS[0]), ['Qualifying', 'Heat', 'Feature']);
+  assert.deepEqual(await sessionsOf(ROUNDS[0]), ['Qualifying', 'Heat Race', 'Feature']);
   assert.deepEqual(await sessionsOf(ROUNDS[NO_HEAT_ROUND - 1]), ['Qualifying', 'Feature']);
   assert.deepEqual(await sessionsOf(LONG_BEACH), ['Qualifying', 'Race']);
 });

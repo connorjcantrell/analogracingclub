@@ -11,11 +11,11 @@ import { videosByEvent } from './videos/index.js';
 // season or championship it belongs to. A season narrows the list; within it
 // the page lets the reader hide any of the three kinds of event.
 //
-// The page's ids for the three kinds are the old code's: `league` is a
+// The page's ids for the three kinds: `round` is a
 // championship round, `single` a single session and `special` a special event.
 export const KINDS = Object.entries(KIND_NAMES).map(([id, name]) => ({ id, label: `${name}s` }));
 
-export const kindOf = (doc, series) => (series ? 'league' : resolveEventType(doc.eventType).category === 'special' ? 'special' : 'single');
+export const kindOf = (doc, series) => (series ? 'round' : resolveEventType(doc.eventType).category === 'special' ? 'special' : 'single');
 
 // Newest first. startTime is ISO-8601, so string order is chronological.
 const newestFirst = (a, b) => (b.startTime ?? '').localeCompare(a.startTime ?? '') || String(b.id).localeCompare(String(a.id));
@@ -56,7 +56,7 @@ export function indexEvents({ docs, series = [], seasons = [], videos = new Map(
   return { events, upcoming };
 }
 
-/** The stake season an event's clean checks are read from (see ./stake cleanDriverIds): the one it is filed to, else the season its date falls in. */
+/** The stake season an event belongs to: the one it is filed to, else the season its date falls in. */
 export const stakeSeasonOf = (ev) => ev.sub?.stakeSeason ?? ev.season ?? null;
 
 /** The page's data: seasons for the picker, and the events of `seasonSlug` (every event when null or unknown). */

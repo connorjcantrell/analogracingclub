@@ -11,27 +11,39 @@
 // (the arithmetic is in ./tally.js). What is stored about a person is only
 // their driver and their points: accounts stay in the accounts file.
 //
+// Concepts (the club's vocabulary in Rune, https://analogracingclub.com/concept/<slug>):
+//   poll, car-poll, track-poll, schedule-poll, follow-on-poll, shortlist,
+//   poll-option, ballot, allocation, tally, tie-break, poll-winner,
+//   winner-count, poll-status, poll-window, stake-points, polls-page.
+//
 // Three kinds of poll:
 //
-//   car poll        its options are cars
-//   track poll      its options are tracks
-//   schedule poll   a track poll that decides the tracks of named rounds of
-//                   one championship's schedule
+//   car poll        https://analogracingclub.com/concept/car-poll
+//                   its options are car series
+//   track poll      https://analogracingclub.com/concept/track-poll
+//                   its options are tracks
+//   schedule poll   https://analogracingclub.com/concept/schedule-poll
+//                   a track poll linked to one or more rounds of one
+//                   championship's schedule: linked to one round, its top
+//                   track wins it; linked to several, its top tracks (as
+//                   many as rounds) win, and not their order
 //
-// A poll can take a shortlist: it has no options of its own, and its options
-// are the winners of another poll once that poll has closed.
-//
-// A two-stage poll is two such polls made together. The first stage narrows
-// the options to a shortlist and closes at its time. The final stage is made
-// with no window: it is not started, and stays so until the admin starts it
-// and says when it closes. It starts from zero, with its own ballots, and
-// every driver holds their full stake points in it again.
+// A follow-on poll (https://analogracingclub.com/concept/follow-on-poll) is
+// made after another poll has closed. Its options are that poll's winners
+// (its shortlist, https://analogracingclub.com/concept/shortlist) and its
+// winner count is its own: a car poll closes with four series winning, and
+// a follow-on poll between those four with one winner leaves one. It starts
+// from zero, with its own ballots, and every driver holds their full stake
+// points in it (https://analogracingclub.com/concept/stake-points) again.
+// A championship's schedule is decided the same way, in sequence: two
+// schedule polls held together for its first and last rounds, then a third
+// for the rounds between once those have closed.
 //
 // The admin decides. A poll's name, window, winner count and options can be
 // changed at any time, and each change says what followed from it. What is
 // refused is only what cannot be carried out: a poll with no name or fewer
-// than two options, a window that closes before it opens, a shortlist poll
-// that would open before its shortlist exists, or a round that another poll
+// than two options, a window that closes before it opens, a follow-on poll
+// that would open before the poll it follows on from has closed, or a round that another poll
 // of the same championship already decides.
 import { graph, rewrite } from '../graph/index.js';
 import { graphs, ids, arc, con, index, triple, ref, int, str, dateTime, tail, RDF_TYPE, RDFS_LABEL } from '../graph/terms.js';
@@ -40,7 +52,7 @@ import { updateChampionship } from '../club/championships.js';
 import { computeStake } from '../stake/index.js';
 import { listSeasons } from '../season.js';
 import { pickStakeSeason } from '../home.js';
-import { leagueTime } from '../../format.js';
+import { clubTime } from '../../format.js';
 import { POLL_KINDS, optionsAre, shareStakePoints, pollStatus, roundsOf, cleanAllocations, placedOf, tally, winnersOf, placeTogether, trackKey } from './tally.js';
 import { trackResolver } from '../catalog/index.js';
 
@@ -176,7 +188,8 @@ export const loadPolls = async () => readPolls(await graph().getGraph(graphs.pol
 // --- working out ---------------------------------------------------------
 
 /**
- * Every poll worked out as it stands at `at`: its status, its options (a
+ * Every poll worked out as it stands at `at` (poll status, https://analogracingclub.com/concept/poll-status):
+ * its status, its options (a
  * shortlist poll's are the winners of the poll it names), the tally, and for
  * a closed poll its winners. Pure.
  *
@@ -205,8 +218,9 @@ export function workOut(polls, papers, at = new Date(), trackOf = null) {
         const source = views.get(p.shortlistOf);
         const known = source?.status === 'closed';
         options = known ? source.winners.map((w, n) => ({ key: w.key, label: w.label, order: n + 1 })) : [];
-        // Its window has opened, but the poll that gives it its options is still running.
-        if (!known && status === 'open') status = 'waiting';
+        // A follow-on poll is made after the poll it follows has closed. One whose source is not
+        // closed (a source reopened since) has no options and cannot be voted on yet.
+        if (!known && status !== 'closed') status = 'not-started';
       }
       // Which track each option is, where the options are tracks (see the no-repeat rule).
       if (trackOf && p.kind !== POLL_KINDS.car) options = options.map((o) => ({ ...o, track: trackOf(o.label) }));
@@ -276,8 +290,8 @@ export async function pollsFor({ account = null, admin = false, at = now() } = {
       slug: v.slug, name: v.name, note: v.note ?? null, kind: v.kind, status: v.status, opensAt: v.opensAt, closesAt: v.closesAt,
       winnerCount: v.winnerCount, stakeSeason: { slug: v.stakeSeason, name: seasonName(v.stakeSeason) }, stakePointsTotal: v.stakePointsTotal,
       shortlistOf: v.shortlistOf ? { slug: v.shortlistOf, name: views.get(v.shortlistOf)?.name ?? v.shortlistOf, closed: views.get(v.shortlistOf)?.status === 'closed' } : null,
-      // The poll that takes its shortlist from this one, when this is a first stage.
-      feeds: feedOf.has(v.slug) ? { slug: feedOf.get(v.slug).slug, name: feedOf.get(v.slug).name } : null,
+      // The follow-on poll made from this poll's winners, when there is one.
+      followedBy: feedOf.has(v.slug) ? { slug: feedOf.get(v.slug).slug, name: feedOf.get(v.slug).name } : null,
       championship: v.championship ? { slug: v.championship, name: championshipName(v.championship) } : null,
       rounds: v.rounds, roundCount: v.roundCount,
       options: v.options.map((o) => ({ key: o.key, label: o.label, track: o.track ?? null })),
@@ -325,7 +339,7 @@ export async function pollsFor({ account = null, admin = false, at = now() } = {
 function when(raw, what) {
   if (raw instanceof Date) return raw;
   const s = String(raw ?? '').trim();
-  const d = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s) ? leagueTime(s) : new Date(s);
+  const d = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s) ? clubTime(s) : new Date(s);
   if (!s || !d || Number.isNaN(d.getTime())) throw new Error(`say when the poll ${what}`);
   return d;
 }
@@ -374,23 +388,25 @@ const replacePoll = (p) => rewrite(graphs.polls, (before) => {
 
 /**
  * Create a poll, as the admin page asks for it:
- *   { kind, name, note?, slug?, opensAt?, closesAt, winnerCount?, options? | shortlistOf?, narrowTo?,
- *     stakeSeason?, stakePointsTotal?, championship?, rounds?, roundCount?, perRound? }
+ *   { kind, name, note?, slug?, opensAt?, closesAt, winnerCount?, options? | shortlistOf?,
+ *     stakeSeason?, stakePointsTotal?, championship?, rounds?, roundCount? }
  *
- * `narrowTo` makes it a two-stage poll: stage 1, with the window given,
- * selects that many options, and a final between them is made with no window
- * and waits for the admin to start it (see updatePoll). `winnerCount` is then
- * how many the final selects.
+ * A follow-on poll (https://analogracingclub.com/concept/follow-on-poll) names
+ * `shortlistOf`, a poll that has closed: its options are that poll's winners,
+ * and its `winnerCount` is its own, fewer than the poll it follows had.
  *
- * A schedule poll names a championship and the rounds being voted on.
+ * A schedule poll (https://analogracingclub.com/concept/schedule-poll) names a
+ * championship and the rounds of its schedule the poll is linked to. With one
+ * round its top track wins it; with several, its top tracks (as many as
+ * rounds) win and the admin says afterwards which round each takes.
  * `roundCount` is how many rounds the championship is to specify (by default
- * what its schedule has now, or the highest round voted on). With `perRound`
- * each round gets a poll of its own, all with the same window, so they are
- * held at the same time and shown side by side; without it one poll fills
- * every round from the top of its tally.
+ * what its schedule has now, or the highest round voted on). A championship
+ * is decided with a poll for its first round and one for its last, made
+ * together, then one for the rounds between.
  *
  * Every driver's stake points are taken from the season's stake as it stands
- * now (the season running now unless `stakeSeason` names another).
+ * now (the season running now unless `stakeSeason` names another), and are
+ * the poll's own: see https://analogracingclub.com/concept/stake-points.
  * Returns { polls: [slug], notes: [text] }.
  */
 export async function createPoll(input = {}) {
@@ -401,12 +417,10 @@ export async function createPoll(input = {}) {
   if (!name) throw new Error('name the poll');
   const base = input.slug ? String(input.slug).trim() : slugify(name);
   if (!SLUG_RE.test(base)) throw new Error('the name needs a letter or a digit');
-  // A poll that takes a shortlist can be made with no window: it is not
-  // started until the admin starts it. Every other poll says when it closes.
-  const unstarted = Boolean(input.shortlistOf) && !input.closesAt && !input.opensAt;
-  const opensAt = unstarted ? null : input.opensAt ? when(input.opensAt, 'opens') : at;
-  const closesAt = unstarted ? null : when(input.closesAt, 'closes');
-  if (!unstarted && !(closesAt > opensAt)) throw new Error('a poll closes after it opens');
+  // Every poll says when it closes; it opens now unless told otherwise.
+  const opensAt = input.opensAt ? when(input.opensAt, 'opens') : at;
+  const closesAt = when(input.closesAt, 'closes');
+  if (!(closesAt > opensAt)) throw new Error('a poll closes after it opens');
 
   const [club, existing, seasons] = await Promise.all([loadClub(), loadPolls(), listSeasons()]);
   const season = input.stakeSeason ? seasons.find((s) => s.slug === input.stakeSeason) : pickStakeSeason(seasons, at);
@@ -419,16 +433,21 @@ export async function createPoll(input = {}) {
     const source = existing.find((p) => p.slug === input.shortlistOf);
     if (!source) throw new Error('the poll to take the shortlist from was not found');
     if (optionsAre(source.kind) !== optionsAre(kind)) throw new Error(`${source.name} chooses ${optionsAre(source.kind)}, so its shortlist cannot be the options of a poll that chooses ${optionsAre(kind)}`);
-    if (!unstarted) checkAfter(opensAt, source);
+    // A follow-on poll is made once the poll it follows has closed.
+    if (pollStatus(source, at) !== 'closed') throw new Error(`${source.name} has not closed yet: a follow-on poll is made once it has`);
+    checkAfter(opensAt, source);
+    if (kind !== POLL_KINDS.schedule) {
+      const had = source.kind === POLL_KINDS.schedule ? source.rounds.length : source.winnerCount;
+      const winners = input.winnerCount == null || input.winnerCount === '' ? 1 : wholeFrom1(input.winnerCount, 'the winner count', 200);
+      if (winners >= had) throw new Error(`${source.name} selected ${plural(had, 'option')}, so a follow-on poll between them selects fewer than ${had}`);
+    }
     shortlistOf = source.slug;
   } else options = cleanOptions(input.options ?? []);
 
   // The note given here goes on every poll this makes; each poll's can be changed afterwards.
   const common = { kind, note: cleanNote(input.note), opensAt, closesAt, createdAt: at, stakeSeason: season.slug, stakePointsTotal, shortlistOf, options, championship: null, rounds: [], roundCount: null };
-  const twoStage = input.narrowTo != null && input.narrowTo !== '';
   let plans;
   if (kind === POLL_KINDS.schedule) {
-    if (twoStage) throw new Error('a schedule poll is not held in stages');
     const championship = club.championships.find((c) => c.slug === input.championship);
     if (!championship) throw new Error('choose the championship whose schedule this poll decides');
     const rounds = roundsOf(input.rounds);
@@ -441,22 +460,10 @@ export async function createPoll(input = {}) {
       if (clash != null) throw new Error(`round ${clash} of ${championship.name} is already decided by the poll ${other.name}`);
     }
     const each = { ...common, championship: championship.slug, roundCount };
-    plans = input.perRound && rounds.length > 1
-      ? rounds.map((r) => ({ ...each, slug: `${base}-round-${r}`, name: `${name}, round ${r}`, rounds: [r], winnerCount: 1 }))
-      : [{ ...each, slug: base, name, rounds, winnerCount: rounds.length }];
+    plans = [{ ...each, slug: base, name, rounds, winnerCount: rounds.length }];
   } else {
     const winnerCount = input.winnerCount == null || input.winnerCount === '' ? 1 : wholeFrom1(input.winnerCount, 'the winner count', 200);
-    if (twoStage) {
-      // Two stages: the first narrows the options to `narrowTo`, and the
-      // final between those is made now and started later by the admin.
-      if (unstarted) throw new Error('say when the first stage closes');
-      const narrowTo = wholeFrom1(input.narrowTo, 'the number the first stage narrows to', 200);
-      if (narrowTo < 2) throw new Error('the first stage narrows the options to two or more, for the final to decide between');
-      if (!shortlistOf && narrowTo >= options.length) throw new Error(`the first stage narrows ${plural(options.length, 'option')} to fewer: choose a number below ${options.length}`);
-      if (winnerCount >= narrowTo) throw new Error(`the final decides between ${narrowTo}, so it selects fewer than ${narrowTo}`);
-      const first = { ...common, slug: `${base}-stage-1`, name: `${name}, stage 1`, winnerCount: narrowTo };
-      plans = [first, { ...common, slug: `${base}-final`, name: `${name}, final`, winnerCount, shortlistOf: first.slug, options: [], opensAt: null, closesAt: null }];
-    } else plans = [{ ...common, slug: base, name, winnerCount }];
+    plans = [{ ...common, slug: base, name, winnerCount }];
   }
   for (const p of plans) if (existing.some((x) => x.slug === p.slug)) throw new Error(`a poll with the slug ${p.slug} already exists; give this one another name`);
 
@@ -467,8 +474,6 @@ export async function createPoll(input = {}) {
   const notes = [];
   if (!holdings.size) notes.push(`No driver holds stake in ${season.name} yet, so nobody has stake points in ${plans.length === 1 ? 'this poll' : 'these polls'}. Take the stake points again once they do.`);
   else notes.push(`${plural(holdings.size, 'driver')} share ${plural(stakePointsTotal, 'stake point')} from ${season.name}'s stake${plans.length > 1 ? ' in each poll' : ''}.`);
-  if (twoStage) notes.push(`The final between the ${plans[0].winnerCount} that stage 1 selects is not started. Start it once stage 1 has closed.`);
-  else if (unstarted) notes.push('This poll is not started. Start it once the poll it takes its shortlist from has closed.');
   return { polls: plans.map((p) => p.slug), notes };
 }
 
@@ -647,9 +652,8 @@ export async function saveBallot(slug, custId, allocations) {
   const { views } = await pollViews({ at });
   const v = views.get(slug);
   if (!v) throw new Error('poll not found');
-  if (v.status === 'not-started') throw new Error('this poll has not been started yet');
+  if (v.status === 'not-started') throw new Error(v.shortlistOf ? `this poll follows on from ${views.get(v.shortlistOf)?.name ?? 'another poll'}, which has not closed` : 'this poll has not been started yet');
   if (v.status === 'scheduled') throw new Error('this poll has not opened yet');
-  if (v.status === 'waiting') throw new Error(`this poll opens once ${views.get(v.shortlistOf)?.name ?? 'the poll before it'} has closed`);
   if (v.status === 'closed') throw new Error('this poll has closed');
   const driver = Number(custId);
   const points = v.holdings.get(driver) ?? 0;

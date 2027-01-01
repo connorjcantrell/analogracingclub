@@ -1,5 +1,5 @@
 <script>
-  // One event's race photos, for the admin page: upload new ones, pick the
+  // One event's event photos, for the admin page: upload new ones, pick the
   // featured one, remove any. Keeps its own copy of the list, which every
   // change replaces with what the server holds afterwards.
   import { api, post, readJson } from './api.js';

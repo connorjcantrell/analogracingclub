@@ -6,18 +6,18 @@
 //
 // A session slot's `kind` is the internal simsession kind produced by the
 // iRacing mapper (src/import/mappers.js) and is never renamed; `label` is only
-// how it is shown. A league "Heat" therefore reuses the existing `sprint` kind,
+// how it is shown. A championship round's "Heat Race" therefore reuses the existing `sprint` kind,
 // so no stored result needs migrating.
 export const EVENT_TYPES = {
-  'league-fast-four': {
+  'championship-fast-four': {
     name: 'Championship · Fast Four',
-    category: 'league',
+    category: 'championship',
     // `container: true` means this type can back a multi-round series (the
-    // league championship). A one-off-only type (see below) never can.
+    // championship). A one-off-only type (see below) never can.
     container: true,
     sessions: [
       { kind: 'qualifying', label: 'Qualifying' },
-      { kind: 'sprint', label: 'Heat' },
+      { kind: 'sprint', label: 'Heat Race' },
       { kind: 'feature', label: 'Feature' },
     ],
     defaultFormat: 'fast-four-v2',

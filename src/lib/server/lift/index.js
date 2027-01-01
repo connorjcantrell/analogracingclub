@@ -4,7 +4,7 @@ import rocketrml from 'rocketrml';
 
 // Lift: turn one event file into RDF exactly as iRacing reported it, by
 // running the mapping (event.rml.ttl, beside this module). No club rule is
-// applied here: positions still count from 0, AI cars and no-shows are still
+// applied here: positions still count from 0, no-shows are still
 // present, and lap times and gaps are still whole ten-thousandths of a second.
 // Classifying, ranking and paying points belong to processing.
 //
@@ -57,11 +57,7 @@ export function flatten(event) {
         subsession_id: event.subsession_id,
         simsession_number: s.simsession_number,
         cust_id: r.cust_id,
-        // Only a person is a driver. An AI car keeps its id on the entry but
-        // gets no driver link, so the mapping finds nothing to link to.
-        driver_cust_id: r.ai === true ? null : r.cust_id,
         display_name: r.display_name ?? null,
-        ai: r.ai === true,
         laps_complete: r.laps_complete ?? null,
         finish_position: r.finish_position ?? null,
         starting_position: r.starting_position ?? null,

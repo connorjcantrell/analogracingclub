@@ -41,14 +41,14 @@ export const duration = (ticks) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 };
 
-// The league runs on one clock; schedule start times are wall-clock values in
-// this zone. Change here if the league ever moves.
-export const LEAGUE_TZ = 'America/Los_Angeles';
+// The club runs on one clock; schedule start times are wall-clock values in
+// this zone. Change here if the club ever moves.
+export const CLUB_TZ = 'America/Los_Angeles';
 
 // The instant (ms since epoch) a wall-clock "YYYY-MM-DDTHH:mm" in `tz` refers
 // to: take the parts as UTC, read that instant's offset in `tz`, and correct —
 // twice, so a DST boundary in between still lands right.
-export const startEpoch = (s, tz = LEAGUE_TZ) => {
+export const startEpoch = (s, tz = CLUB_TZ) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(s ?? '');
   if (!m) return null;
   const asUtc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
@@ -64,17 +64,17 @@ export const startEpoch = (s, tz = LEAGUE_TZ) => {
 
 // The inverse: an instant (Date/ISO/ms) as the "YYYY-MM-DDTHH:mm" wall-clock
 // in `tz`, the value a datetime-local picker shows. Round-trips startEpoch.
-// A datetime-local value typed on an admin page is league wall-clock,
+// A datetime-local value typed on an admin page is club wall-clock,
 // whatever zone the server or the admin's browser is in — never parse it as
 // local/UTC. Blank → null; unreadable → undefined.
-export const leagueTime = (raw) => {
+export const clubTime = (raw) => {
   const s = String(raw ?? '').trim();
   if (!s) return null;
   const ms = startEpoch(s.slice(0, 16));
   return ms == null ? undefined : new Date(ms);
 };
 
-export const wallClock = (at, tz = LEAGUE_TZ) => {
+export const wallClock = (at, tz = CLUB_TZ) => {
   const d = new Date(at);
   if (Number.isNaN(d.getTime())) return '';
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -82,22 +82,22 @@ export const wallClock = (at, tz = LEAGUE_TZ) => {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 };
 
-// A schedule round's start ("YYYY-MM-DDTHH:mm", league wall-clock) shown in a
+// A schedule round's start ("YYYY-MM-DDTHH:mm", club wall-clock) shown in a
 // given zone with its abbreviation, e.g. "Thu, Sep 17, 7:30 PM PDT". The
-// server renders the league zone; the browser re-renders in the viewer's.
-export const fmtStartTime = (s, tz = LEAGUE_TZ) => {
+// server renders the club's zone; the browser re-renders in the viewer's.
+export const fmtStartTime = (s, tz = CLUB_TZ) => {
   const t = startEpoch(s);
   if (t == null) return null;
   try {
     return new Date(t).toLocaleString('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
   } catch {
-    return fmtStartTime(s, LEAGUE_TZ); // an unknown zone name falls back to the league's
+    return fmtStartTime(s, CLUB_TZ); // an unknown zone name falls back to the club's
   }
 };
 
 // "in 3 days" / "in 5 hours" / "in 20 minutes" for a start within the next
 // week, else null (too far off, or already started).
-export const countdown = (s, nowMs = Date.now(), tz = LEAGUE_TZ) => {
+export const countdown = (s, nowMs = Date.now(), tz = CLUB_TZ) => {
   const t = startEpoch(s, tz);
   return t == null ? null : untilText(t - nowMs);
 };
@@ -114,13 +114,13 @@ export const untilText = (diff) => {
 
 // An instant (ISO/Date/ms) in a zone with its abbreviation, as fmtStartTime
 // shows a schedule round: "Thu, Sep 17, 7:30 PM PDT". '' when unreadable.
-export const fmtInstant = (at, tz = LEAGUE_TZ) => {
+export const fmtInstant = (at, tz = CLUB_TZ) => {
   const d = new Date(at);
   if (at == null || Number.isNaN(d.getTime())) return '';
   try {
     return d.toLocaleString('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
   } catch {
-    return fmtInstant(at, LEAGUE_TZ);
+    return fmtInstant(at, CLUB_TZ);
   }
 };
 
@@ -235,21 +235,21 @@ export const SESSION_COLS = {
 
 // ---- Results events (shaped by server/results.js) ----
 // The three kinds of race, as the results page names one of them.
-export const KIND_NAMES = { league: 'Championship Round', single: 'Single Session', special: 'Special Event' };
+export const KIND_NAMES = { round: 'Championship Round', single: 'Single Session', special: 'Special Event' };
 // An event's dedicated results page.
 export const resultsLink = (id) => `/results/${encodeURIComponent(id)}`;
 /** A race's photo URLs, the featured one first, each once. */
 export const photosOf = (doc) => [...new Set([doc?.featuredImage, ...(doc?.images ?? []).map((i) => i?.url)].filter(Boolean))];
-// What an event is called: a league round by its round and track, a
+// What an event is called: a championship round by its round and track, a
 // standalone by its title.
-export const eventTitle = (ev) => (ev.kind === 'league'
+export const eventTitle = (ev) => (ev.kind === 'round'
   ? [`Round ${ev.round}`, ev.multiplier > 1 ? `${ev.multiplier}×` : null, trackName(ev.sub)].filter(Boolean).join(' · ')
   : ev.sub.title || trackName(ev.sub));
-// The line under the title: date, the series (a league round) or the kind
+// The line under the title: date, the series (a championship round) or the kind
 // (a standalone), the multiplier, the cars.
 export const eventMeta = (ev) => [
   fmtDate(ev.startTime),
-  ev.kind === 'league' ? ev.seriesName : KIND_NAMES[ev.kind] ?? null,
+  ev.kind === 'round' ? ev.seriesName : KIND_NAMES[ev.kind] ?? null,
   ev.multiplier > 1 ? `${ev.multiplier}× points` : null,
   ev.sub.cars?.length ? ev.sub.cars.join(' · ') : null,
 ].filter(Boolean).join(' · ');

@@ -1,4 +1,4 @@
-// Race photos in the graph: which pictures belong to each event, in the order
+// Event photos in the graph: which pictures belong to each event, in the order
 // they were added, and which one is featured. The picture files themselves
 // are served from the images directory (see ../images.js); the graph holds
 // their public URLs, as the old site's database did.

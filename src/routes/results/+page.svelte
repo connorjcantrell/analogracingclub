@@ -23,9 +23,9 @@
   const toggleKind = (id) => { const n = new Set(hidden); n.has(id) ? n.delete(id) : n.add(id); hidden = n; };
   const counts = $derived(Object.fromEntries(d.kinds.map((k) => [k.id, d.events.filter((e) => e.kind === k.id).length])));
   const shown = $derived(d.events.filter((e) => !hidden.has(e.kind)));
-  // Scheduled rounds still to come close the list — they are league
-  // sessions, so they hide with that kind.
-  const upcoming = $derived(hidden.has('league') ? [] : d.upcoming);
+  // Scheduled rounds still to come close the list — they are championship
+  // rounds, so they hide with that kind.
+  const upcoming = $derived(hidden.has('round') ? [] : d.upcoming);
 
   // A season re-runs the load.
   function pickSeason(e) {
@@ -80,7 +80,7 @@
             {/each}
           </div>
         {/if}
-        <OverallTable sub={ev.sub} mult={ev.multiplier} limit={TOP} qualifyingPlaces={ev.qualifyingPlaces} cleanDrivers={data.cleanBySeason[ev.sub.stakeSeason ?? ev.season ?? ''] ?? []} />
+        <OverallTable sub={ev.sub} mult={ev.multiplier} limit={TOP} qualifyingPlaces={ev.qualifyingPlaces} />
         <p class="result-more"><a class="link" href={resultsLink(ev.id)}>Full results →</a></p>
       </article>
     {/each}

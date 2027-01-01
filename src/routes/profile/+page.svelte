@@ -2,7 +2,6 @@
   import { goto } from '$app/navigation';
   import PageTitle from '$lib/PageTitle.svelte';
   import ConceptTip from '$lib/ConceptTip.svelte';
-  import DriverName from '$lib/DriverName.svelte';
   import { driverName, fmtDate, ordinal, resultsLink } from '$lib/format.js';
 
   let { data } = $props();
@@ -27,7 +26,7 @@
 </svelte:head>
 
 <div class="tv-head">
-  <PageTitle inline><DriverName {name} clean={p?.clean ?? false} /></PageTitle>
+  <PageTitle inline>{name}</PageTitle>
   {#if data.seasons.length > 1}
     <select class="series-pick" value={data.season?.slug} onchange={pickSeason} aria-label="Season">
       {#each data.seasons as s (s.slug)}<option value={s.slug}>{s.name}</option>{/each}
@@ -75,11 +74,11 @@
       {#if p.cleanliness.rank != null}
         <p class="big">{ordinal(p.cleanliness.rank)} <span class="of">of {p.cleanliness.of}</span></p>
         <div class="rail" aria-hidden="true"><i style:left={place(p.cleanliness.rank, p.cleanliness.of)}></i></div>
-        <p class="muted">{ipc(p.cleanliness.ipc)} incidents per corner{p.cleanliness.cleanest ? ', the cleanest in the club' : ''}</p>
+        <p class="muted">{ipc(p.cleanliness.ipc)} incidents per corner</p>
       {:else}
         <p class="big prov">Provisional</p>
         <div class="rail open" aria-hidden="true"></div>
-        <p class="muted">{p.cleanliness.races} of {plural(p.cleanliness.needed, 'race')} needed for a rank, out of the club’s last {p.cleanliness.window}{p.cleanliness.ipc != null ? `. So far ${ipc(p.cleanliness.ipc)} incidents per corner` : ''}</p>
+        <p class="muted">{p.cleanliness.races} of {plural(p.cleanliness.needed, 'race')} needed this season for a rank{p.cleanliness.ipc != null ? `. So far ${ipc(p.cleanliness.ipc)} incidents per corner` : ''}</p>
       {/if}
     </div>
     <div class="tile">
@@ -91,7 +90,7 @@
       {:else}
         <p class="big prov">{pct(p.stake.stake)}</p>
         <div class="rail open" aria-hidden="true"><b style:width={`${Math.min(100, p.stake.stake)}%`}></b></div>
-        <p class="muted">Provisional: {p.stake.entered} of {plural(p.stake.needed, 'race')} needed, out of the club’s last {p.stake.window}. A stake still provisional when the season closes is removed.</p>
+        <p class="muted">Provisional: {p.stake.entered} of {plural(p.stake.needed, 'race')} needed this season. A stake still provisional when the season closes is removed.</p>
       {/if}
     </div>
   </section>

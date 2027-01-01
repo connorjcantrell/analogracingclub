@@ -3,7 +3,7 @@
 // A triple is { s, p, o }: `s` and `p` are IRIs (strings) and `o` is either
 // { iri } or { value, datatype } with `value` always a string, as RDF has it.
 // Every name the app writes comes from here, so the vocabulary lives in one
-// place: vocab/ontology.ttl describes these terms and vocab/concepts.ttl the
+// place: vocab/ontology.ttl describes these terms and the concept graph (in Rune) the
 // concepts they stand for.
 
 export const BASE = 'https://analogracingclub.com/';
@@ -26,7 +26,7 @@ export const graphs = {
   club: `${GRAPH}club`,
   drivers: `${GRAPH}drivers`,
   files: `${GRAPH}files`,
-  // Race photos: which pictures belong to each event, and the featured one (see ../photos).
+  // Event photos: which pictures belong to each event, and the featured one (see ../photos).
   photos: `${GRAPH}photos`,
   // The followed YouTube channels and the race videos found on them (see ../videos).
   videos: `${GRAPH}videos`,

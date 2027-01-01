@@ -40,7 +40,7 @@ export function championshipView(c, { events, formats }) {
     // Worked out from the rounds uploaded, never set by hand.
     status: status.complete ? 'complete' : 'active',
     roundsUploaded: status.uploaded, roundsSpecified: status.specified, complete: status.complete,
-    eventType: 'league-fast-four',
+    eventType: 'championship-fast-four',
     dropCount: c.droppedRounds,
     format: format?.id ?? null, formatLabel: format?.label ?? null,
     qualifyingPlaces: qualifyingPlaces(format),

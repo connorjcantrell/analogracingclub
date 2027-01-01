@@ -11,9 +11,9 @@ const seasons = [
   { slug: 'fall', name: 'Fall', startsAt: '2026-09-01T00:00:00Z' },
 ];
 const series = [
-  { slug: 'spring-gt', season: 'spring', eventType: 'league-fast-four', status: 'complete' },
-  { slug: 'summer-gt', season: 'summer', eventType: 'league-fast-four', status: 'complete' },
-  { slug: 'fall-gt', season: 'fall', eventType: 'league-fast-four', status: 'active' },
+  { slug: 'spring-gt', season: 'spring', eventType: 'championship-fast-four', status: 'complete' },
+  { slug: 'summer-gt', season: 'summer', eventType: 'championship-fast-four', status: 'complete' },
+  { slug: 'fall-gt', season: 'fall', eventType: 'championship-fast-four', status: 'active' },
 ];
 const inFall = new Date('2026-10-01T00:00:00Z');
 
@@ -38,8 +38,8 @@ test('null with nothing raced', () => {
 
 test('with no season filed, the championship that raced most recently', () => {
   const loose = [
-    { slug: 'a', season: null, eventType: 'league-fast-four', status: 'complete' },
-    { slug: 'b', season: null, eventType: 'league-fast-four', status: 'complete' },
+    { slug: 'a', season: null, eventType: 'championship-fast-four', status: 'complete' },
+    { slug: 'b', season: null, eventType: 'championship-fast-four', status: 'complete' },
   ];
   const latest = new Map([['a', '2026-05-01T00:00:00Z'], ['b', '2026-07-01T00:00:00Z']]);
   assert.equal(pickChampionship({ seasons: [], series: loose, roundsRun: new Map([['a', 2], ['b', 2]]), latest })?.slug, 'b');

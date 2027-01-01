@@ -17,7 +17,8 @@
     "ingest": "node src/lib/server/upload/cli.js",
     "account": "node src/lib/server/account/cli.js",
     "test": "node --import ./test/helpers/register.js --test",
-    "test:stack": "STACK_TEST=1 node --import ./test/helpers/register.js --test test/stack.test.js"
+    "test:stack": "STACK_TEST=1 node --import ./test/helpers/register.js --test test/stack.test.js",
+    "lint:vocab": "uv run ../metashapes/validate.py vocab"
   },
   "dependencies": {
     "aws4fetch": "^1.0.20",

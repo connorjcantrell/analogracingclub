@@ -4,7 +4,7 @@ import { UI_CONCEPTS } from '$lib/concepts.js';
 import { holds } from '$lib/server/account/auth.js';
 
 // Link-preview (Open Graph) data for every page, served resized to 1200×630
-// from /og/<name>.jpg. Absolute URLs, as the crawlers require. Race photos are
+// from /og/<name>.jpg. Absolute URLs, as the crawlers require. Event photos are
 // not on the new stack yet, so the preview is the logo until they are.
 export async function load({ url, locals }) {
   const account = locals.account ?? null;

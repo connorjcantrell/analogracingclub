@@ -16,14 +16,14 @@ const name = (i) => (i === 1 ? 'Ann Amp' : `Driver ${String.fromCharCode(64 + i)
 const res = (i, finish, pts, extra = {}) => ({ custId: i, displayName: name(i), finish, start: finish, lapsComplete: 10, lapsLead: 0, incidents: i % 4, bestLapTime: 900000 + finish * 1000, points: { total: pts, bonus: 0 }, ...extra });
 const doc = (round, flip = 0) => ({
   _id: `r${round}`, seriesSlug: 'gt', round, startTime: `2026-10-0${round}T20:00:00Z`, stakeSeason: 'fall',
-  track: { name: 'Laguna Seca', config: 'Full Course', corners: 11 }, eventType: 'league-fast-four',
+  track: { name: 'Laguna Seca', config: 'Full Course', corners: 11 }, eventType: 'championship-fast-four',
   simsessions: [
     { kind: 'qualifying', results: Array.from({ length: N }, (_, k) => res(((k + flip) % N) + 1, k + 1, k < 4 ? 4 - k : 0)) },
     { kind: 'sprint', results: Array.from({ length: N }, (_, k) => res(((k + flip) % N) + 1, k + 1, N - k)) },
     { kind: 'feature', results: Array.from({ length: N }, (_, k) => res(((k + flip) % N) + 1, k + 1, 2 * (N - k), { lapsLead: k === 0 ? 10 : 0 })) },
   ],
 });
-const series = { slug: 'gt', name: 'Fall GT', season: 'fall', eventType: 'league-fast-four', schedule: [{ round: 1, multiplier: 1 }, { round: 2, multiplier: 2 }], qualifyingPlaces: 4 };
+const series = { slug: 'gt', name: 'Fall GT', season: 'fall', eventType: 'championship-fast-four', schedule: [{ round: 1, multiplier: 1 }, { round: 2, multiplier: 2 }], qualifyingPlaces: 4 };
 const docs = [doc(1), doc(2, 3)];
 const ev = indexEvents({ docs: [docs[1]], series: [series], seasons: [] }).events[0];
 const single = (d) => indexEvents({ docs: [{ ...d, _id: 'x', seriesSlug: null, round: null, eventType: 'hosted-qual-race', simsessions: d.simsessions.filter((s) => s.kind !== 'sprint') }], series: [], seasons: [] }).events[0];

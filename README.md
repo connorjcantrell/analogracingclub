@@ -10,7 +10,7 @@ ranks, stake and record) and places their stake points in polls: car polls, trac
 schedule polls. See "Accounts" and "Polls" below.
 
 The words used here (event, championship round, single session, heat, feature, points format,
-stake) are defined in the concept graph, `vocab/concepts.ttl`. It is stored in Fluree with the
+stake) are defined in the concept graph, which is kept in Rune. It is stored in Fluree with the
 facts, and the pages take their tooltips and term summaries from it, so a definition is written
 once (see "The concept graph on the pages" below). The classes and properties the app writes are
 in `vocab/ontology.ttl`, each one linked to the concept that defines it.
@@ -81,8 +81,8 @@ npm run ingest -- data/eventresult-90244665.json --single --format incremental/v
 3. **Lift.** An RML mapping (`src/lib/server/lift/event.rml.ttl`, run by RocketRML) turns the
    file into RDF exactly as iRacing reported it. That is the event's raw graph.
 4. **Classify.** The club graph records what the event is.
-5. **Process.** The club's rules are applied to the raw graph: AI cars and no-shows are removed
-   and the rest ranked again, each session is named a qualifying, heat or feature session, and the
+5. **Process.** The club's rules are applied to the raw graph: no-shows are removed and the
+   rest ranked again, each session is named a qualifying, heat or feature session, and the
    event's points format pays. That is the event's processed graph. The raw graph is not changed.
 
 Uploading the same event again changes nothing. Standings and stake are stored nowhere: they are
@@ -96,13 +96,13 @@ Named graphs, all in one ledger:
 | `graph/event/<id>/processed` | Classification, session kinds, points, the event's season |
 | `graph/club` | Seasons, championships and their schedules, what each event is |
 | `graph/points-formats` | The points formats, loaded from `src/lib/server/points/formats.js` at start |
-| `graph/concepts` | The concept graph, loaded from `vocab/concepts.ttl` at start |
+| `graph/concepts` | The concept graph, loaded from Rune (`CONCEPTS_URL`) at start |
 | `graph/drivers` | The driver registry |
 | `graph/files` | One record per stored file |
 | `graph/cars` | The car series a car poll is voted on, loaded from `catalog/cars.ttl` at start. Every car on iRacing's car page is in exactly one: cars that race together are grouped by hand in `catalog/club-series.json`, where each user manual is also matched to its car, and any other car is a series by itself. The picker lists the analog ones unless the admin widens it |
 | `graph/tracks` | Every track with its layouts, loaded from `catalog/tracks.ttl` at start |
 | `graph/car-names` | The admin's own names for car series, kept apart from the generated catalog |
-| `graph/photos` | Each event's race photos (their public URLs) and which one is featured |
+| `graph/photos` | Each event's event photos (their public URLs) and which one is featured |
 | `graph/polls` | Every poll's definition and its options |
 | `graph/poll/<slug>` | For one poll: the stake points each driver holds in it, and the ballots saved |
 
@@ -125,7 +125,8 @@ answer is never shown, cached or written back (`src/lib/server/graph/index.js`).
   made today.
 - **Stake** follows `src/lib/stake-rules.js`: the clean-driving multiplier is taken from a
   driver's incidents per corner over the season's own races among the club's last 8, every corner
-  counting in full. A driver who has run fewer than 2 of those 8 holds their stake provisionally:
+  counting in full. A driver who has raced fewer than 2 of the season's events (a round, a single session or a
+  special event alike; last season's do not count) holds their stake provisionally:
   it is calculated and shown, at a multiplier of 1, and a provisional driver is given no stake
   points when a poll takes them.
 - **The limit on incidents per corner** is in `src/lib/stake-rules.js` too: at or over `IPC_LIMIT`
@@ -155,7 +156,7 @@ answer is never shown, cached or written back (`src/lib/server/graph/index.js`).
 A poll is a named decision put to the drivers: each places their stake points on its options
 while it is open, and one or more options win. The admin makes and runs polls at `/admin/polls`,
 and drivers vote on the poll's own page, `/polls/<slug>`, which can be shared. A poll that is
-running is shown at the top of the home page; there is no page that lists polls. The arithmetic is in `src/lib/server/poll/tally.js` and the rest in
+running is shown at the top of the home page, and `/polls` lists the polls running and those closed in the last 30 days. The arithmetic is in `src/lib/server/poll/tally.js` and the rest in
 `src/lib/server/poll/index.js`.
 
 - **Stake points.** When a poll is created, 100 points (or the total the admin sets) are shared
@@ -199,14 +200,18 @@ running is shown at the top of the home page; there is no page that lists polls.
   typing still works. The catalogs are the files in `catalog/`, generated by
   `scripts/catalog/collect.py`, loaded into Fluree when the app starts, and the image carries
   them (`COPY catalog` in the Dockerfile). A series can be given the club's own name on the form.
-- **Two stages.** A car or track poll can be made in two stages: stage 1 narrows the options to
-  the number given and closes at its time; the final between those is made at the same moment
-  but not started. It starts when the admin starts it and gives it a closing time, from zero,
-  with every driver holding their full stake points again.
-- **Schedule polls** decide the tracks of named rounds of a championship. The admin gives the
-  round count and the rounds being voted on ("1, 7" or "2-6"). With "one poll per round" each
-  round gets its own poll, held at the same time and shown side by side; otherwise one poll
-  fills every round, the track with the most points taking the earliest round. "Put winners on
+- **Follow-on polls.** A poll can be followed on, once it has closed, by another whose options are
+  its winners and whose winner count is its own: a car poll closes with four series winning, and a
+  follow-on poll between those four with one winner leaves one. The admin makes it from the closed
+  poll's **Follow on** button. It starts from zero, with every driver holding their full stake points
+  again, and selects fewer than the poll it follows had.
+- **Schedule polls** are linked to one or more rounds of a championship's schedule. The
+  championship is made first, with its round count; the admin then makes the poll and gives the
+  rounds it is linked to ("1", "1, 7" or "2-6"). Linked to one round, its top track wins it;
+  linked to several, its top tracks (as many as rounds) win, and not their order. Each poll has
+  its own stake points, so a driver spends their full share in every poll they vote in. A
+  championship is usually decided with two polls held together, for the first and the last
+  round, and then a third for the rounds between, made once they have closed. "Put winners on
   the schedule" writes the winning tracks to the championship's schedule and lengthens it to
   the round count if it is shorter.
 - **No-repeat rule.** A track fills at most one round of a championship. Polls that close at the
@@ -216,9 +221,12 @@ running is shown at the top of the home page; there is no page that lists polls.
 
 ## The concept graph on the pages
 
-`vocab/concepts.ttl` is loaded into the named graph `graph/concepts` every time the app starts
-(an unchanged file commits nothing). To change what a tooltip says, edit the concept's
-`skos:definition` or `skos:example` in that file and restart the app.
+The concept graph is kept in Rune, and Rune is where it is changed. Every time the app starts it
+asks Rune for the whole graph (`CONCEPTS_URL`, by default
+`http://127.0.0.1:7863/g/analog-racing-club/export.ttl`) and puts it in the named graph
+`graph/concepts` (an unchanged graph commits nothing). To change what a tooltip says, change the
+concept's definition in Rune and restart the app. When Rune cannot be reached at start, the app
+says so in its log and the pages keep the concepts loaded the last time it was.
 
 - `src/lib/concepts.js` lists the concepts the pages show, and which label each one explains.
 - `ConceptTip.svelte` is the "i" button with a concept's definition and example, as on the Stake
@@ -227,9 +235,9 @@ running is shown at the top of the home page; there is no page that lists polls.
 
 A label with no concept keeps its own hand-written text.
 
-A concept added or changed since the owner last reviewed the scheme carries a
-`skos:editorialNote` that starts "For review." and says what to check, and is listed in the
-collection `collection-for-review`. `/api/concepts` returns the note as `review`.
+Rune marks a concept an agent added or changed with a `skos:editorialNote` until its owner has
+reviewed it. `/api/concepts` returns the note as `review` for a concept listed in the collection
+`collection-for-review`.
 
 ## Layout
 
@@ -281,7 +289,7 @@ development command above) and writes to a ledger of its own.
 - `test/polls.test.js` runs the polls end to end: the admin creates each poll through the route
   the admin page calls, with the request the page builds; drivers save ballots through the route
   the polls page calls; and the clock is moved to open and close them. It covers a car poll with
-  four winners and the poll between those four, a two-stage car poll, schedule polls for rounds
+  four winners and the poll between those four, a car poll with its follow-on poll, schedule polls for rounds
   1 and 7 of seven held together, and the middle five rounds in one poll.
 - `test/driver-accounts.test.js` covers the driver link, invitations, the join page and the
   profile page, each run on a fresh accounts file in the temp folder.
@@ -368,7 +376,7 @@ from, and the upload's message says so when that is another season. Events no se
 holds are listed apart, under the season's events. Seasons themselves are made and changed in the
 Seasons section, whichever season is showing.
 
-Each event's line opens a photo panel: race photos are uploaded there (JPEG, PNG, GIF or WebP, up
+Each event's line opens a photo panel: event photos are uploaded there (JPEG, PNG, GIF or WebP, up
 to 8 MB each, larger ones shrunk in the browser first), one can be made the featured picture that
 stands for the event on the home page and in link previews, and any can be removed. The files
 live in the images directory under the event's id (`/assets/rounds/<event id>/<hash>.<ext>`, the
@@ -423,6 +431,14 @@ approved link counts, so the role is never given on a guess; a driver in good co
 link is named in the sync's message. The links live in `graph/discord-members`. The bot needs
 the Manage Roles permission, its own role above "Good Company" in the server's role list, and
 the Server Members intent; `DISCORD_GOOD_COMPANY_ROLE_ID` names the role.
+
+**Invitations by direct message.** A driver with an approved link on the accounts page and no
+account gets an **Invite on Discord** button (and the page an **Invite N on Discord** button for
+all of them, sent one at a time): the same single-use invitation as **Invite**, with the bot
+sending its link to that Discord member (`src/lib/server/discord/dm.js`, `invite.js`). It needs
+only `DISCORD_BOT_TOKEN`. A member who takes no direct messages from server members cannot be
+reached (Discord error 50007): the invitation is made all the same and the page shows its link to
+pass on another way.
 
 ## Not on the new stack yet
 

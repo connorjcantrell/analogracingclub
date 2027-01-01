@@ -91,15 +91,16 @@ test('the file store gives the original file back, byte for byte', { skip: !on }
 });
 
 test('the concept graph is stored in Fluree, labels and language tags intact', { skip: !on }, async () => {
-  assert.equal(await loadConcepts(), 131);
-  const before = await graph().version();
-  await loadConcepts();
-  assert.equal(await graph().version(), before, 'an unchanged file commits nothing');
-  const triples = await graph().getGraph(graphs.concepts);
-  // Everything in the file is there, with every label and definition still tagged as English.
-  const { parseTurtle } = await import('../src/lib/server/concepts/index.js');
   const { readFileSync } = await import('node:fs');
-  const inFile = parseTurtle(readFileSync(new URL('../vocab/concepts.ttl', import.meta.url), 'utf8'));
+  const text = readFileSync(new URL('./fixtures/concepts-from-rune.ttl', import.meta.url), 'utf8');
+  assert.equal(await loadConcepts({ text }), 130);
+  const before = await graph().version();
+  await loadConcepts({ text });
+  assert.equal(await graph().version(), before, 'an unchanged graph commits nothing');
+  const triples = await graph().getGraph(graphs.concepts);
+  // Everything Rune served is there, with every label and definition still tagged as English.
+  const { parseTurtle } = await import('../src/lib/server/concepts/index.js');
+  const inFile = parseTurtle(text);
   assert.equal(triples.length, inFile.length);
   assert.equal(triples.filter((t) => t.o.lang === 'en').length, inFile.filter((t) => t.o.lang === 'en').length);
   assert.ok(triples.length > 1700 && triples.filter((t) => t.o.lang === 'en').length > 380);
@@ -111,8 +112,8 @@ test('the concept graph is stored in Fluree, labels and language tags intact', {
   assert.match(terms.heat.definition, /Not every event has a heat\.$/);
 });
 
-test('polls through Fluree: a two-stage car poll and schedule polls for rounds 1 and 7', { skip: !on }, async () => {
-  const { useClock, forgetPolls, createPoll, saveBallot, updatePoll, pollsFor, putOnSchedule, readBallots } = await import('../src/lib/server/poll/index.js');
+test('polls through Fluree: a car poll with a follow-on poll, and schedule polls for rounds 1 and 7', { skip: !on }, async () => {
+  const { useClock, forgetPolls, createPoll, saveBallot, pollsFor, putOnSchedule, readBallots } = await import('../src/lib/server/poll/index.js');
   const { createChampionship } = await import('../src/lib/server/club/championships.js');
   const at = (iso) => useClock(() => new Date(iso));
   const see = async (slug) => (await pollsFor({ admin: true })).find((p) => p.slug === slug);
@@ -120,29 +121,27 @@ test('polls through Fluree: a two-stage car poll and schedule polls for rounds 1
   at('2026-12-21T20:00:00.000Z');
   await createChampionship({ slug: 'winter-series', name: 'Winter Series', season: 'winter-26-27', pointsFormat: 'fast-four/v2', rounds: 6 });
 
-  // Two stages: eight cars to three, then the final the admin starts.
+  // Eight cars to three, then a follow-on poll made once the first has closed.
   const cars = ['Supercar Gen 3', "'87 Stock Car", 'Lotus 49', 'Lotus 79', 'Skip Barber', 'Legends Coupe', 'Late Model Stock', 'Street Stock'];
-  const made = await createPoll({ kind: 'car-poll', name: 'Winter car poll', options: cars, narrowTo: 3, closesAt: '2026-12-27T20:00', stakeSeason: 'fall-2026' });
-  assert.deepEqual(made.polls, ['winter-car-poll-stage-1', 'winter-car-poll-final']);
+  const made = await createPoll({ kind: 'car-poll', name: 'Winter car poll', options: cars, winnerCount: 3, closesAt: '2026-12-27T20:00', stakeSeason: 'fall-2026' });
+  assert.deepEqual(made.polls, ['winter-car-poll']);
   // The stake points came from Fluree's Fall 2026 stake and were written back whole.
-  const paper = readBallots(await graph().getGraph(graphs.poll('winter-car-poll-stage-1')));
+  const paper = readBallots(await graph().getGraph(graphs.poll('winter-car-poll')));
   assert.equal(paper.holdings.size, 16);
   assert.equal([...paper.holdings.values()].reduce((a, b) => a + b, 0), 100);
   assert.equal(paper.holdings.get(74088), 20);
   // Several drivers save at the same moment: every ballot is kept.
   await Promise.all([[74088, { 'supercar-gen-3': 20 }], [118581, { 'lotus-49': 15 }], [17869, { 'lotus-79': 10 }], [37498, { '87-stock-car': 10 }], [1126243, { 'supercar-gen-3': 7 }]]
-    .map(([custId, allocations]) => saveBallot('winter-car-poll-stage-1', custId, allocations)));
-  let p = await see('winter-car-poll-stage-1');
+    .map(([custId, allocations]) => saveBallot('winter-car-poll', custId, allocations)));
+  let p = await see('winter-car-poll');
   assert.deepEqual([p.status, p.ballots, p.placed, p.closesAt], ['open', 5, 62, '2026-12-28T04:00:00.000Z']);
   at('2026-12-28T04:00:00.000Z');
-  p = await see('winter-car-poll-stage-1');
+  p = await see('winter-car-poll');
   assert.deepEqual(p.result.winners.map((w) => [w.label, w.points]), [['Supercar Gen 3', 27], ['Lotus 49', 15], ["'87 Stock Car", 10]]);
-  let final = await see('winter-car-poll-final');
-  assert.deepEqual([final.status, final.opensAt, final.options.map((o) => o.label)], ['not-started', null, ['Supercar Gen 3', 'Lotus 49', "'87 Stock Car"]]);
-  await assert.rejects(saveBallot('winter-car-poll-final', 74088, { 'lotus-49': 20 }), /has not been started yet/);
   at('2026-12-29T20:00:00.000Z');
-  await updatePoll('winter-car-poll-final', { opensAt: new Date('2026-12-29T20:00:00.000Z'), closesAt: '2027-01-03T20:00' });
-  final = await see('winter-car-poll-final');
+  await createPoll({ kind: 'car-poll', name: 'Winter car poll, final', shortlistOf: 'winter-car-poll', winnerCount: 1, closesAt: '2027-01-03T20:00', stakeSeason: 'fall-2026' });
+  const final = await see('winter-car-poll-final');
+  assert.deepEqual(final.options.map((o) => o.label), ['Supercar Gen 3', 'Lotus 49', "'87 Stock Car"]);
   assert.deepEqual([final.status, final.ballots, final.admin.tally.map((r) => r.points)], ['open', 0, [0, 0, 0]]);
   await saveBallot('winter-car-poll-final', 74088, { 'lotus-49': 20 });
   await saveBallot('winter-car-poll-final', 37498, { '87-stock-car': 10 });
@@ -151,8 +150,9 @@ test('polls through Fluree: a two-stage car poll and schedule polls for rounds 1
 
   // Rounds 1 and 7 of seven, at the same time: the same track cannot take both.
   at('2027-01-05T20:00:00.000Z');
-  const ends = await createPoll({ kind: 'schedule-poll', name: 'Winter schedule', options: ['Lime Rock - Classic', 'Sebring - Club', 'Road America'], championship: 'winter-series', roundCount: 7, rounds: '1, 7', perRound: true, closesAt: '2027-01-10T20:00', stakeSeason: 'fall-2026' });
-  assert.deepEqual(ends.polls, ['winter-schedule-round-1', 'winter-schedule-round-7']);
+  const ends = await createPoll({ kind: 'schedule-poll', name: 'Winter schedule, round 1', options: ['Lime Rock - Classic', 'Sebring - Club', 'Road America'], championship: 'winter-series', roundCount: 7, rounds: '1', closesAt: '2027-01-10T20:00', stakeSeason: 'fall-2026' });
+  const last = await createPoll({ kind: 'schedule-poll', name: 'Winter schedule, round 7', options: ['Lime Rock - Classic', 'Sebring - Club', 'Road America'], championship: 'winter-series', roundCount: 7, rounds: '7', closesAt: '2027-01-10T20:00', stakeSeason: 'fall-2026' });
+  assert.deepEqual([...ends.polls, ...last.polls], ['winter-schedule-round-1', 'winter-schedule-round-7']);
   await saveBallot('winter-schedule-round-1', 74088, { 'road-america': 20 });
   await saveBallot('winter-schedule-round-1', 118581, { 'sebring-club': 15 });
   await saveBallot('winter-schedule-round-7', 74088, { 'road-america': 20 });

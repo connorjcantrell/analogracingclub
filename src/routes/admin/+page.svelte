@@ -75,6 +75,10 @@
   let eventName = $state('');
   let eventFormat = $state('');
   let countStake = $state(true);
+  // A single session follows the Incremental format (its newest version)
+  // unless the admin picks another: choosing "single session" selects it.
+  const incremental = $derived(formats.filter((f) => f.id.startsWith('incremental/')).sort((a, b) => a.version - b.version).at(-1)?.id ?? null);
+  $effect(() => { if (what === 'single' && incremental) eventFormat = incremental; });
   const uploadedRounds = (slug) => events.filter((e) => e.seriesSlug === slug).map((e) => e.round);
   // Keep the choices valid as the lists change, and default the round to the
   // first one of the chosen championship that has no event yet.
@@ -393,7 +397,7 @@
             <span class="how" title={define('points-format')}>{formatOf(e)}</span>
             <span class="stake" title="The season whose stake this event's points count toward">{e.stakeExcluded ? 'Left out of stake' : e.stakeSeason ? `${seasonName(e.stakeSeason)} stake` : 'No season'}</span>
             <span class="acts">
-              <button class={['btn', 'sm', { primary: photosFor === e._id }]} type="button" aria-expanded={photosFor === e._id} title="Upload race photos, pick the featured one" onclick={() => (photosFor = photosFor === e._id ? null : e._id)}>{photoCount(e)}</button>
+              <button class={['btn', 'sm', { primary: photosFor === e._id }]} type="button" aria-expanded={photosFor === e._id} title="Upload event photos, pick the featured one" onclick={() => (photosFor = photosFor === e._id ? null : e._id)}>{photoCount(e)}</button>
               <button class="btn sm" type="button" title="Post this event to the club's Discord again: the Good Company welcome for anyone who entered with it, then the top eight of its results with a link to the standings" onclick={() => postToDiscord(e)}>Discord</button>
               <a class="btn sm" href={`/api/admin/events/${encodeURIComponent(e._id)}/download`} title="Download the original file, as it was uploaded">Download</a>
               <button class="btn sm danger" type="button" onclick={() => removeEvent(e)}>Remove</button>

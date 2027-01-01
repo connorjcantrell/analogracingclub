@@ -4,15 +4,16 @@
 
 /**
  * The rolling window: the club's last this-many races, whatever season (or
- * none) they were filed to. The home page's cleanest-drivers list measures a
- * driver's incidents per corner over the races of the window they ran; Stake
- * measures it over the season's own races among them, so that last season's
- * races open the gate (MIN_RACES) but do not carry a rate into the new one.
+ * none) they were filed to. The home page charts the club's incidents per
+ * corner over it; Stake measures a driver's rate over the season's own races
+ * among them, so last season's races carry no rate into the new one.
  */
 export const WINDOW_RACES = 8;
 /**
- * Races of the window a driver must have run to hold a firm stake and a
- * calculated multiplier. Under it they are provisional: their stake is
+ * How many of the season's events a driver must have raced (a lap or more
+ * of its race) to hold a firm stake and a calculated multiplier. Any event
+ * of the season counts: a championship round, a single session or a special
+ * event. Last season's races do not. Under it they are provisional: their stake is
  * calculated and shown like everyone else's (in the muted ink) but is
  * removed when the season closes, their multiplier is fixed at 1, and they
  * do not shape the median.
@@ -39,24 +40,7 @@ export const countedCorners = (track) => {
  */
 export const cleanLevel = (multiplier) => Math.min(1, Math.max(0, (multiplier - 1) / (MULT_MAX - 1)));
 
-/**
- * Pure. Whether a driver wears the clean check, the circle check beside
- * their name wherever it is shown: the stake multiplier's clean side (a
- * calculated multiplier above 1, so cleaner than the season's median), under
- * the club's limit, and at least MIN_RACES rounds of the season's
- * championship completed (a lap or more): a single session or a special
- * event does not count toward it, nor does last season's record, so a
- * newcomer or a returning regular earns it with their second round.
- * `roundsCompleted` is that count, as the stake fold reports it.
- */
-export function isClean({ fixed = false, multiplier = 1, ipc = null, roundsCompleted = 0 } = {}) {
-  return !fixed && multiplier > 1 && ipcBand(ipc) == null && roundsCompleted >= MIN_RACES;
-}
-
-/** What the clean check means on hover, tap or focus. */
-export const CLEAN_CHECK_TEXT = `Clean driver: cleaner than the club median this season, with ${MIN_RACES} or more championship rounds completed.`;
-
-/** What a green row means, wherever one shows: on the home page's cleanest list, on the stake page and its card, and on a result. */
+/** What a green row means, wherever one shows: on the home page, on the stake page and its card, and on a result. */
 export const CLEAN_TITLE = `Cleaner than the club median over its last ${WINDOW_RACES} races`;
 export const STAKE_CLEAN_TITLE = 'Cleaner than the club median this season';
 export const RESULT_CLEAN_TITLE = 'Cleaner than the field’s median in this race';
@@ -116,7 +100,7 @@ export function eventTally(sub) {
 }
 
 /**
- * The club's limit on incidents per corner: a driver at or over IPC_LIMIT in
+ * The club's limit on incidents per corner (https://analogracingclub.com/concept/incidents-per-corner-limit): a driver at or over IPC_LIMIT in
  * the championship standings is driving more aggressively than the club
  * allows. They have two races to bring it under; still over after that, they
  * sit out the rest of the season, and are welcome back the next. It is read

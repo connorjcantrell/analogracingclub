@@ -19,7 +19,8 @@ import { createChampionship } from '../src/lib/server/club/championships.js';
 import { computeStake } from '../src/lib/server/stake/index.js';
 import { useClock, forgetPolls, readPolls, readBallots, createPoll } from '../src/lib/server/poll/index.js';
 import { shareStakePoints, pollStatus, roundsOf, cleanAllocations, tally, winnersOf, placeTogether, placeRounds } from '../src/lib/server/poll/tally.js';
-import { setUpClub, uploadRound, uploadLongBeach } from './helpers/club.js';
+import { uploadEvent } from '../src/lib/server/upload/index.js';
+import { setUpClub, uploadRound, uploadLongBeach, eventFile, ROUNDS } from './helpers/club.js';
 
 // The routes the pages call.
 const admin = {
@@ -47,7 +48,7 @@ const [NB, CT, PN, CC, AB, AW, TK, BD, MO, ST, SB, CB, WR, RK, SAGE, DM] = [7408
 // Fall 2026's stake as 100 stake points: the sixteen drivers who hold it firmly. The four who ran one
 // race are provisional, and a provisional stake is removed before it is spent.
 const HOLDINGS = new Map([[NB, 20], [CT, 15], [PN, 10], [CC, 10], [AB, 7], [AW, 6], [TK, 6], [MO, 4], [BD, 4], [ST, 4], [SB, 3], [SAGE, 3], [CB, 3], [WR, 2], [RK, 2], [DM, 1]]);
-const PROVISIONAL = 602318;   // William Hammesfahr Jr: one race of the club's last eight
+const PROVISIONAL = 602318;   // William Hammesfahr Jr: one of the season's events, where a firm stake needs two
 
 /**
  * What the admin page sends when "Create poll" is pressed: the same body
@@ -63,8 +64,8 @@ function adminCreates(form) {
       stakeSeason: form.stakeSeason || undefined, stakePointsTotal: Number(form.stakeTotal ?? 100),
       ...(form.shortlistOf ? { shortlistOf: form.shortlistOf } : { options: form.optionsText.split('\n').map((x) => x.trim()).filter(Boolean) }),
       ...(schedule
-        ? { championship: form.championship, rounds: form.roundsText, roundCount: form.roundCount == null ? undefined : Number(form.roundCount), perRound: form.perRound === true }
-        : { winnerCount: Number(form.winnerCount ?? 1), ...(form.twoStage ? { narrowTo: Number(form.narrowTo) } : {}) }),
+        ? { championship: form.championship, rounds: form.roundsText, roundCount: form.roundCount == null ? undefined : Number(form.roundCount) }
+        : { winnerCount: Number(form.winnerCount ?? 1) }),
     },
   });
 }
@@ -322,24 +323,15 @@ test('while a poll is open everyone sees the tally as it stands; the result wait
   assert.equal(p.admin.drivers.find((d) => d.custId === CB).allocations, null);
 });
 
-test('the admin creates the next poll: only the four winners are voted on, and one is selected', async () => {
-  // It cannot open before the first poll closes, because its options are not known until then.
-  const early = await adminCreates({ kind: 'car-poll', name: 'Winter car final', shortlistOf: 'winter-car-poll', winnerCount: 1, opensAt: '2026-12-27T19:00', closesAt: '2027-01-03T20:00' });
-  assert.match(early.body.error, /takes its options from Winter car poll, so it cannot open before that poll closes/);
+test('a follow-on poll is made once the poll it follows has closed, and from the same kind of options', async () => {
+  // Its options are the first poll's winners, which are not known until that poll has closed.
+  const early = await adminCreates({ kind: 'car-poll', name: 'Winter car final', shortlistOf: 'winter-car-poll', winnerCount: 1, closesAt: '2027-01-03T20:00' });
+  assert.match(early.body.error, /Winter car poll has not closed yet: a follow-on poll is made once it has/);
   // A shortlist of cars cannot be the options of a track poll.
-  const wrong = await adminCreates({ kind: 'track-poll', name: 'Mixed up', shortlistOf: 'winter-car-poll', opensAt: '2026-12-27T20:00', closesAt: '2027-01-03T20:00' });
+  const wrong = await adminCreates({ kind: 'track-poll', name: 'Mixed up', shortlistOf: 'winter-car-poll', closesAt: '2027-01-03T20:00' });
   assert.match(wrong.body.error, /chooses cars, so its shortlist cannot be the options of a poll that chooses tracks/);
-
-  const res = await adminCreates({ kind: 'car-poll', name: 'Winter car final', shortlistOf: 'winter-car-poll', winnerCount: 1, opensAt: '2026-12-27T20:00', closesAt: '2027-01-03T20:00', stakeSeason: 'fall-2026' });
-  assert.equal(res.status, 200, res.body.error);
-  const p = await adminSees('winter-car-final');
-  assert.equal(p.status, 'scheduled');
-  // A poll that has not opened has no tally to show.
-  assert.equal(p.standing, null);
-  assert.deepEqual(p.shortlistOf, { slug: 'winter-car-poll', name: 'Winter car poll', closed: false });
-  assert.deepEqual(p.options, []);
-  assert.match((await places('winter-car-final', NB, {})).body.error, /has not opened yet/);
-  assert.deepEqual((await adminSees('winter-car-poll')).feeds, { slug: 'winter-car-final', name: 'Winter car final' });
+  assert.equal(await anyoneSees('winter-car-final'), undefined);
+  assert.equal((await adminSees('winter-car-poll')).followedBy, null);
 });
 
 test('the car poll closes at its time, and its four winners stand', async () => {
@@ -363,6 +355,19 @@ test('the car poll closes at its time, and its four winners stand', async () => 
   // The tally shown while it was open is the one the result is read from.
   assert.deepEqual(p.standing, p.result.tally);
   assert.equal(p.admin, null);
+});
+
+test('the admin follows on from the closed car poll: its four winners are the options, and one is to be selected', async () => {
+  // A follow-on poll between four selects fewer than four.
+  assert.match((await adminCreates({ kind: 'car-poll', name: 'Winter car final', shortlistOf: 'winter-car-poll', winnerCount: 4, closesAt: '2027-01-03T20:00' })).body.error,
+    /Winter car poll selected 4 options, so a follow-on poll between them selects fewer than 4/);
+  const res = await adminCreates({ kind: 'car-poll', name: 'Winter car final', shortlistOf: 'winter-car-poll', winnerCount: 1, closesAt: '2027-01-03T20:00', stakeSeason: 'fall-2026' });
+  assert.equal(res.status, 200, res.body.error);
+  const p = await adminSees('winter-car-final');
+  assert.equal(p.status, 'open');
+  assert.deepEqual(p.shortlistOf, { slug: 'winter-car-poll', name: 'Winter car poll', closed: true });
+  assert.deepEqual(p.options.map((o) => o.label), ["'87 Stock Car", 'Supercar Gen 3', 'Lotus 49', 'Legends Coupe']);
+  assert.deepEqual((await adminSees('winter-car-poll')).followedBy, { slug: 'winter-car-final', name: 'Winter car final' });
 });
 
 test('the final is between those four only, starts from zero, and selects one', async () => {
@@ -404,10 +409,13 @@ test('the admin opens voting on rounds 1 and 7 of a seven round championship: tw
   await refused({ roundsText: 'first and last' }, /is not a round number/);
   await refused({ roundsText: '1, 7', championship: 'no-such' }, /choose the championship/);
 
-  await refused({ roundsText: '1, 7', perRound: true, note: 'x'.repeat(281) }, /a poll's note can be at most 280 characters/);
-  const res = await adminCreates({ ...form, roundsText: '1, 7', perRound: true, note: '  Voted on   together. ' });
-  assert.equal(res.status, 200, res.body.error);
-  assert.deepEqual(res.body.polls, ['winter-schedule-round-1', 'winter-schedule-round-7']);
+  await refused({ name: 'Winter schedule, round 1', roundsText: '1', note: 'x'.repeat(281) }, /a poll's note can be at most 280 characters/);
+  // A championship's first and last rounds are decided by a poll each, held together: linked to one round, a poll's top track wins it.
+  for (const round of [1, 7]) {
+    const res = await adminCreates({ ...form, name: `Winter schedule, round ${round}`, roundsText: String(round), note: '  Voted on   together. ' });
+    assert.equal(res.status, 200, res.body.error);
+    assert.deepEqual(res.body.polls, [`winter-schedule-round-${round}`]);
+  }
   // The note given when they are made is on both; each poll's own can then be written, and taken away.
   assert.deepEqual([(await anyoneSees('winter-schedule-round-1')).note, (await anyoneSees('winter-schedule-round-7')).note], ['Voted on together.', 'Voted on together.']);
   assert.equal((await patch('winter-schedule-round-1', { note: 'The opener: a track the grid knows.' })).status, 200);
@@ -533,25 +541,25 @@ test('the admin puts the winners on the schedule, and the championship now speci
 
 test('the admin can close a poll early, change it, and take its stake points again', async () => {
   at('2027-02-01T20:00:00.000Z');
-  const made = await adminCreates({ kind: 'track-poll', name: 'Bonus round', optionsText: 'Daytona\nTalladega\nBristol', winnerCount: 1, closesAt: '2027-02-08T20:00', stakeSeason: 'winter-26-27' });
+  const made = await adminCreates({ kind: 'track-poll', name: 'Bonus round', optionsText: 'Daytona\nTalladega\nBristol', winnerCount: 1, closesAt: '2027-02-08T20:00', stakeSeason: 'fall-2026' });
   assert.equal(made.status, 200, made.body.error);
   const slug = 'bonus-round';
-  // Its stake points come from Winter 26/27, where one single session has been run.
+  // Its stake points come from the season it names, not the one running now.
   let p = await adminSees(slug);
-  assert.equal(p.stakeSeason.name, 'Winter 26/27');
+  assert.equal(p.stakeSeason.name, 'Fall 2026');
   assert.equal(p.held, 100);
   const holders = new Map(p.admin.drivers.map((d) => [d.custId, d.points]));
-  assert.deepEqual([holders.get(1142650), holders.get(59986), holders.get(CC)], [12, 25, 32]);
+  assert.deepEqual([holders.get(1142650), holders.get(59986), holders.get(CC)], [6, 3, 10]);
 
-  assert.equal((await places(slug, 1142650, { daytona: 8, bristol: 4 })).status, 200);
-  assert.equal((await places(slug, CC, { talladega: 24 })).status, 200);
+  assert.equal((await places(slug, 1142650, { daytona: 4, bristol: 2 })).status, 200);
+  assert.equal((await places(slug, CC, { talladega: 10 })).status, 200);
   // Removing an option gives the points on it back to their drivers.
   const changed = await patch(slug, { options: ['Daytona', 'Talladega', 'Martinsville'] });
   assert.equal(changed.status, 200, changed.body.error);
   assert.match(changed.body.notes.join(' '), /1 ballot had points on an option that is gone/);
   p = await adminSees(slug);
   assert.deepEqual(p.options.map((o) => o.label), ['Daytona', 'Talladega', 'Martinsville']);
-  assert.deepEqual(p.admin.drivers.find((d) => d.custId === 1142650).allocations, { daytona: 8 });
+  assert.deepEqual(p.admin.drivers.find((d) => d.custId === 1142650).allocations, { daytona: 4 });
 
   // Taking the stake points again: nothing has changed in the season, so nobody's holding moves.
   const again = await call(admin.stakePoints.POST, { method: 'POST', slug, account: ADMIN });
@@ -572,84 +580,68 @@ test('the admin can close a poll early, change it, and take its stake points aga
 
 test('taking stake points again removes a ballot that places more than its driver now holds', async () => {
   at('2027-02-02T20:00:00.000Z');
-  // A poll sharing 1,000 points, then cut back to 100 by making it again is not possible: instead the
-  // season's stake moves. Long Beach is left out of stake, so Winter 26/27 has no stake at all.
-  const made = await createPoll({ kind: 'car-poll', name: 'Stake moves', options: ['A', 'B'], closesAt: '2027-02-09T04:00:00.000Z', stakeSeason: 'winter-26-27' });
+  // The season's stake moves under a poll: with the finale left out of stake, Connor's share of
+  // 100 stake points falls from 10 to 8, under the 10 his ballot places.
+  const made = await createPoll({ kind: 'car-poll', name: 'Stake moves', options: ['A', 'B'], closesAt: '2027-02-09T04:00:00.000Z', stakeSeason: 'fall-2026' });
   assert.deepEqual(made.polls, ['stake-moves']);
-  assert.equal((await places('stake-moves', CC, { a: 24 })).status, 200);
-  await uploadLongBeach({ stakeExcluded: true });
+  assert.equal((await places('stake-moves', CC, { a: 10 })).status, 200);
+  await uploadEvent(eventFile(ROUNDS[5]), { kind: 'championship-round', championship: 'fall-2026', round: 6, stakeExcluded: true });
   const again = await call(admin.stakePoints.POST, { method: 'POST', slug: 'stake-moves', account: ADMIN });
   assert.equal(again.status, 200, again.body.error);
-  assert.deepEqual([again.body.holders, again.body.removed], [0, ['Connor Cantrell']]);
+  assert.deepEqual([again.body.holders, again.body.removed], [14, ['Connor Cantrell']]);
   const p = await adminSees('stake-moves');
-  assert.deepEqual([p.holders, p.ballots], [0, 0]);
-  assert.match((await places('stake-moves', CC, { a: 1 })).body.error, /you hold no stake points/);
-  // A poll made now says so.
+  assert.deepEqual([p.holders, p.ballots, p.admin.drivers.find((d) => d.custId === CC).points], [14, 0, 8]);
+  assert.match((await places('stake-moves', CC, { a: 9 })).body.error, /you hold 8 in this poll/);
+  await uploadRound(6);
+  // Winter 26/27 has run one single session: everyone in it is provisional, so a poll that takes
+  // its stake points from it says nobody holds any.
   const empty = await adminCreates({ kind: 'car-poll', name: 'Nobody yet', optionsText: 'A\nB', closesAt: '2027-02-09T20:00', stakeSeason: 'winter-26-27' });
   assert.match(empty.body.notes.join(' '), /No driver holds stake in Winter 26\/27 yet/);
-  await uploadLongBeach();
+  assert.match((await places('nobody-yet', CC, { a: 1 })).body.error, /you hold no stake points/);
 });
 
 // ---------------------------------------------------------------------------
-// A two-stage car poll: the first stage narrows to three, then it waits for the admin
+// A car poll narrows to three, and a follow-on poll made once it has closed decides
 // ---------------------------------------------------------------------------
 
-test('a two-stage car poll: stage 1 narrows to three, and the final waits for the admin to start it', async () => {
+test('a car poll with three winners: no follow-on poll can be made while it runs', async () => {
   at('2027-03-01T20:00:00.000Z');
-  // The first stage narrows, so it selects fewer than it was given, and at least two.
-  assert.match((await adminCreates({ kind: 'car-poll', name: 'Spring car poll', optionsText: 'A\nB\nC', twoStage: true, narrowTo: 3, closesAt: '2027-03-07T20:00' })).body.error, /narrows 3 options to fewer/);
-  assert.match((await adminCreates({ kind: 'car-poll', name: 'Spring car poll', optionsText: CARS.join('\n'), twoStage: true, narrowTo: 1, closesAt: '2027-03-07T20:00' })).body.error, /two or more/);
-  await assert.rejects(createPoll({ kind: 'schedule-poll', name: 'Staged schedule', options: ['A', 'B'], championship: 'winter-series', rounds: '1', closesAt: '2027-03-07T20:00', narrowTo: 2 }), /a schedule poll is not held in stages/);
-
-  const res = await adminCreates({ kind: 'car-poll', name: 'Spring car poll', optionsText: CARS.join('\n'), twoStage: true, narrowTo: 3, winnerCount: 1, closesAt: '2027-03-07T20:00', stakeSeason: 'fall-2026' });
+  const res = await adminCreates({ kind: 'car-poll', name: 'Spring car poll', optionsText: CARS.join('\n'), winnerCount: 3, closesAt: '2027-03-07T20:00', stakeSeason: 'fall-2026' });
   assert.equal(res.status, 200, res.body.error);
-  assert.deepEqual(res.body.polls, ['spring-car-poll-stage-1', 'spring-car-poll-final']);
-  assert.match(res.body.notes.join(' '), /The final between the 3 that stage 1 selects is not started/);
-
-  const first = await adminSees('spring-car-poll-stage-1');
-  assert.deepEqual([first.name, first.status, first.winnerCount, first.feeds.slug], ['Spring car poll, stage 1', 'open', 3, 'spring-car-poll-final']);
-  let final = await adminSees('spring-car-poll-final');
-  assert.deepEqual([final.name, final.status, final.winnerCount, final.opensAt, final.closesAt], ['Spring car poll, final', 'not-started', 1, null, null]);
-  assert.deepEqual(final.options, []);
+  assert.deepEqual(res.body.polls, ['spring-car-poll']);
+  const first = await adminSees('spring-car-poll');
+  assert.deepEqual([first.name, first.status, first.winnerCount, first.followedBy], ['Spring car poll', 'open', 3, null]);
 
   for (const [custId, allocations] of [[NB, { 'supercar-gen-3': 20 }], [CT, { 'lotus-49': 15 }], [PN, { 'lotus-79': 10 }], [CC, { '87-stock-car': 10 }]]) {
-    assert.equal((await places('spring-car-poll-stage-1', custId, allocations)).status, 200);
+    assert.equal((await places('spring-car-poll', custId, allocations)).status, 200);
   }
-  // The final cannot be voted in, and cannot be started, while stage 1 is still running.
-  assert.match((await places('spring-car-poll-final', NB, {})).body.error, /has not been started yet/);
-  const tooSoon = await patch('spring-car-poll-final', { startNow: true, closesAt: '2027-03-14T20:00' });
-  assert.match(tooSoon.body.error, /cannot open before that poll closes/);
-  assert.match((await patch('spring-car-poll-final', { startNow: true })).body.error, /say when the poll closes/);
+  const tooSoon = await adminCreates({ kind: 'car-poll', name: 'Spring car poll, final', shortlistOf: 'spring-car-poll', winnerCount: 1, closesAt: '2027-03-14T20:00' });
+  assert.match(tooSoon.body.error, /Spring car poll has not closed yet/);
 });
 
-test('stage 1 closes at its time; the final stays not started, with the three it will be between', async () => {
+test('the poll closes at its time, with the three that a follow-on poll will be between', async () => {
   at('2027-03-08T04:00:00.000Z');
-  const first = await anyoneSees('spring-car-poll-stage-1');
+  const first = await anyoneSees('spring-car-poll');
   assert.equal(first.status, 'closed');
   // '87 Stock Car and Lotus 79 are level on 10 from one driver each: the one listed first takes third.
   assert.deepEqual(first.result.winners.map((w) => w.label), ['Supercar Gen 3', 'Lotus 49', "'87 Stock Car"]);
-  // A week later nobody has started the final, and it is still waiting.
-  at('2027-03-15T04:00:00.000Z');
-  const final = await anyoneSees('spring-car-poll-final', driver(NB));
-  assert.equal(final.status, 'not-started');
-  assert.deepEqual(final.options.map((o) => o.label), ['Supercar Gen 3', 'Lotus 49', "'87 Stock Car"]);
-  assert.deepEqual(final.shortlistOf, { slug: 'spring-car-poll-stage-1', name: 'Spring car poll, stage 1', closed: true });
-  assert.match((await places('spring-car-poll-final', NB, { 'lotus-49': 20 })).body.error, /has not been started yet/);
 });
 
-test('the admin starts the final: the points are back to zero, and one of the three is selected', async () => {
+test('the admin follows on a week later: the points are back to zero, and one of the three is selected', async () => {
   const slug = 'spring-car-poll-final';
   at('2027-03-16T02:30:00.000Z');
-  const started = await patch(slug, { startNow: true, closesAt: '2027-03-21T20:00' });
-  assert.equal(started.status, 200, started.body.error);
+  const made = await adminCreates({ kind: 'car-poll', name: 'Spring car poll, final', shortlistOf: 'spring-car-poll', winnerCount: 1, closesAt: '2027-03-21T20:00', stakeSeason: 'fall-2026' });
+  assert.equal(made.status, 200, made.body.error);
   let p = await adminSees(slug);
   assert.deepEqual([p.status, p.opensAt, p.closesAt], ['open', '2027-03-16T02:30:00.000Z', '2027-03-22T03:00:00.000Z']);
-  // From zero: no ballots, nothing on any option, and every driver holds what they held in stage 1.
+  assert.deepEqual(p.options.map((o) => o.label), ['Supercar Gen 3', 'Lotus 49', "'87 Stock Car"]);
+  assert.deepEqual(p.shortlistOf, { slug: 'spring-car-poll', name: 'Spring car poll', closed: true });
+  // From zero: no ballots, nothing on any option, and every driver holds what they held in the first poll.
   assert.deepEqual(p.admin.tally.map((r) => r.points), [0, 0, 0]);
   assert.equal(p.ballots, 0);
   assert.deepEqual(new Map(p.admin.drivers.map((d) => [d.custId, d.points])), HOLDINGS);
-  // Stage 1's ballots are still stage 1's.
-  assert.equal((await adminSees('spring-car-poll-stage-1')).ballots, 4);
+  // The first poll's ballots are still its own.
+  assert.equal((await adminSees('spring-car-poll')).ballots, 4);
 
   for (const [custId, allocations] of [[NB, { 'lotus-49': 20 }], [CT, { 'lotus-49': 15 }], [CC, { '87-stock-car': 10 }], [PN, { 'supercar-gen-3': 10 }]]) {
     assert.equal((await places(slug, custId, allocations)).status, 200);

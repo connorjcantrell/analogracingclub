@@ -32,7 +32,7 @@ export const withEventType = (doc, containerType = null) => {
   let sessions = type.sessions.filter((s) => s.kind !== 'sprint' || hasHeat);
   if (hasHeat && !sessions.some((s) => s.kind === 'sprint')) {
     const at = sessions.findIndex((s) => s.kind === 'feature');
-    sessions = [...sessions.slice(0, at < 0 ? sessions.length : at), { kind: 'sprint', label: 'Heat' }, ...sessions.slice(at < 0 ? sessions.length : at)];
+    sessions = [...sessions.slice(0, at < 0 ? sessions.length : at), { kind: 'sprint', label: 'Heat Race' }, ...sessions.slice(at < 0 ? sessions.length : at)];
   }
   return { ...doc, eventType: { ...type, sessions } };
 };

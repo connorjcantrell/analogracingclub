@@ -29,7 +29,7 @@
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   const KIND = { 'car-poll': 'Car poll', 'track-poll': 'Track poll', 'schedule-poll': 'Schedule poll' };
-  const STATUS = { 'not-started': 'Not started', scheduled: 'Scheduled', open: 'Open', waiting: 'Waiting', closed: 'Closed' };
+  const STATUS = { 'not-started': 'Not started', scheduled: 'Scheduled', open: 'Open', closed: 'Closed' };
 
   // ---- The clock --------------------------------------------------------------
   let tick = $state(Date.now());
@@ -70,7 +70,7 @@
   const wonAt = (key) => p.result?.winners.find((w) => w.key === key) ?? null;
   // A poll for several rounds elects that many tracks; which round each takes is decided afterwards.
   const cutText = $derived(p.kind === 'schedule-poll' ? (cut === 1 ? `Takes round ${p.rounds[0]}` : `Top ${cut} get a round`)
-    : p.feeds ? `Top ${cut} go through` : cut === 1 ? 'Wins' : `Top ${cut} win`);
+    : p.followedBy ? `Top ${cut} go through` : cut === 1 ? 'Wins' : `Top ${cut} win`);
 
   // The rows keep their places while the driver is working in the list, so a
   // row never slides out from under the pointer between two clicks: the
@@ -242,7 +242,7 @@
   const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const decides = $derived(p.kind === 'schedule-poll'
     ? `Decides round${p.rounds.length === 1 ? '' : 's'} ${p.rounds.join(', ')} of ${p.roundCount} in ${p.championship?.name}`
-    : p.feeds ? `Stage 1: the top ${p.winnerCount} go through to ${p.feeds.name}` : plural(p.winnerCount, 'winner'));
+    : p.followedBy ? `The top ${p.winnerCount} go through to the follow-on poll, ${p.followedBy.name}` : plural(p.winnerCount, 'winner'));
 </script>
 
 <article class={['board', { pictured: anyPictures }]} id={p.slug}>
@@ -276,9 +276,7 @@
   </div>
   {/if}
 
-  {#if p.status === 'waiting'}
-    <p class="note">This poll opens once {p.shortlistOf?.name} has closed and its winners are known.</p>
-  {:else if !p.options.length}
+  {#if !p.options.length}
     <p class="note">Its options will be the winners of {p.shortlistOf?.name}, once that poll has closed.</p>
   {:else}
     {#if canPlace}
@@ -355,7 +353,7 @@
           {#if anyPictures}<span class="pic">{#if r.image}<img src={r.image} alt="" loading="lazy" decoding="async" width="160" height="90">{/if}</span>{/if}
           <span class="who">
             <span class="label">{r.label}</span>
-            {#if won}<span class="tag">{won.round != null ? `Round ${won.round}` : p.feeds ? 'Through' : p.kind === 'schedule-poll' ? 'Elected' : 'Winner'}</span>
+            {#if won}<span class="tag">{won.round != null ? `Round ${won.round}` : p.followedBy ? 'Through' : p.kind === 'schedule-poll' ? 'Elected' : 'Winner'}</span>
             {:else if !closed && elected.passed.has(r.key)}<span class="tag off" title="A track is on a championship's schedule in one layout only. The layout with more stake points keeps it.">Behind {elected.passed.get(r.key)}</span>{/if}
             {#if !canPlace && r.mine > 0}<span class="yours">Yours {r.mine}</span>{/if}
           </span>
@@ -420,7 +418,7 @@
   .facts { display: flex; align-items: baseline; gap: 0.4rem 0.7rem; flex-wrap: wrap; margin: 0; color: var(--muted); font-size: 0.95rem; }
   .facts + .facts { margin-top: 0.35rem; }
   .st-open { color: var(--green); border-color: var(--green); }
-  .st-waiting, .st-scheduled, .st-not-started { color: var(--accent-ink); border-color: var(--accent); }
+  .st-scheduled, .st-not-started { color: var(--accent-ink); border-color: var(--accent); }
   .clock { margin: 0; text-align: right; color: var(--muted); font-size: 0.9rem; line-height: 1.3; }
   .clock strong { font-family: var(--display); font-weight: 600; font-size: 1.9rem; letter-spacing: 0.02em; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1; }
   .clock strong.soon { color: var(--accent-ink); }

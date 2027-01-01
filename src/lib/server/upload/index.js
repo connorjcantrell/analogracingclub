@@ -27,6 +27,9 @@ export function fileTriples({ contentHash, bucket, key, mediaType }) {
   ];
 }
 
+/** The points format a single session follows unless another is named: the newest version of Incremental. */
+export const defaultSingleFormat = (formats) => formats.filter((f) => f.id.startsWith('incremental/')).sort((a, b) => a.version - b.version).at(-1)?.id ?? null;
+
 /**
  * Read what the admin said the event is, and return the facts to record.
  * What the admin decides is allowed: an upload is refused only when it cannot
@@ -35,7 +38,8 @@ export function fileTriples({ contentHash, bucket, key, mediaType }) {
  * and is recorded as asked.
  *   what: { kind: 'championship-round', championship, round, stakeExcluded }
  *       | { kind: 'single-session' | 'special-event', name, pointsFormat, stakeExcluded }
- * `pointsFormat` is a format's short id, such as "incremental/v1".
+ * `pointsFormat` is a format's short id, such as "incremental/v1". A single
+ * session with none named follows the Incremental format.
  */
 export function checkWhat(what, { club, formats, eventId }) {
   const stakeExcluded = what.stakeExcluded === true;
@@ -53,7 +57,9 @@ export function checkWhat(what, { club, formats, eventId }) {
     return { facts: { id: eventId, kind: what.kind, championship: c.slug, round: what.round, stakeExcluded }, notes };
   }
   if (what.kind !== EVENT_KINDS.single && what.kind !== EVENT_KINDS.special) throw new Error('say what the event is: a championship round, a single session or a special event');
-  const format = formats.find((f) => f.id === what.pointsFormat);
+  // A single session uploaded with no points format named follows the Incremental format (its newest version).
+  const named = what.pointsFormat || (what.kind === EVENT_KINDS.single ? defaultSingleFormat(formats) : null);
+  const format = formats.find((f) => f.id === named);
   if (!format) throw new Error(`a ${what.kind === EVENT_KINDS.single ? 'single session' : 'special event'} needs a points format: one of ${formats.map((f) => f.id).join(', ')}`);
   return { facts: { id: eventId, kind: what.kind, name: String(what.name ?? '').trim() || null, pointsFormat: format.iri, stakeExcluded }, notes: [] };
 }
@@ -97,7 +103,7 @@ export async function syncDriverRegistry() {
   const latest = new Map();
   for (const ev of events) {
     for (const s of ev.sessions) for (const e of s.entries) {
-      if (e.custId == null || e.ai || !e.driver) continue;
+      if (e.custId == null || !e.driver) continue;
       const cur = latest.get(e.custId);
       if (!cur || (ev.startTime ?? '') >= cur.at) latest.set(e.custId, { name: e.name ?? `Driver ${e.custId}`, at: ev.startTime ?? '' });
     }

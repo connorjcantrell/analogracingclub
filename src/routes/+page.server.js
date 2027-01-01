@@ -3,7 +3,7 @@ import { pollsFor } from '$lib/server/poll/index.js';
 import { pollPage } from '$lib/poll-board.js';
 import { upcomingEvent, eventsConfigured } from '$lib/server/discord/events.js';
 
-// The homepage, in one column: a carousel of the newest race photos, the last
+// The homepage, in one column: a carousel of the newest event photos, the last
 // uploaded race's top eight, a row of the last uploaded race videos, the
 // championship's top eight after its last round, the club's next event as a
 // banner, then the club's incidents per corner race by race.

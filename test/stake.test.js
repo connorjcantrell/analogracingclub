@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { foldStake, multipliers, windowRecords } from '../src/lib/server/stake/index.js';
-import { MIN_RACES, WINDOW_RACES, MULT_MIN, MULT_MAX, IPC_LIMIT, cleanLevel, multText, countedCorners, levelsBelowMedian, eventCleanLevels, eventTally, isClean } from '../src/lib/stake-rules.js';
+import { MIN_RACES, WINDOW_RACES, MULT_MIN, MULT_MAX, IPC_LIMIT, cleanLevel, multText, countedCorners, levelsBelowMedian, eventCleanLevels, eventTally } from '../src/lib/stake-rules.js';
 
 // A result row; without laps the race does not count toward the multiplier,
 // so the tests above the multiplier section see every multiplier fixed at 1.
@@ -10,13 +10,12 @@ const res = (custId, finish, total, { incidents, laps } = {}) => ({ custId, disp
 // race's corners equal its laps and the rates below read as per-lap figures.
 const ROAD = { name: 'Test Road', config: null, category: 'Road', corners: 1 };
 const doc = (round, sims, extra = {}) => ({ _id: `s:${round}`, round, startTime: `2026-01-0${round}T02:00:00Z`, simsessions: sims, track: ROAD, ...extra });
-// Stake needs MIN_RACES of the club's last WINDOW_RACES races (see
-// stake-rules), while the rate counts the season's races alone. The tests
-// below are about what happens once a driver holds stake, so unless they say
-// otherwise every driver 1–5 arrives with three earlier races: single
-// sessions (no round of any series) outside the season, so they open the
-// gate without touching the rate. They stay inside the window while a test folds five races or
-// fewer. A driver numbered 6 or above has no such record.
+// A firm stake needs MIN_RACES of the season's own events (see stake-rules),
+// and the rate counts the season's races alone. Unless a test says otherwise
+// every driver 1–5 arrives with three earlier races: single sessions (no
+// round of any series) outside the season. They open no gate and feed no
+// rate; they only sit in the club's window, as last season's races do. A
+// driver numbered 6 or above has no such record.
 const PRIOR = Array.from({ length: 3 }, (_, i) => ({
   _id: `prior:${i}`, round: null, seriesSlug: null, startTime: `2025-06-0${i + 1}T02:00:00Z`, track: { ...ROAD, corners: null },
   simsessions: [{ kind: 'feature', results: [1, 2, 3, 4, 5].map((id, k) => res(id, k + 1, 0, { incidents: 0, laps: 10 })) }],
@@ -79,26 +78,29 @@ test('each path entry carries the driver\'s place after the session, and posChan
   assert.deepEqual(fold(docs.slice(0, 1)).drivers.map((d) => d.posChange), [null, null]);
 });
 
-test('a firm stake needs MIN_RACES of the club\'s last WINDOW_RACES races, whatever season: until then it is provisional, but calculated and in the share like any other', () => {
-  // Driver 1 has raced three times before (all inside the window); driver 2
-  // is new. Both score 20 a race. Driver 2 reaches MIN_RACES at round
-  // MIN_RACES; their stake is the same before and after, only firm from
-  // that session on.
+test('a firm stake needs MIN_RACES of the season\'s events, whatever was raced before it: until then it is provisional, but calculated and in the share like any other', () => {
+  // Driver 1 has raced three times before the season; driver 2 is new. Both
+  // score 20 a race. Neither is through the gate until the season's race
+  // MIN_RACES: earlier seasons open nothing. Their stake is the same before
+  // and after, only firm from that session on.
   const docs = Array.from({ length: MIN_RACES + 1 }, (_, i) => doc(i + 1, [{ kind: 'feature', results: [res(1, 1, 20, { incidents: 0, laps: 10 }), res(2, 2, 20, { incidents: 0, laps: 10 })] }]));
   const history = PRIOR.map((d) => ({ ...d, simsessions: [{ kind: 'feature', results: [res(1, 1, 0, { incidents: 0, laps: 10 })] }] }));
   const { drivers, pool } = foldStake(docs, { history });
   const d1 = by(drivers, 1), d2 = by(drivers, 2);
-  assert.deepEqual([d1.entered, d1.eligible, d2.entered, d2.eligible], [3 + MIN_RACES + 1, true, MIN_RACES + 1, true]);
+  assert.deepEqual([d1.entered, d1.eligible, d2.entered, d2.eligible], [MIN_RACES + 1, true, MIN_RACES + 1, true]);
+  for (let n = 1; n <= MIN_RACES; n += 1) {
+    const at = foldStake(docs.slice(0, n), { history }).drivers;
+    assert.deepEqual([by(at, 1).entered, by(at, 1).eligible, by(at, 2).eligible], [n, n >= MIN_RACES, n >= MIN_RACES]);
+  }
   // The pool counts every point paid, the newcomer's included.
   assert.equal(pool, 2 * 20 * (MIN_RACES + 1));
   // Level from the first race: a provisional stake is in the share.
   assert.deepEqual(d2.path.map((p) => p.stake), Array(MIN_RACES + 1).fill(50));
   assert.deepEqual(d1.path.map((p) => p.stake), Array(MIN_RACES + 1).fill(50));
   assert.deepEqual(d2.path.map((p) => p.pos), Array(MIN_RACES + 1).fill(2));
-  // A race the driver completed no laps of does not open the gate; a lap of
-  // one with no corner count does (see PRIOR), without feeding the rate.
-  const none = foldStake([doc(1, [{ kind: 'feature', results: [res(2, 1, 20, { incidents: 0, laps: 0 })] }])], { history: PRIOR.slice(0, MIN_RACES - 1) });
-  assert.deepEqual([by(none.drivers, 2).entered, by(none.drivers, 2).eligible, by(none.drivers, 2).stake], [MIN_RACES - 1, false, 100]);
+  // A race the driver completed no laps of does not count toward the gate.
+  const none = foldStake([doc(1, [{ kind: 'feature', results: [res(2, 1, 20, { incidents: 0, laps: 0 })] }])], { history: PRIOR });
+  assert.deepEqual([by(none.drivers, 2).entered, by(none.drivers, 2).eligible, by(none.drivers, 2).stake], [0, false, 100]);
   assert.equal(by(foldStake(docs.slice(0, 1), { history: PRIOR }).drivers, 2).history, 1);
   // Two newcomers alone: nobody is eligible, yet both hold a provisional
   // half, so the field still totals 100%.
@@ -272,10 +274,10 @@ test('a race whose event has no corner count on file does not count toward the w
   const d1 = by(fold(docs).drivers, 1);
   assert.equal(d1.history, 2);
   assert.equal(near(d1.ipc), 0.1);
-  // A race in the history is run, not rated, whatever its corner count: it
-  // opens the gate, and the season's own race alone feeds the rate.
+  // A race in the history is outside the season, whatever its corner count:
+  // it counts toward neither the gate nor the rate.
   const h = by(fold(docs.slice(2), { history: docs.slice(0, 2) }).drivers, 1);
-  assert.deepEqual([h.entered, h.history, h.eligible], [PRIOR.length + 3, 1, true]);
+  assert.deepEqual([h.entered, h.history, h.eligible], [1, 1, false]);
   assert.equal(near(h.ipc), 0.1);
 });
 
@@ -391,55 +393,37 @@ test('the green deepens from nothing at 1.0x to full at MULT_MAX, and never show
   assert.equal(multText(1.2), '1.20x');
 });
 
-test('the gate spans every season but the rate is the season\'s own: earlier races count toward the minimum and the window, and feed no rate', () => {
-  // Last season driver 1 ran MIN_RACES - 1 clean races; driver 9 raced too
-  // but is not in this season. This season's one race alone would leave
-  // everyone fixed; with the history driver 1 is through the gate, while
-  // driver 7 (no earlier record) is not. Driver 1's rate is this season's
-  // race alone, 2 in 10: last season's clean laps do not dilute it.
-  const past = Array.from({ length: MIN_RACES - 1 }, (_, i) => ({ ...race(i + 1, [[1, 20, 0, 10], [9, 18, 5, 10]]), _id: `past:${i + 1}`, startTime: `2025-06-0${i + 1}T00:00:00Z` }));
+test('the gate and the rate are the season\'s own: earlier races count toward neither, and only take their place in the club\'s window', () => {
+  // Last season driver 1 ran MIN_RACES clean races; driver 9 raced too but
+  // is not in this season. After this season's first race driver 1 is
+  // provisional like driver 7 (no earlier record): last season opens no
+  // gate. Driver 1's rate is this season's race alone, 2 in 10: last
+  // season's clean laps do not dilute it.
+  const past = Array.from({ length: MIN_RACES }, (_, i) => ({ ...race(i + 1, [[1, 20, 0, 10], [9, 18, 5, 10]]), _id: `past:${i + 1}`, startTime: `2025-06-0${i + 1}T00:00:00Z` }));
   const now = [race(1, [[1, 20, 2, 10], [7, 18, 2, 10]])];
   const { drivers, steps } = foldStake(now, { history: past });
   assert.deepEqual(steps.map((st) => st.id), ['s:1']);
   assert.deepEqual(drivers.map((d) => d.custId).sort(), [1, 7]);
   const a = by(drivers, 1);
   assert.equal(a.races, 1);
-  assert.deepEqual([a.entered, a.history, a.eligible, a.fixed], [MIN_RACES, 1, true, false]);
+  assert.deepEqual([a.entered, a.history, a.eligible, a.fixed, a.multiplier], [1, 1, false, true, 1]);
   assert.equal(near(a.ipc), near(2 / 10));
   assert.deepEqual([by(drivers, 7).entered, by(drivers, 7).fixed], [1, true]);
-  // Through the gate on last season's races alone: a driver who completed no
-  // laps of this season's race has no rate, and is calculated at 1.0x.
-  const dnf = foldStake([race(1, [[1, 20, 2, 10], [7, 18, 2, 10], [9, 15, 0, 0]])], { history: [...past, ...past.map((p) => ({ ...p, _id: `${p._id}b`, startTime: `2025-07-${p.startTime.slice(8)}` }))] });
-  assert.deepEqual([by(dnf.drivers, 9).eligible, by(dnf.drivers, 9).fixed, by(dnf.drivers, 9).ipc, by(dnf.drivers, 9).multiplier], [true, false, null, 1]);
-  // The window rolls over the club's whole record for the gate: with the
-  // past races among the club's last WINDOW_RACES, driver 1 is through it
-  // after the season's first race; one more race by others since and the
-  // oldest has rolled out, leaving them provisional again.
-  const others = (n) => Array.from({ length: n }, (_, i) => ({ ...race(i + 1, [[9, 20, 10, 10]]), _id: `o:${i + 1}`, startTime: `2025-07-0${i + 1}T00:00:00Z` }));
-  const win = by(foldStake(now, { history: [...past, ...others(WINDOW_RACES - MIN_RACES)] }).drivers, 1);
-  assert.deepEqual([win.entered, win.eligible, win.history], [MIN_RACES, true, 1]);
-  const rolled = by(foldStake(now, { history: [...past, ...others(WINDOW_RACES - MIN_RACES + 1)] }).drivers, 1);
-  assert.deepEqual([rolled.entered, rolled.eligible, rolled.fixed], [MIN_RACES - 1, false, true]);
-  // A later session outside the season (excluded from stake) still counts
-  // toward the gate, after the season's earlier ones, and feeds no rate.
+  // A driver who completed no laps of this season's race has raced none of
+  // its events, whatever they ran last season.
+  const dnf = foldStake([race(1, [[1, 20, 2, 10], [7, 18, 2, 10], [9, 15, 0, 0]])], { history: past });
+  assert.deepEqual([by(dnf.drivers, 9).entered, by(dnf.drivers, 9).eligible, by(dnf.drivers, 9).fixed, by(dnf.drivers, 9).ipc, by(dnf.drivers, 9).multiplier], [0, false, true, null, 1]);
+  // The gate counts the whole season, not the window: once the club has run
+  // WINDOW_RACES races elsewhere since, the season's race has rolled out of
+  // the rate, and is still one of the season's events raced.
+  const others = (n) => Array.from({ length: n }, (_, i) => ({ ...race(i + 1, [[9, 20, 10, 10]]), _id: `o:${i + 1}`, startTime: `2026-02-0${i + 1}T00:00:00Z` }));
+  const rolled = by(foldStake(now, { history: [...past, ...others(WINDOW_RACES)] }).drivers, 1);
+  assert.deepEqual([rolled.entered, rolled.history], [1, 0]);
+  // A later session outside the season (excluded from stake) counts toward
+  // neither the gate nor the rate.
   const later = by(foldStake(now, { history: [{ ...race(2, [[1, 20, 30, 10]]), _id: 'x', startTime: '2026-12-01T00:00:00Z' }, ...past] }).drivers, 1);
-  assert.deepEqual([later.entered, later.history], [MIN_RACES + 1, 1]);
+  assert.deepEqual([later.entered, later.history, later.eligible], [1, 1, false]);
   assert.equal(near(later.ipc), near(2 / 10));
-});
-
-// ---- The honours ----
-
-test('the cleanest driver is the lowest calculated rate, only when it beats the median', () => {
-  const { drivers } = fold(season([[1, 20, 2, 100], [2, 18, 10, 100], [3, 15, 30, 100], [4, 10, 1, 100]]));
-  assert.deepEqual(drivers.filter((d) => d.cleanest).map((d) => d.custId), [4]);
-  // A tie shares it.
-  const tied = fold(season([[1, 20, 1, 100], [2, 18, 10, 100], [3, 15, 30, 100], [4, 10, 1, 100]]));
-  assert.deepEqual(tied.drivers.filter((d) => d.cleanest).map((d) => d.custId).sort(), [1, 4]);
-  // Everyone equal (median 0, every multiplier 1): nobody is cleanest.
-  assert.equal(fold(season([[1, 20, 0, 20], [2, 18, 0, 20]])).drivers.filter((d) => d.cleanest).length, 0);
-  // A driver still fixed (a newcomer with no earlier record) cannot be cleanest, however spotless.
-  const late = fold([...season([[1, 20, 5, 100], [2, 18, 10, 100], [3, 15, 30, 100]]), race(MIN_RACES + 1, [[1, 20, 5, 100], [2, 18, 10, 100], [3, 15, 30, 100], [7, 10, 0, 100]])]);
-  assert.deepEqual(late.drivers.filter((d) => d.cleanest).map((d) => d.custId), [1]);
 });
 
 test('a result’s own green: drivers under the field’s median rate in that event, deepest at the cleanest', () => {
@@ -471,46 +455,4 @@ test('eventTally sums a driver’s incidents and laps across the event’s races
   assert.deepEqual(t.get(2), { incidents: 0, laps: 0, ipc: null });
   // No corner count on file: the count stands, the rate does not.
   assert.equal(eventTally({ ...sub, track: { ...ROAD, corners: null } }).get(1).ipc, null);
-});
-
-// ---- The clean check ----
-
-test('the clean check: the multiplier’s clean side, under the limit, with MIN_RACES championship rounds completed', () => {
-  assert.equal(isClean({ fixed: false, multiplier: 1.2, ipc: 0.01, roundsCompleted: 2 }), true);
-  // At the median, or rougher: no.
-  assert.equal(isClean({ fixed: false, multiplier: 1, ipc: 0.01, roundsCompleted: 2 }), false);
-  assert.equal(isClean({ fixed: false, multiplier: 0.8, ipc: 0.01, roundsCompleted: 2 }), false);
-  // Provisional, or short of the rounds: no.
-  assert.equal(isClean({ fixed: true, multiplier: 1, ipc: 0.01, roundsCompleted: 2 }), false);
-  assert.equal(isClean({ fixed: false, multiplier: 1.2, ipc: 0.01, roundsCompleted: MIN_RACES - 1 }), false);
-  // Under the median but at the club's limit: the limit outranks the green.
-  assert.equal(isClean({ fixed: false, multiplier: 1.2, ipc: IPC_LIMIT, roundsCompleted: 2 }), false);
-});
-
-test('a driver earns the check with their second championship round, however clean before it; single sessions do not count', () => {
-  // Drivers 1 and 2 hold stake from their earlier races (PRIOR), so driver 1
-  // is on the clean side of the median from round 1. Driver 2 is the rough one.
-  const r1 = doc(1, [{ kind: 'feature', results: [res(1, 1, 30, { incidents: 0, laps: 10 }), res(2, 2, 20, { incidents: 5, laps: 10 })] }]);
-  const single = doc(2, [{ kind: 'feature', results: [res(1, 1, 0, { incidents: 0, laps: 10 }), res(2, 2, 0, { incidents: 5, laps: 10 })] }], { round: null });
-  const r2 = doc(3, [{ kind: 'feature', results: [res(1, 1, 30, { incidents: 0, laps: 10 }), res(2, 2, 20, { incidents: 5, laps: 10 })] }], { round: 2 });
-  const byId = (out) => Object.fromEntries(out.drivers.map((d) => [d.custId, d]));
-
-  const one = byId(fold([r1]));
-  assert.ok(one[1].multiplier > 1 && !one[1].fixed);
-  assert.deepEqual([one[1].roundsCompleted, one[1].clean], [1, false]);
-
-  // A single session of the season: on the record and in the rate, but not a round.
-  const two = byId(fold([r1, single]));
-  assert.deepEqual([two[1].roundsCompleted, two[1].clean], [1, false]);
-
-  const three = byId(fold([r1, single, r2]));
-  assert.deepEqual([three[1].roundsCompleted, three[1].clean], [2, true]);
-  assert.deepEqual([three[2].roundsCompleted, three[2].clean], [2, false]);
-});
-
-test('a round the driver completed no lap of does not count toward the check', () => {
-  const r1 = doc(1, [{ kind: 'feature', results: [res(1, 1, 30, { incidents: 0, laps: 10 }), res(2, 2, 20, { incidents: 5, laps: 10 })] }]);
-  const dns = doc(2, [{ kind: 'feature', results: [res(1, 2, 0, { incidents: 0, laps: 0 }), res(2, 1, 30, { incidents: 5, laps: 10 })] }]);
-  const d1 = fold([r1, dns]).drivers.find((d) => d.custId === 1);
-  assert.deepEqual([d1.roundsCompleted, d1.clean], [1, false]);
 });

@@ -11,6 +11,7 @@
 @prefix dct:  <http://purl.org/dc/terms/> .
 @prefix owl:  <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
 
 <https://analogracingclub.com/ns> a owl:Ontology ;
@@ -22,25 +23,30 @@
 
 arc:Event a owl:Class ;
     rdfs:label "Event"@en ;
+    rdfs:comment "One iRacing event the club ran: a set of sessions at one track, reported in a single event file."@en ;
     dct:subject con:event .
 
 arc:ChampionshipRound a owl:Class ;
     rdfs:label "Championship round"@en ;
     rdfs:subClassOf arc:Event ;
+    rdfs:comment "An event that belongs to a championship and follows the championship's points format."@en ;
     dct:subject con:championship-round .
 
 arc:SingleSession a owl:Class ;
     rdfs:label "Single session"@en ;
     rdfs:subClassOf arc:Event ;
+    rdfs:comment "A one-off event in a season, outside the championship, that is assigned its own points format."@en ;
     dct:subject con:single-session .
 
 arc:SpecialEvent a owl:Class ;
     rdfs:label "Special event"@en ;
     rdfs:subClassOf arc:Event ;
+    rdfs:comment "A one-off event of special standing, such as an annual race, held in a season outside the championship and assigned its own points format."@en ;
     dct:subject con:special-event .
 
 arc:Session a owl:Class ;
     rdfs:label "Session"@en ;
+    rdfs:comment "One timed part of an event, as iRacing ran it."@en ;
     dct:subject con:session .
 
 arc:Entry a owl:Class ;
@@ -50,14 +56,17 @@ arc:Entry a owl:Class ;
 
 arc:Driver a owl:Class ;
     rdfs:label "Driver"@en ;
+    rdfs:comment "A person who races in the club's events, identified by their iRacing customer id."@en ;
     dct:subject con:driver .
 
 arc:Layout a owl:Class ;
     rdfs:label "Layout"@en ;
+    rdfs:comment "One configuration of a track, with its own length, corner count and track type."@en ;
     dct:subject con:layout .
 
 arc:Car a owl:Class ;
     rdfs:label "Car"@en ;
+    rdfs:comment "A model of car raced in an event. Cars that race together form a car series."@en ;
     dct:subject con:car .
 
 arc:Season a owl:Class ;
@@ -92,11 +101,13 @@ arc:FieldSizeScale a owl:Class ;
 
 arc:File a owl:Class ;
     rdfs:label "File record"@en ;
+    rdfs:comment "The graph's description of one stored file: its content hash, media type, bucket and key."@en ;
     dct:subject con:file-record .
 
 arc:EventFile a owl:Class ;
     rdfs:label "Event file"@en ;
     rdfs:subClassOf arc:File ;
+    rdfs:comment "The JSON file iRacing produces for one event, kept unchanged as the source of everything known about that event."@en ;
     dct:subject con:event-file .
 
 arc:Photo a owl:Class ;
@@ -132,16 +143,19 @@ arc:Poll a owl:Class ;
 arc:CarPoll a owl:Class ;
     rdfs:label "Car poll"@en ;
     rdfs:subClassOf arc:Poll ;
+    rdfs:comment "A poll whose options are cars; it selects one or more."@en ;
     dct:subject con:car-poll .
 
 arc:TrackPoll a owl:Class ;
     rdfs:label "Track poll"@en ;
     rdfs:subClassOf arc:Poll ;
+    rdfs:comment "A poll whose options are tracks with their layouts; it selects one or more."@en ;
     dct:subject con:track-poll .
 
 arc:SchedulePoll a owl:Class ;
     rdfs:label "Schedule poll"@en ;
     rdfs:subClassOf arc:TrackPoll ;
+    rdfs:comment "A track poll that decides the tracks of named rounds of one championship's schedule: a single round, or several rounds, for which it elects that many tracks and not their order."@en ;
     dct:subject con:schedule-poll .
 
 arc:PollOption a owl:Class ;
@@ -161,14 +175,17 @@ arc:Ballot a owl:Class ;
 
 arc:Allocation a owl:Class ;
     rdfs:label "Allocation"@en ;
+    rdfs:comment "The number of stake points a ballot puts on one option."@en ;
     dct:subject con:allocation .
 
 arc:Account a owl:Class ;
     rdfs:label "Account"@en ;
+    rdfs:comment "A sign-in identity made of an email address and a password; every user signs in the same way, and an account's privileges decide what it can do."@en ;
     dct:subject con:account .
 
 arc:Privilege a owl:Class ;
     rdfs:label "Privilege"@en ;
+    rdfs:comment "Something an account is allowed to do on the site."@en ;
     dct:subject con:privilege .
 
 # ---- Links between things
@@ -177,12 +194,14 @@ arc:session a owl:ObjectProperty ;
     rdfs:label "session"@en ;
     rdfs:domain arc:Event ;
     rdfs:range arc:Session ;
+    rdfs:comment "A session of the event."@en ;
     dct:subject con:session .
 
 arc:entry a owl:ObjectProperty ;
     rdfs:label "entry"@en ;
     rdfs:domain arc:Session ;
     rdfs:range arc:Entry ;
+    rdfs:comment "An entry in the session."@en ;
     dct:subject con:entry .
 
 arc:driver a owl:ObjectProperty ;
@@ -193,14 +212,16 @@ arc:driver a owl:ObjectProperty ;
 
 arc:car a owl:ObjectProperty ;
     rdfs:label "car"@en ;
-    rdfs:domain arc:Entry ;
+    rdfs:domain [ owl:unionOf ( arc:Entry arc:CarSeries ) ] ;
     rdfs:range arc:Car ;
+    rdfs:comment "On an entry: the car the entry drove. On a car series, in the car catalog: a car of the series."@en ;
     dct:subject con:car .
 
 arc:layout a owl:ObjectProperty ;
     rdfs:label "layout"@en ;
     rdfs:domain arc:Event ;
     rdfs:range arc:Layout ;
+    rdfs:comment "The layout the event ran on."@en ;
     dct:subject con:layout .
 
 arc:championship a owl:ObjectProperty ;
@@ -225,17 +246,20 @@ arc:eventFile a owl:ObjectProperty ;
 arc:rule a owl:ObjectProperty ;
     rdfs:label "rule"@en ;
     rdfs:domain arc:PointsFormat ;
+    rdfs:range [ owl:unionOf ( arc:PointsTable arc:FieldSizeScale ) ] ;
     rdfs:comment "A points table or a field-size scale. A kind of session with no rule pays nothing."@en ;
     dct:subject con:points-format .
 
 arc:row a owl:ObjectProperty ;
     rdfs:label "row"@en ;
     rdfs:domain arc:PointsTable ;
+    rdfs:range owl:Thing ;
     rdfs:comment "One position of a points table, with what it pays."@en ;
     dct:subject con:points-table .
 
 arc:sessionKind a owl:ObjectProperty ;
     rdfs:label "session kind"@en ;
+    rdfs:range skos:Concept ;
     rdfs:comment "Points at a concept: practice, warmup, qualifying, heat or feature. On a session, in the processed graph: the kind it was read as. On a rule: the kind of session it pays."@en ;
     dct:subject con:session .
 
@@ -269,18 +293,21 @@ arc:ballot a owl:ObjectProperty ;
     rdfs:label "ballot"@en ;
     rdfs:domain arc:Allocation ;
     rdfs:range arc:Ballot ;
+    rdfs:comment "The ballot the allocation belongs to."@en ;
     dct:subject con:ballot .
 
 arc:option a owl:ObjectProperty ;
     rdfs:label "option"@en ;
     rdfs:domain arc:Allocation ;
     rdfs:range arc:PollOption ;
+    rdfs:comment "The option the allocation puts its stake points on."@en ;
     dct:subject con:poll-option .
 
 arc:holdsPrivilege a owl:ObjectProperty ;
     rdfs:label "holds privilege"@en ;
     rdfs:domain arc:Account ;
     rdfs:range arc:Privilege ;
+    rdfs:comment "A privilege the account holds."@en ;
     dct:subject con:privilege .
 
 # ---- Values
@@ -301,6 +328,7 @@ arc:startTime a owl:DatatypeProperty ;
     rdfs:label "start time"@en ;
     rdfs:domain arc:Event ;
     rdfs:range xsd:dateTime ;
+    rdfs:comment "The moment the event began, as iRacing reports it."@en ;
     dct:subject con:start-time .
 
 arc:roundNumber a owl:DatatypeProperty ;
@@ -319,24 +347,28 @@ arc:stakeExcluded a owl:DatatypeProperty ;
     rdfs:label "stake excluded"@en ;
     rdfs:domain arc:Event ;
     rdfs:range xsd:boolean ;
+    rdfs:comment "True when the event's points are kept out of the season's stake; chosen at upload."@en ;
     dct:subject con:stake-exclusion .
 
 arc:sessionNumber a owl:DatatypeProperty ;
     rdfs:label "session number"@en ;
     rdfs:domain arc:Session ;
     rdfs:range xsd:integer ;
+    rdfs:comment "iRacing's number for the session within its event: zero for the last session and negative numbers for the ones before it."@en ;
     dct:subject con:session-number .
 
 arc:sessionName a owl:DatatypeProperty ;
     rdfs:label "session name"@en ;
     rdfs:domain arc:Session ;
     rdfs:range xsd:string ;
+    rdfs:comment "The name iRacing gives the session, such as QUALIFY, HEAT 1 or FEATURE."@en ;
     dct:subject con:session-name .
 
 arc:sessionType a owl:DatatypeProperty ;
     rdfs:label "session type"@en ;
     rdfs:domain arc:Session ;
     rdfs:range xsd:integer ;
+    rdfs:comment "iRacing's code for the kind of session."@en ;
     dct:subject con:session-type .
 
 arc:gridInverted a owl:DatatypeProperty ;
@@ -352,16 +384,11 @@ arc:driverName a owl:DatatypeProperty ;
     rdfs:comment "Used on an entry as reported at that event, and on a driver in the registry."@en ;
     dct:subject con:driver-name .
 
-arc:aiCar a owl:DatatypeProperty ;
-    rdfs:label "AI car"@en ;
-    rdfs:domain arc:Entry ;
-    rdfs:range xsd:boolean ;
-    dct:subject con:ai-car .
-
 arc:lapsCompleted a owl:DatatypeProperty ;
     rdfs:label "laps completed"@en ;
     rdfs:domain arc:Entry ;
     rdfs:range xsd:integer ;
+    rdfs:comment "The number of laps the driver finished in the session, as iRacing reports it."@en ;
     dct:subject con:laps-completed .
 
 arc:finishingPosition a owl:DatatypeProperty ;
@@ -389,6 +416,7 @@ arc:lapsLed a owl:DatatypeProperty ;
     rdfs:label "laps led"@en ;
     rdfs:domain arc:Entry ;
     rdfs:range xsd:integer ;
+    rdfs:comment "The number of laps the driver led in the session, as iRacing reports it."@en ;
     dct:subject con:lap-led .
 
 arc:bestLapTime a owl:DatatypeProperty ;
@@ -416,6 +444,7 @@ arc:reasonOut a owl:DatatypeProperty ;
     rdfs:label "reason out"@en ;
     rdfs:domain arc:Entry ;
     rdfs:range xsd:string ;
+    rdfs:comment "iRacing's word for how the driver's session ended, such as Running."@en ;
     dct:subject con:reason-out .
 
 arc:trackName a owl:DatatypeProperty ;
@@ -429,24 +458,28 @@ arc:layoutName a owl:DatatypeProperty ;
     rdfs:label "layout name"@en ;
     rdfs:domain arc:Layout ;
     rdfs:range xsd:string ;
+    rdfs:comment "The layout's own name, such as Full Circuit."@en ;
     dct:subject con:layout .
 
 arc:trackCategory a owl:DatatypeProperty ;
     rdfs:label "track category"@en ;
     rdfs:domain arc:Layout ;
     rdfs:range xsd:string ;
+    rdfs:comment "iRacing's own grouping of the layout, such as Road, as reported with the event."@en ;
     dct:subject con:track-category .
 
 arc:cornersPerLap a owl:DatatypeProperty ;
     rdfs:label "corners per lap"@en ;
     rdfs:domain arc:Layout ;
     rdfs:range xsd:integer ;
+    rdfs:comment "The number of corners in one lap of the layout, as iRacing reports it with the event."@en ;
     dct:subject con:corners-per-lap .
 
 arc:carName a owl:DatatypeProperty ;
     rdfs:label "car name"@en ;
     rdfs:domain arc:Car ;
     rdfs:range xsd:string ;
+    rdfs:comment "The car's name, as iRacing reports it."@en ;
     dct:subject con:car .
 
 arc:windowStart a owl:DatatypeProperty ;
@@ -488,12 +521,14 @@ arc:doublePoints a owl:DatatypeProperty ;
     rdfs:label "double points"@en ;
     rdfs:domain arc:PlannedRound ;
     rdfs:range xsd:boolean ;
+    rdfs:comment "True on a planned round that pays double points; absent otherwise."@en ;
     dct:subject con:double-points .
 
 arc:formatVersion a owl:DatatypeProperty ;
     rdfs:label "format version"@en ;
     rdfs:domain arc:PointsFormat ;
     rdfs:range xsd:integer ;
+    rdfs:comment "The version of the points format. A version is never changed once used."@en ;
     dct:subject con:points-format .
 
 arc:points a owl:DatatypeProperty ;
@@ -532,6 +567,7 @@ arc:opensAt a owl:DatatypeProperty ;
     rdfs:label "opens at"@en ;
     rdfs:domain arc:Poll ;
     rdfs:range xsd:dateTime ;
+    rdfs:comment "The moment the poll's window opens; absent on a poll that has not been started."@en ;
     dct:subject con:poll-window .
 
 arc:closesAt a owl:DatatypeProperty ;
@@ -545,6 +581,7 @@ arc:createdAt a owl:DatatypeProperty ;
     rdfs:label "created at"@en ;
     rdfs:domain arc:Poll ;
     rdfs:range xsd:dateTime ;
+    rdfs:comment "When the poll was created."@en ;
     dct:subject con:poll .
 
 arc:winnerCount a owl:DatatypeProperty ;
@@ -592,18 +629,21 @@ arc:savedAt a owl:DatatypeProperty ;
     rdfs:label "saved at"@en ;
     rdfs:domain arc:Ballot ;
     rdfs:range xsd:dateTime ;
+    rdfs:comment "When the ballot was last saved."@en ;
     dct:subject con:ballot .
 
 arc:contentHash a owl:DatatypeProperty ;
     rdfs:label "content hash"@en ;
     rdfs:domain arc:File ;
     rdfs:range xsd:string ;
+    rdfs:comment "The SHA-256 of the file's bytes."@en ;
     dct:subject con:content-hash .
 
 arc:bucket a owl:DatatypeProperty ;
     rdfs:label "bucket"@en ;
     rdfs:domain arc:File ;
     rdfs:range xsd:string ;
+    rdfs:comment "The section of the file store the file is kept in."@en ;
     dct:subject con:bucket .
 
 arc:key a owl:DatatypeProperty ;
@@ -617,6 +657,7 @@ arc:mediaType a owl:DatatypeProperty ;
     rdfs:label "media type"@en ;
     rdfs:domain arc:File ;
     rdfs:range xsd:string ;
+    rdfs:comment "The file's media type, such as application/json."@en ;
     dct:subject con:file-record .
 
 arc:photo a owl:ObjectProperty ;
@@ -715,6 +756,7 @@ arc:byteSize a owl:DatatypeProperty ;
     rdfs:label "size in bytes"@en ;
     rdfs:domain arc:Photo ;
     rdfs:range xsd:integer ;
+    rdfs:comment "The size of the picture's file, in bytes."@en ;
     dct:subject con:photo .
 
 arc:position a owl:DatatypeProperty ;
@@ -753,10 +795,10 @@ arc:location a owl:DatatypeProperty ;
     dct:subject con:discord .
 
 arc:image a owl:DatatypeProperty ;
-    rdfs:label "cover"@en ;
-    rdfs:domain arc:DiscordEvent ;
+    rdfs:label "image"@en ;
+    rdfs:domain [ owl:unionOf ( arc:DiscordEvent arc:Car arc:Track ) ] ;
     rdfs:range xsd:string ;
-    rdfs:comment "The event's cover picture on Discord's CDN."@en ;
+    rdfs:comment "On a Discord scheduled event: its cover picture on Discord's CDN. On a car or a track of the catalogs: the site's own picture of it."@en ;
     dct:subject con:discord .
 
 arc:recurring a owl:DatatypeProperty ;
@@ -772,3 +814,127 @@ arc:discordUserId a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
     rdfs:comment "The member of the club's Discord server the admin has linked the driver to, for the roles the site keeps in step. Lives in graph/discord-members."@en ;
     dct:subject con:discord .
+
+# ---- The car and track catalogs, and points for inversion
+
+arc:CarSeries a owl:Class ;
+    rdfs:label "Car series"@en ;
+    rdfs:comment "One or more cars that race together, taken as one choice: what a car poll is voted on. The club keeps its own grouping (catalog/club-series.json): a series can hold several cars, and a car no entry there names is a series by itself. Named with rdfs:label; the admin's own name for it is skos:prefLabel in graph/car-names. Lives in graph/cars."@en ;
+    dct:subject con:car-series .
+
+arc:Track a owl:Class ;
+    rdfs:label "Track"@en ;
+    rdfs:comment "A circuit in iRacing where an event is run, with its layouts. Named with rdfs:label. Lives in graph/tracks."@en ;
+    dct:subject con:track .
+
+arc:hasLayout a owl:ObjectProperty ;
+    rdfs:label "has layout"@en ;
+    rdfs:domain arc:Track ;
+    rdfs:range arc:Layout ;
+    rdfs:comment "A layout of the track, in the track catalog."@en ;
+    dct:subject con:layout .
+
+arc:sourceName a owl:DatatypeProperty ;
+    rdfs:label "source name"@en ;
+    rdfs:domain arc:CarSeries ;
+    rdfs:range xsd:string ;
+    rdfs:comment "What the catalog's source calls the series."@en ;
+    dct:subject con:car-catalog .
+
+arc:section a owl:DatatypeProperty ;
+    rdfs:label "section"@en ;
+    rdfs:domain arc:CarSeries ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The section of iRacing's car page the series is listed under, such as NASCAR."@en ;
+    dct:subject con:car-catalog .
+
+arc:analog a owl:DatatypeProperty ;
+    rdfs:label "analog"@en ;
+    rdfs:domain arc:CarSeries ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether the series' cars have neither traction control nor ABS; absent when that is not known."@en ;
+    dct:subject con:car-catalog .
+
+arc:analogBasis a owl:DatatypeProperty ;
+    rdfs:label "analog basis"@en ;
+    rdfs:domain arc:CarSeries ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The basis for saying the series is analog or not."@en ;
+    dct:subject con:car-catalog .
+
+arc:onClubList a owl:DatatypeProperty ;
+    rdfs:label "on club list"@en ;
+    rdfs:domain arc:CarSeries ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "True on a series from the club's own car list."@en ;
+    dct:subject con:car-catalog .
+
+arc:userManual a owl:ObjectProperty ;
+    rdfs:label "user manual"@en ;
+    rdfs:domain arc:CarSeries ;
+    rdfs:range owl:Thing ;
+    rdfs:comment "iRacing's user manual for the series, when it has one."@en ;
+    dct:subject con:car-catalog .
+
+arc:sourcePage a owl:ObjectProperty ;
+    rdfs:label "source page"@en ;
+    rdfs:domain [ owl:unionOf ( arc:Car arc:Track ) ] ;
+    rdfs:range owl:Thing ;
+    rdfs:comment "iRacing's page for the car or the track."@en ;
+    dct:subject con:car-catalog .
+
+arc:shortName a owl:DatatypeProperty ;
+    rdfs:label "short name"@en ;
+    rdfs:domain arc:Layout ;
+    rdfs:range xsd:string ;
+    rdfs:comment "A short name for the layout with its track, as the track catalog's source lists it."@en ;
+    dct:subject con:layout .
+
+arc:trackType a owl:DatatypeProperty ;
+    rdfs:label "track type"@en ;
+    rdfs:domain arc:Layout ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The kind of the layout, such as Road Course, recorded in the track catalog."@en ;
+    dct:subject con:track-type .
+
+arc:lengthMiles a owl:DatatypeProperty ;
+    rdfs:label "length in miles"@en ;
+    rdfs:domain arc:Layout ;
+    rdfs:range xsd:decimal ;
+    rdfs:comment "The length of one lap of the layout, in miles."@en ;
+    dct:subject con:layout .
+
+arc:turnCount a owl:DatatypeProperty ;
+    rdfs:label "turn count"@en ;
+    rdfs:domain arc:Layout ;
+    rdfs:range xsd:integer ;
+    rdfs:comment "The number of turns in the layout, as the track catalog's source lists it."@en ;
+    dct:subject con:layout .
+
+arc:nightRacing a owl:DatatypeProperty ;
+    rdfs:label "night racing"@en ;
+    rdfs:domain arc:Layout ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether the layout can be raced at night."@en ;
+    dct:subject con:track-catalog .
+
+arc:freeContent a owl:DatatypeProperty ;
+    rdfs:label "free content"@en ;
+    rdfs:domain arc:Layout ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether the layout comes with an iRacing membership at no further cost."@en ;
+    dct:subject con:track-catalog .
+
+arc:srhConfigId a owl:DatatypeProperty ;
+    rdfs:label "Sim Racer Hub configuration id"@en ;
+    rdfs:domain arc:Layout ;
+    rdfs:range xsd:integer ;
+    rdfs:comment "Sim Racer Hub's number for the layout, in the table the catalog's layouts are taken from."@en ;
+    dct:subject con:track-catalog .
+
+arc:paidForInversion a owl:DatatypeProperty ;
+    rdfs:label "paid for inversion"@en ;
+    rdfs:domain arc:PointsTable ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "True on a points table that pays only when the race after its session started from an inverted grid, as the Fast Four's qualifying points do."@en ;
+    dct:subject con:qualifying-points .
